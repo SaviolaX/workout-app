@@ -40,6 +40,8 @@ Development approval is not release approval. Merging into main, creating a rele
 
 Inspect protection settings and propose changes before applying them. Where supported, require reviewed pull requests and successful CI on main, block direct and force pushes and deletion, and prevent unauthorized bypass. Never bypass checks or protection. If protection is unavailable enforce these restrictions through this workflow.
 
+For this single-maintainer repository the owner reviews the release PR diff and may merge their own PR after CI passes. No second GitHub reviewer is required. Explicit release authorization still applies.
+
 ## Engineering rules
 
 - Kotlin + Jetpack Compose + Material 3. Core features must work offline. Runtime networking is permitted exclusively for optional application updates. No accounts, workout backend, remote workout assets, cloud synchronization, remote storage of personal data, ads, telemetry or analytics.
