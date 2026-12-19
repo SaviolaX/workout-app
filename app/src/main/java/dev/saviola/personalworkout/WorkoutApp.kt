@@ -19,8 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.saviola.personalworkout.settings.AppearanceControls
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
-import dev.saviola.personalworkout.settings.Language
-import dev.saviola.personalworkout.settings.ThemeMode
+import dev.saviola.personalworkout.domain.Language
+import dev.saviola.personalworkout.domain.ThemeMode
 
 internal enum class Destination(val label: Int, val message: Int? = null) {
     Programs(R.string.programs, R.string.no_programs),

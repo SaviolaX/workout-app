@@ -22,6 +22,8 @@ Personal Workout is a native Android application for one user. It must create an
 - Initial proposed defaults: 10-second preparation, one set, 30-second timed work, 10 reps, 20-second rest. Editable at creation; no prescribed intensity. Define/document reasonable maximum values and total expanded sequence limit before persistence; prevent overflow and invalid start. Empty programs can be drafts but cannot start.
 - No automatic rep detection. No supersets or bespoke interval scripting until explicitly scoped.
 
+M1.1 persistence limits: preparation/rest 0–3600 seconds; sets and rounds 1–100; target 1–86400 seconds or reps; at most 10000 expanded work sets. Negative or non-finite weights are invalid. Drafts may contain no entries.
+
 ### Workout session
 
 - Start from a valid saved program, snapshot its content and present an initial preparation countdown. Run ordered work/rest steps and repeat according to configured sets/rounds.

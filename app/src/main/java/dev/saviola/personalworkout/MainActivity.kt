@@ -23,9 +23,8 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dev.saviola.personalworkout.designsystem.WorkoutTheme
-import dev.saviola.personalworkout.settings.AppearanceSettings
-import dev.saviola.personalworkout.settings.Language
-import dev.saviola.personalworkout.settings.ThemeMode
+import dev.saviola.personalworkout.domain.Language
+import dev.saviola.personalworkout.domain.ThemeMode
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.catch
 import java.io.IOException
@@ -44,7 +43,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val settings = AppearanceSettings(this)
+        val settings = (application as WorkoutApplication).appearance
         setContent {
             var failed by remember { mutableStateOf(false) }
             var attempt by remember { mutableStateOf(0) }

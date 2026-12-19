@@ -1,0 +1,65 @@
+package dev.saviola.personalworkout.data
+
+import dev.saviola.personalworkout.domain.*
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30])
+class LocalWorkoutsTest {
+    private val context = RuntimeEnvironment.getApplication()
+    private var db = WorkoutDatabase.open(context)
+    private var store = LocalWorkouts(db)
+    private val exercise = ExerciseDefinition(
+        "custom:press", "Press", "Press upward", "strength", "dumbbell", false, false, true, null,
+    )
+    private val first = ProgramEntry("first", exercise.id, WorkMode.Repetitions, 8, 1, 30)
+    private val second = first.copy(id = "second", target = 10)
+    private val program = WorkoutProgram(ProgramDetails("p", "Morning", 0, 1, 1, 1), listOf(first, second))
+
+    @After fun close() = db.close()
+
+    @Test fun reorderSurvivesReopenAndInvalidReplacementRollsBack() = runBlocking<Unit> {
+        store.saveExercise(exercise)
+        store.saveProgram(program)
+        val reversed = program.copy(entries = listOf(second, first))
+        store.saveProgram(reversed)
+        db.close()
+        db = WorkoutDatabase.open(context)
+        store = LocalWorkouts(db)
+        assertEquals(reversed, store.program("p"))
+        assertEquals(listOf(exercise), store.exercises())
+        for (invalid in listOf(first.copy(exerciseId = "unknown"), first.copy(mode = WorkMode.Timed))) {
+            val failure = runCatching { store.saveProgram(program.copy(entries = listOf(invalid))) }.exceptionOrNull()
+            assertTrue(failure is IllegalArgumentException)
+            assertEquals(reversed, store.program("p"))
+        }
+        assertThrows(IllegalArgumentException::class.java) { program.copy(entries = listOf(first, first)) }
+    }
+
+    @Test fun historyIsIndependentOfProgramsAndDuplicateWritesAreAtomic() = runBlocking {
+        store.saveExercise(exercise)
+        store.saveProgram(program)
+        val details = SessionDetails("s", "p", "Morning", 0, 60000, "1970-01-01", "UTC", SessionStatus.Completed)
+        val step = PerformedStep("first", exercise.id, "Press", 1, 1, WorkMode.Repetitions, 8,
+            StepStatus.Completed, 5000, 7, null)
+        val session = SessionRecord(details, listOf(step))
+        assertTrue(runCatching { store.recordSession(session.copy(steps = listOf(step, step))) }.isFailure)
+        assertNull(store.session("s"))
+        store.recordSession(session)
+        assertTrue(runCatching { store.recordSession(session.copy(steps = emptyList())) }.isFailure)
+        store.saveExercise(exercise.copy(name = "Renamed", archived = true))
+        store.deleteProgram("p")
+        assertNull(store.program("p"))
+        assertTrue(store.programs().isEmpty())
+        db.close()
+        db = WorkoutDatabase.open(context)
+        assertEquals(session, LocalWorkouts(db).session("s"))
+    }
+}

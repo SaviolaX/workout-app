@@ -1,6 +1,6 @@
 # Architecture
 
-Status: `:app` owns the Activity composition root, four localized top-level destinations, saveable selection and Back navigation to Programs; `:core:designsystem` owns the shared Compose theme. The only cross-module dependency is app → design system. Domain and data modules below are planned for the first business logic and storage work.
+Status: `:app` wires app-scoped repositories, top-level navigation and the shared `:core:designsystem` theme. `:domain` is plain Kotlin/JVM and owns immutable models and repository contracts; `:data` implements them with Room and DataStore. Only app depends on the design system; data depends on domain and neither depends on app.
 
 ## Principles
 
@@ -32,7 +32,11 @@ Room stores structured data; DataStore stores small preferences (locale policy a
 - SessionStep: stable identity within session, order/round/set, exercise name/target snapshot, actual completion status, actual duration/reps/weight and timestamps; nullable values when not recorded.
 - ActiveCheckpoint: session ID, phase/step index, remaining duration or rep confirmation state, pause state, monotonic anchor and wall timestamp/boot detection metadata. Keep a single active session; transactions for checkpoint/finalize. Idempotent updates with unique session and step keys.
 
-Exact SQL schema selected in M1.1; document fields, nullability, foreign keys, indices and cascade/archive policy there. Never cascade deletion into past sessions. Export schema; explicit migration on schema bump. Backup format version independent of database version. Do not blindly copy live database files; serialize validated domain data consistently.
+### Implemented schema v1
+
+The [exported Room schema](../data/schemas/dev.saviola.personalworkout.data.WorkoutDatabase/1.json) gives exact columns, nullability, keys and indices. `exercises` stores namespaced IDs, metadata, supported modes, optional local media and archive flag. `programs` owns `entries` by cascading foreign key; each entry references an exercise with restricted deletion. Entry ID is globally unique; `(programId, position)` is unique. Saving a program validates modes and replaces its ordered entries in one transaction. Repeated exercises use distinct entry IDs. Target is seconds or reps according to mode; note and kg may be absent.
+
+`sessions` and `performed_steps` are insert-only snapshots independent of the mutable catalog. Each v1 record stores its status, original zone/date and timestamps, program ID/name and ordered performed-step targets/outcomes. Actual reps and kg are nullable. Steps depend only on session ID. A failed insert rolls back the complete record. Active checkpoints and the full execution-plan snapshot are planned in M1.7. Any schema bump needs an explicit migration; no destructive fallback. Appearance preferences retain their original DataStore file and keys.
 
 ## Workout execution
 

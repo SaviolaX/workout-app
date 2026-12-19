@@ -19,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.domain.Language
+import dev.saviola.personalworkout.domain.ThemeMode
 
 @Composable
 internal fun AppearanceControls(

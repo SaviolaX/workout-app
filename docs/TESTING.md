@@ -31,6 +31,8 @@ Use JUnit and compatible AndroidX test libraries, coroutine test utilities, Comp
 
 ## Persistence and progress
 
+`./gradlew :data:testDebugUnitTest` exercises a disk-backed Room database on Robolectric API 30: save/reorder/reopen, missing exercises and unsupported modes, atomic rollback, repeated entries and history survival after edits/deletion. Schema v1 is tracked under `data/schemas`.
+
 - CRUD, duplicate/reorder entries, validation and transaction failure; reopen persistent store.
 - Immutable history after program edits/deletion or custom exercise archival; multiple sessions on same date, date boundary/timezone handling.
 - Migration from each supported schema path (seed old records, migrate, verify preserved values; no destructive fallback).
