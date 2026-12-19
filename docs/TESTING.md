@@ -4,7 +4,7 @@ Status: `:app:testDebugUnitTest` checks the merged debug manifest for Internet p
 
 ## Required layers
 
-The merged-manifest Internet prohibition describes the current build. When the updater introduces Internet permission, replace that assertion with checks for an isolated updater, no cleartext traffic and offline core operation. Use a fake HTTPS release source and deterministic archives to cover filtering, version order, malformed fields, redirects, rate limits, network loss, cancellation, digest/identity/signer failures and permission denial. Verify restart persistence and installer state transitions. Run the two-device preservation procedure in [Releases](RELEASES.md).
+`OfflineManifestTest` reads AGP's merged **application** manifest (the unit-test harness manifest is a different file), checking updater Internet permission and the explicit cleartext prohibition. Navigation tests run offline with a failing release source. `UpdateChecksTest` exercises stable selection by installed code, malformed metadata, server backoff, manual retry, persisted interval and opt-out without network access. Download/installer fixtures and the two-device preservation procedure in [Releases](RELEASES.md) remain later gates.
 
 `./gradlew :app:testDebugUnitTest` also runs a Compose navigation smoke test on Robolectric API 30, opening each destination and using Back. This local Android simulation does not replace emulator/phone acceptance.
 

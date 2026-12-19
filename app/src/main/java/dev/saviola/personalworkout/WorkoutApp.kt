@@ -40,6 +40,7 @@ internal fun WorkoutApp(
     onTheme: (ThemeMode) -> Unit,
     onLanguage: (Language) -> Unit,
     loadExercises: suspend () -> List<ExerciseDefinition>,
+    updateControls: @Composable () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
     val back = destination.backDestination()
@@ -58,7 +59,7 @@ internal fun WorkoutApp(
             Column(Modifier.padding(WorkoutSpacing.screen)) {
                 Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
                 if (destination == Destination.Settings) {
-                    AppearanceControls(theme, language, onTheme, onLanguage)
+                    AppearanceControls(theme, language, onTheme, onLanguage, updateControls)
                 } else if (destination == Destination.Exercises) {
                     ExerciseLibrary(loadExercises)
                 } else {

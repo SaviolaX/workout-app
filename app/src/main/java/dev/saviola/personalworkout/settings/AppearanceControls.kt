@@ -25,6 +25,7 @@ import dev.saviola.personalworkout.domain.ThemeMode
 @Composable
 internal fun AppearanceControls(
     theme: ThemeMode, language: Language, onTheme: (ThemeMode) -> Unit, onLanguage: (Language) -> Unit,
+    updateControls: @Composable () -> Unit,
 ) {
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleMedium)
@@ -39,6 +40,7 @@ internal fun AppearanceControls(
             Choice(R.string.english, language == Language.English) { onLanguage(Language.English) }
             Choice(R.string.ukrainian, language == Language.Ukrainian) { onLanguage(Language.Ukrainian) }
         }
+        updateControls()
     }
 }
 

@@ -1,6 +1,6 @@
 # Releases and application updates
 
-Status: protected main, development CI, local release signing and a manual publishing workflow. Production credentials and a real publication require owner approval. No stable release has been published. Source and intended distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+Status: [0.1.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.1.0) is the first signed release. The owner reported successful phone installation and operation. It does not contain update discovery: the first updater-enabled build must be installed manually **over** this installation. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
 
 ## Branches and authorization
 

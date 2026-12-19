@@ -42,7 +42,10 @@ android {
         versionName = stableVersion
     }
     buildTypes.getByName("debug").versionNameSuffix = "-dev"
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     testOptions.unitTests.isIncludeAndroidResources = true
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -51,6 +54,15 @@ android {
 }
 
 kotlin { jvmToolchain(17) }
+
+androidComponents.onVariants { variant ->
+    val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+    val testName = "test${variant.name.replaceFirstChar(Char::uppercaseChar)}UnitTest"
+    tasks.withType<Test>().matching { it.name == testName }.configureEach {
+        inputs.file(manifest)
+        doFirst { systemProperty("workout.appManifest", manifest.get().asFile.absolutePath) }
+    }
+}
 
 dependencies {
     implementation(project(":domain"))
