@@ -1,6 +1,6 @@
 # Releases and application updates
 
-Status: development branch published; signing, workflows and updater are foundation tasks in [PLAN](../PLAN.md). No stable release has been published. Source and intended distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+Status: protected main, development CI, local release signing and a manual publishing workflow. Production credentials and a real publication require owner approval. No stable release has been published. Source and intended distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
 
 ## Branches and authorization
 
@@ -16,7 +16,7 @@ The owner retains a persistent release keystore, alias and passwords outside Git
 
 Keep two encrypted backups in independent locations and passwords in an owner-controlled password manager. Test recovery in a private temporary directory: restore, sign a disposable APK, compare its certificate to the recorded public fingerprint, then remove temporary credentials. Losing the release key can prevent in-place updates. Do not silently issue a replacement. Provision Actions environment secrets only with owner approval; reconstruct credentials only on the trusted release runner, never log them or include them in artifacts.
 
-## Workflows and publication (planned)
+## Workflows and publication
 
 ### Building and verifying a release APK locally
 
@@ -38,6 +38,10 @@ For device compatibility, pull the installed base APK reported by `adb -d shell 
 [`ci.yml`](../.github/workflows/ci.yml) runs on development pushes and PRs to main. Select **Android build and checks** as the required status check when configuring main protection. The job validates the wrapper, uses JDK 17 and SDK 36, caches Gradle dependencies and runs debug builds, tests and lint with read-only repository access. Successful push runs retain a debug APK artifact for seven days; it is for testing, not stable distribution. Release signing secrets must never reach PR builds.
 
 After approval, fetch both branches, run automated and required device checks, review signing and versions and prepare notes. Open develop → main PR; merge after review and required checks. Tag that released commit only as authorized. Gate publication on authorized tag/manual action, main ancestry, stable SemVer and matching packaged version/code; run checks, sign APK, verify signer, calculate SHA-256 and byte length, and generate release metadata. Grant contents write only to publication. Publish stable APK, checksum, metadata and reviewed notes together. Download published assets, verify digest, package, signer and version, then synchronize develop safely. Abort on discrepancy; never replace an existing release silently.
+
+Before first dispatch, configure a GitHub **release** environment restricted to main with a required owner-approved reviewer and no admin bypass. Do not dispatch or provision credentials before verifying these controls. With separate owner authorization, set environment secrets `WORKOUT_KEYSTORE_BASE64` (base64-encoded PKCS12) and `WORKOUT_KEYSTORE_PASSWORD` (password). Do not set repository-wide signing secrets. No release credentials are needed to review a PR.
+
+After the authorized stable tag exists, select **Publish approved Android release → Run workflow → main**, enter the exact tag and reviewed notes, then approve the environment deployment after checking the commit. A tag push alone never publishes. The workflow requires the tag to match the dispatched main commit; if main has advanced, stop and confirm scope. It rejects a non-increasing code or unreadable previous stable metadata. It verifies the signed APK, downloads and compares the draft assets before making them public, then repeats verification. If a run stops after creating the draft, inspect its assets before taking further action; never delete or overwrite a release automatically. The user downloads `workout.apk` from the published release, not the CI debug artifact.
 
 ## Update and test procedure (planned)
 
