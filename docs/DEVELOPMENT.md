@@ -1,6 +1,6 @@
 # Development and workstation setup
 
-Status: WSL toolchain and Windows emulator verified. Physical-device execution is pending.
+Status: WSL toolchain, Windows emulator, and USB installation and launch on an Android 11 phone verified.
 
 ## 1. Identify the environment
 
@@ -143,7 +143,21 @@ From the WSL repository root (set `adb` to the mounted Windows SDK's `platform-t
 "$adb" -e shell am start -W -n dev.saviola.personalworkout/.MainActivity
 ```
 
-Install returned `Success`, launch returned `Status: ok`. On the emulator, `uiautomator dump` and `input tap` verified the empty program list, exercise library, session history and Settings appearance controls; `input keyevent KEYCODE_BACK` returned to Programs. Physical phone verification is separate.
+Install returned `Success`, launch returned `Status: ok`. On the emulator, `uiautomator dump` and `input tap` verified the empty program list, exercise library, session history and Settings appearance controls; `input keyevent KEYCODE_BACK` returned to Programs.
+
+### Physical phone verification
+
+With one USB phone connected, use the same Windows ADB from WSL and `-d` to target the phone even when the emulator is running:
+
+```bash
+"$adb" -d get-state
+"$adb" -d shell getprop ro.build.version.sdk
+"$adb" -d install -r "$(wslpath -w "$PWD/app/build/outputs/apk/debug/app-debug.apk")"
+"$adb" -d shell am start -W -n dev.saviola.personalworkout/.MainActivity
+"$adb" -d shell pidof dev.saviola.personalworkout
+```
+
+Verified on Android 11 (API 30). USB debugging was authorized but installation initially returned `INSTALL_FAILED_USER_RESTRICTED`. After the owner enabled the phone's separate USB installation setting, the unchanged APK installed and cold-launched successfully.
 
 ## Official references
 
