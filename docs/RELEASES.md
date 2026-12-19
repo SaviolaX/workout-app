@@ -1,6 +1,6 @@
 # Releases and application updates
 
-Status: [0.1.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.1.0) is the first signed release. The owner reported successful phone installation and operation. It does not contain update discovery: the first updater-enabled build must be installed manually **over** this installation. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+Status: [0.2.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.2.0) is the first release with update discovery. Download `workout.apk` and install it **over** 0.1.0 without uninstalling. Settings can check for stable releases; downloading and installing from inside the app remain planned. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
 
 ## Branches and authorization
 
