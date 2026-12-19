@@ -1,0 +1,29 @@
+# Technical decisions
+
+Record major changes as new dated entries: context, alternatives, decision, consequences and status. Preserve history; mark superseded entries and link replacements. Do not mark a proposed decision accepted if owner approval is required. This is not a task log; see PLAN.md.
+
+## Agreed baseline
+
+- **D001 — Native Android / Kotlin + Jetpack Compose. Accepted.** Android-only personal app; direct platform APIs and mature Jetpack components make lifecycle, notifications, local storage and testing straightforward relative to adding a cross-platform bridge. Flutter and React Native were considered; cross-platform support is not a current goal. Native choice does not guarantee background execution.
+- **D002 — Offline-only. Accepted.** No accounts, server, ads, telemetry or runtime network. Room/SQLite for records and DataStore for small preferences. Explicit local backup in M2. User data not sent off-device.
+- **D003 — Development environment. Accepted.** WSL for source/toolchain/build; Windows Android Emulator and physical phone for runtime verification. Exact interop/test route is to be verified; default fallback Windows adb installation of Linux-built APK.
+- **D004 — Prototype artwork. Accepted.** Still images first; design replaceable media references. Expand to original/licensed animations after functional prototype. Do not assume rights to third-party GIF discussed earlier.
+- **D005 — Training modes. Accepted.** Timed auto-advance and manual rep confirmation, no automatic rep detection.
+- **D006 — Languages and appearance. Accepted.** English and Ukrainian, localization and theme architecture from start; light/dark/system. Documentation and commit messages English.
+- **D007 — Working name. Accepted.** Personal Workout (temporary). Permanent app ID, versioning/signing identity not yet selected.
+
+## Proposed engineering defaults
+
+- **D008 — Small module structure. Proposed.** app/domain/data boundaries, feature packages then extract modules when justified. Alternatives: one module with layers or many feature modules. Prioritize testability without overengineering. Agent may implement this reversible baseline and document changes.
+- **D009 — Deterministic engine + durable history. Proposed.** Monotonic time, serialized transitions/effects, immutable session snapshots and checkpoints. Validate actual Android background behavior; safe pause/recovery on ambiguous process loss. Requires clock/transition tests.
+- **D010 — Stable toolchain. Selected in M0.1.** JDK 17, Gradle 8.13, AGP 8.13.2, Kotlin and Compose compiler plugin 2.3.21, compile/target SDK 36, Build Tools 35.0.0. The [AGP release matrix](https://developer.android.com/build/releases/agp-8-13-0-release-notes) lists this JDK, Gradle and Build Tools combination, supports API 36 and adds Kotlin 2.3 support in 8.13.2. The [Kotlin compatibility table](https://kotlinlang.org/docs/gradle-configure-project.html) covers both selected build tools for 2.3.21; the [Compose compiler plugin](https://developer.android.com/develop/ui/compose/compiler) follows the Kotlin version. Pin project dependencies and verify the build in M0.2; confirm minimum API against the owner's phone.
+- **D011 — Product defaults. Proposed.** Basic sets/rounds, initial preparation once, rest between work steps, no final rest, optional weight/notes, safe validation limits to be specified. Theme proposed neutral/teal. Revisit with owner if behavior changes materially.
+
+## Reference material for implementation
+
+- Android architecture and offline data: https://developer.android.com/topic/architecture
+- Architecture recommendations: https://developer.android.com/topic/architecture/recommendations
+- Test fundamentals: https://developer.android.com/training/testing/fundamentals
+- Foreground service requirements: https://developer.android.com/develop/background-work/services/fgs
+- Compose: https://developer.android.com/develop/ui/compose
+- Localization: https://developer.android.com/guide/topics/resources/localization

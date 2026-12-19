@@ -1,0 +1,45 @@
+# Implementation plan
+
+Status: WSL toolchain verified; project bootstrap next. Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
+
+Work in order unless explicitly agreed otherwise. An item is complete only when its stated acceptance criteria and relevant [testing gates](docs/TESTING.md) pass. Record actual checks, device/API if relevant, and limitations beneath the task. If blocked, add a BLOCKED note and leave it unchecked. No placeholder functionality counts as complete.
+
+## M0 — Environment and foundation
+
+- [x] **M0.1 — Inspect WSL and establish a reproducible toolchain.** Inventory OS, architecture, storage, Git, Java, network and Windows interoperability; choose compatible stable JDK/AGP/Gradle/Kotlin/SDK versions using official sources. Install missing Linux-side tools with permission where needed; record exact versions, paths, commands, checks and manual Windows steps. Verify JDK, SDK tools and platform packages. Set Git identity locally if user supplies it.
+  - Verified JDK, SDK packages and Linux tooling on WSL2; exact checks in [Development](docs/DEVELOPMENT.md#verified-environment-record). Build, lint, JVM and device tests not run: no project yet.
+- [ ] **M0.2 — Bootstrap native Android project.** Create minimal app with Gradle wrapper, version catalog, appropriate SDK levels, debug variant, ignore rules and CI-friendly checks. Confirm application ID with user before committing it as permanent. Build debug APK and run lint and initial local tests in WSL; document commands.
+- [ ] **M0.3 — Establish architecture and navigation.** Add small module structure and composition root; navigation destinations for programs, exercise library, history and settings. Verify dependency direction and initial navigation tests. No empty feature modules required.
+- [ ] **M0.4 — Establish localization and theme.** English/Ukrainian resources, default/system/light/dark tokens, accessible components, persisted theme and language preferences. Verify resource coverage and theme/language changes, including restart.
+- [ ] **M0.5 — Verify Windows emulator workflow.** User launches emulator in Windows if needed; install WSL-produced APK via Windows ADB or verified device bridge. App launches, navigation works, documented reproducible commands and device/API evidence.
+- [ ] **M0.6 — Verify physical-device workflow.** User approves debugging on phone; install and launch same debug APK via Windows ADB (or a verified WSL route). Record device/API and checks without personal identifiers. Keep unchecked if device is unavailable.
+
+## M1 — Local workout prototype
+
+- [ ] **M1.1 — Define domain models and persistence.** Implement exercise definitions, workout programs, ordered entries, settings and versioned session records; repository interfaces and Room implementation. Test ordering, persistence across restart, constraints and schema export.
+- [ ] **M1.2 — Exercise library and static artwork.** Provide 15–20 distinct exercise definitions with English/Ukrainian names, instructions, equipment/category, supported modes and original/licensed static images (two poses for movement where helpful; one for static exercises). Add media provenance, search/filter, details, accessible descriptions and placeholder for missing media. Verify catalog offline and review images; ask for technique review when necessary.
+- [ ] **M1.3 — Program constructor.** Create, rename, duplicate, reorder, edit and delete programs and entries; validate empty programs, timer duration, rep targets, sets, rest and preparation. Include a simple repeat/round count if supported by agreed requirements. Test validation, editing and persistence.
+- [ ] **M1.4 — Pure workout state machine.** Compile a program into an immutable execution sequence; prepare, timed work, manual repetitions, rest, pause/resume, skip, complete and cancel; implement injected monotonic time and explicit effects. Provide deterministic tests for every transition, boundaries, rounds, duplicates and long delays. No Android dependencies in execution rules.
+- [ ] **M1.5 — Workout player UI.** Display current image, exercise name, progress, large timer or rep target, set/round, next exercise, pause/resume/skip/manual completion and stop confirmation. Bind to engine state; prevent duplicate actions. Test main flow and configuration recreation.
+- [ ] **M1.6 — Signals and background execution.** Add local audio cues, configurable vibration, notification controls and suitable foreground execution for user-started sessions. Verify target SDK restrictions, permissions, denied states, audio focus, screen lock and resume; no unsupported promises about force-stop. Test notification/UI action consistency and real timing on a device.
+- [ ] **M1.7 — Session persistence and recovery.** Persist ongoing checkpoint and performed steps, recover after process interruption without duplicate completion; explicit handling of reboot/stale session, interrupted/cancelled sessions. Test recovery and atomic finalization. Retain a minimal completed-session log for M2.
+- [ ] **M1.8 — Prototype acceptance.** Build APK in WSL; run required local and device suites; complete both timed and rep programs offline on emulator and physical phone; validate lock/background, cancellation, recovery, translations and themes. Record defects and fix blocking ones before checking this item.
+
+## M2 — Personalization and progress
+
+- [ ] **M2.1 — Custom exercises.** Create/edit/archive personal exercise definitions; import local image via system picker, copy to app-private storage, validate media and handle removal. Preserve references in historical snapshots. Test invalid or unavailable files.
+- [ ] **M2.2 — Session history.** History list, date and program filters, session details including actual repetitions/time/sets, skipped steps and status. Test historical accuracy after program edits/deletion.
+- [ ] **M2.3 — Calendar.** Monthly view and navigation, highlight dates containing sessions, open daily details. Define local-date/timezone handling; test month/year boundaries and multiple sessions.
+- [ ] **M2.4 — Progress statistics.** Per-exercise history and trends; sessions, duration, actual sets/reps, optional recorded weight; distinguish targets from confirmed results; handle no data. Verify calculations with fixtures.
+- [ ] **M2.5 — Local backup and restore.** Versioned user-selected export/import including programs, custom media and history; validate data, size and paths, preview and confirm replace behavior, transactional or rollback-capable import. No network. Test invalid archives, unsupported versions, backup round trip and restore failure.
+- [ ] **M2.6 — Personal use acceptance.** Regression test full app on emulator and physical device, permission denial, offline use, backup round trip, accessibility and migrations. Document APK install/update and data preservation.
+
+## M3 — Optional visual and convenience upgrades (deferred)
+
+Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.
+
+- [ ] **M3.1 — Expanded exercise catalog.** Grow toward 100 reviewed exercise definitions with documented asset provenance; verify search and catalog integrity.
+- [ ] **M3.2 — Animated exercise media.** Introduce local looped animation/video renderer without changing execution logic; support static fallback and lifecycle-aware playback. Verify size, performance and asset rights.
+- [ ] **M3.3 — Offline voice cues.** Use installed offline TTS or bundled cues; fallback to sounds/text if locale/voice unavailable. Test with network disabled.
+- [ ] **M3.4 — Additional program features and appearance.** Prioritize user-requested features (e.g. supersets, richer intervals, rest adjustments, accent palettes). Split into separate task entries before coding and define checks for each.
+- [ ] **M3.5 — Release hardening.** Review permissions, accessibility, performance, data retention, migration, license inventory and APK signing/update workflow; user owns signing key. Do not publish without explicit permission.

@@ -1,0 +1,55 @@
+# Testing strategy
+
+Status: planned. No app or tests exist yet. Add tests alongside each behavior rather than at the end. Favor fast deterministic domain tests and focused integration/UI tests over fragile exhaustive end-to-end suites.
+
+## Required layers
+
+| Layer | Where | Examples |
+|---|---|---|
+| JVM unit | domain/src/test and app/data local test source sets | validation, program expansion, time transitions, statistics, presentation state |
+| Database/integration | data instrumented tests or compatible local test runtime | Room constraints, ordering, transactions, migration, persistence, backup |
+| Compose UI | app/src/androidTest | navigate, edit program, player controls, labels, locale/theme |
+| Manual/device | Windows emulator and physical Android phone | screen lock, background, notifications, audio cues, lifecycle, real install and offline behavior |
+
+Use JUnit and compatible AndroidX test libraries, coroutine test utilities, Compose testing and Room test helpers as applicable. Select exact versions with toolchain. No sleeps in deterministic unit tests: fake injected clock, explicit scheduler/action and controlled dispatcher. Compare meaningful state/outputs, not implementation details.
+
+## State machine test matrix
+
+- Start valid plan; reject empty/invalid, duration overflow, and excessive expansion.
+- Preparation: before deadline, exact boundary, after deadline, zero seconds.
+- Timed work: transitions at boundary, delayed ticks, multiple deadlines, final exercise without final rest.
+- Rep work: time never auto-completes target; manual actual reps/weight confirmation, optional values, repeated/late confirmation and skip.
+- Repeated exercises have distinct step IDs; multiple sets/rounds with correct order/rest; zero rest skips phase.
+- Pause in preparation/work/rest/manual mode; resume after delay; paused time excluded. Repeated and stale actions harmless.
+- Skip timed/rep/rest; cancelled session status; stop confirmation; finalization emitted once; no phantom completed rep/work records.
+- Clock changes, lifecycle/UI recreation and valid monotonic continuation; persisted checkpoint and ambiguous reboot/process loss recovery without inventing performed work. No stale cue bursts.
+- Effects and state are consistent: cues only when appropriate, persisted steps, notification command ordering, cancellation/cleanup.
+
+## Persistence and progress
+
+- CRUD, duplicate/reorder entries, validation and transaction failure; reopen persistent store.
+- Immutable history after program edits/deletion or custom exercise archival; multiple sessions on same date, date boundary/timezone handling.
+- Migration from each supported schema path (seed old records, migrate, verify preserved values; no destructive fallback).
+- Statistics: target versus actual, missing data, skipped/cancelled sessions, optional weights, unit labels and durations.
+- Backup: empty/populated round trip, custom media, unsupported version, truncated/corrupted input, invalid paths/size limits, duplicate IDs and rollback; no partial destructive import.
+
+## Prototype manual acceptance checklist (run on both emulator and phone)
+
+Record actual date, OS/API, app build identity, steps and result for each applicable test.
+- Fresh install; launch and browse seeded offline library with missing-media fallback.
+- Create, reorder and save a mixed timed/rep program; restart and validate persistence; run it to completion and confirm actual reps.
+- Sound/vibration on/off; notification permission granted/denied where applicable. Pause, resume, skip, cancel via relevant UI/notification.
+- Lock screen and background during active timed work; compare elapsed time and signal timing with reference stopwatch; resume without doubled steps. Set explicit tolerance after measuring; no claim of real-time guarantees. Test large delayed tick and manual rep wait.
+- Rotate/recreate screen, remove UI from recents and simulate process loss using a documented safe method. Distinguish force-stop/reboot from ordinary background. Recovery should match supported behavior.
+- Airplane mode (Wi-Fi and cellular unavailable): app launch, catalog, program creation, session and history work with no runtime network dependency.
+- Change Ukrainian/English and system/light/dark; large font, small screen, screen reader labels and contrast; restart retains preferences.
+- Upgrade over earlier debug build with same signature when applicable; user data preserved.
+- M2: history/calendar, backup/restore, import image, invalid selected file and denied permissions.
+
+## Gates for each PLAN task
+
+1. Relevant unit/integration checks pass; applicable code builds and lint has no new blocking issues. Run a focused check plus full relevant suites when behavior changes.
+2. Device-required items cannot pass without real execution. Use Windows emulator/physical workflow in DEVELOPMENT.md; report not run and leave task unchecked if required device unavailable.
+3. Verify diff and generated files; no ignored local paths or personal data. Document tests added, commands, pass/fail/not run and remaining limitations in the PLAN task note. Do not invent coverage percentages or require arbitrary coverage targets.
+4. Before accepting a milestone, run all available automated tests and manual acceptance appropriate to scope on both device types. For optional/deferred tasks, specify acceptance before coding.
+5. CI can run Linux wrapper build, lint and JVM tests after setup (no compulsory provider; do not create externally hosted pipelines without approval). Connected tests remain a separate gate.

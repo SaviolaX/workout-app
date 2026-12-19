@@ -1,0 +1,45 @@
+# Architecture
+
+Status: proposed baseline. Keep this document aligned with code; deviations with significant tradeoffs belong in DECISIONS.md.
+
+## Principles
+
+Native Kotlin, Compose UI and one local source of truth. Favor modular feature packages with a few Gradle modules rather than a single tightly coupled application or a module for every screen. Dependency direction is explicit and acyclic. Start small; add modules only when boundaries, testability or build isolation justify them.
+
+## Initial module boundaries
+
+- `:app`: Android entry Activity, navigation host, composition root, UI feature packages (programs, exercises, training, history, settings), shared Compose design system. App wires interfaces to implementations.
+- `:domain`: plain Kotlin/JVM models, repository contracts, validation, program expansion, workout state machine and statistics rules. No Android framework, Compose or Room imports. Use Kotlin coroutines/Flow only as needed.
+- `:data`: Android library implementing domain repositories via Room, DataStore and app-private media storage. No dependency on app or UI.
+- Possible later modules: `:core:designsystem`, `:core:media`, `:feature:training`, `:feature:programs`, etc. Do not create empty modules. Features depend on contracts rather than other features; navigation passes stable IDs, not mutable entities.
+
+Dependency direction: app -> domain; app -> data; data -> domain. Domain depends on neither. Prefer constructor injection and explicit wiring initially; introduce a DI framework only if justified and recorded. Version catalog and Gradle wrapper pinned at setup; avoid dynamic versions.
+
+## UI and storage
+
+Compose screens render immutable UiState and dispatch actions to ViewModels/state holders. State flows one way. Repositories expose reactive local data where useful. ViewModels own screen state, not active training clock or platform context. Lifecycle-aware collection; transient events/effects not saved as durable truth. Keep Android platform details behind small adapters where testing benefits.
+
+Room stores structured data; DataStore stores small preferences (locale policy as appropriate, theme, cues). App-private files store imported media; bundled images in local resources/assets. A media reference identifies local resource/file and kind (still initially, later animated/video), with stable fallback. No runtime network loader. Use a small renderer API; do not prebuild a video subsystem.
+
+## Logical data model
+
+- ExerciseDefinition: stable ID (bundled/custom namespace), display metadata (localization keys for built-ins, user text for custom), category/equipment, supported modes, media refs, archived flag.
+- Program: ID, name, preparation seconds, rounds, creation/update instants.
+- ProgramEntry: ID, program ID, stable order, exercise ID, mode, target duration or reps, sets, rest seconds, optional target weight and note. Explicit validation; use transaction for reorder.
+- Session: unique ID, immutable program snapshot/version, planned/actual start and end instants, original local date and zone, status, total active/work/rest/paused durations as defined. Historical display snapshots must not rely on mutable program names.
+- SessionStep: stable identity within session, order/round/set, exercise name/target snapshot, actual completion status, actual duration/reps/weight and timestamps; nullable values when not recorded.
+- ActiveCheckpoint: session ID, phase/step index, remaining duration or rep confirmation state, pause state, monotonic anchor and wall timestamp/boot detection metadata. Keep a single active session; transactions for checkpoint/finalize. Idempotent updates with unique session and step keys.
+
+Exact SQL schema selected in M1.1; document fields, nullability, foreign keys, indices and cascade/archive policy there. Never cascade deletion into past sessions. Export schema; explicit migration on schema bump. Backup format version independent of database version. Do not blindly copy live database files; serialize validated domain data consistently.
+
+## Workout execution
+
+One authoritative coordinator owns the domain state machine. Domain inputs include immutable execution plan, externally injected monotonic elapsed time, and actions (start, pause, resume, tick, confirm reps, skip, cancel, recovery). Outputs include state and explicit side-effect intents (cue, persist, notify, finalize). Serialize actions; guard stale and repeated commands using phase/step identity. Separate pure transition function from effects and platform scheduling.
+
+States: Idle, Preparing, TimedWork, RepWork, Resting, Paused(previous phase + remaining), Completed, Cancelled, Interrupted. Expand sets and rounds deterministically at start; omit zero-duration rests and final rest. Manual reps never auto-complete. Time phase deadlines use elapsed monotonic clock, not decrementing UI counter or wall clock. UI derives remaining time from current state. On ordinary delayed ticks during an uninterrupted valid session, reconcile elapsed time with boundaries, suppress stale cues, stop at manual-rep boundary; do not infer completed reps. On unexpected process loss, reboot or invalid anchor, recover a safe paused checkpoint and request user decision rather than accounting for unobserved work. Store performed outcomes before advancing when necessary for reliable recovery.
+
+The Android coordinator/service and UI share the same session identity and state stream; UI/notification commands go to the same serialized owner. Investigate current foreground service type, start constraints and permission rules for target SDK before M1.6; no misuse of media-playback type, health sensor permission or exact-alarm APIs merely to keep process alive. If platform constraints prevent reliable behavior, record a blocker and adjust design with owner instead of claiming guarantees. Stop service and release resources when session ends. Lifecycle cleanup and actual device verification are required.
+
+## Extensibility
+
+Add execution modes by extending validated domain model and engine tests; add presentation or media variants without changing timer rules. Keep statistics as pure calculations over immutable confirmed history. Add localization via resources and theme via semantic design tokens, not duplicate screens. No network abstraction until a network feature is actually approved.

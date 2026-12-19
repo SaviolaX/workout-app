@@ -1,0 +1,27 @@
+# Design and localization
+
+Status: initial design direction (not finished visuals). Build a distinct minimal interface, designed for personal use and quick operation while exercising. User-selected final style, colors, typography and artwork are not yet fixed.
+
+## Structure
+
+- Programs: default landing screen, saved program list, create/edit/duplicate/delete, and prominent Start action.
+- Exercises: searchable local list, filter and detail page with images, technique and add-to-program action.
+- Training: focused full-screen session with phase label, large remaining time or target reps, static exercise media, sets/round position, next exercise, and accessible pause/skip/end controls. Rep confirmation may show editable actual count/weight. Rest screen previews next exercise. Cancellation is explicit and confirms intent.
+- History: destinations for session list, calendar and progress chart as M2 is implemented.
+- Settings: language, light/dark/system, cues and backup once available.
+
+Navigation should be predictable; back from active session must not silently stop it. Keep active session reachable and avoid unnecessary decorative elements, marketing, empty badges or repeated titles. Show honest empty/validation/error states. In prototype, unavailable features can be omitted rather than inert buttons; scaffold navigation only where task scope requires it.
+
+## Visual system
+
+Use Material 3 semantic color roles and centrally managed typography, spacing, shapes and iconography. Compose theme provides light/dark/system mode; use a single coherent palette for first version (proposed neutral charcoal/slate with teal accent, subject to owner preference). No arbitrary hard-coded colors or duplicated typography inside screens. Theme customization later should change token values, not copy UI. Ensure phase state uses text/icons as well as color. Prefer clear contrast and large controls (at least standard Android touch-target guidance), readable numeric timer and scaling at larger font sizes. Dynamic color and alternative accents may be added later.
+
+## Localization
+
+English default/fallback and Ukrainian (uk) translation from first UI implementation. Use Android string/plural resources and locale-aware formatting. Keep user-created names, notes and IDs unchanged. Natural Ukrainian translations, not transliteration; avoid assembling translated strings via concatenation. Provide language selection using the supported Android locale mechanism, with compatible fallback as needed; allow follow-system, English or Ukrainian. Test both languages and text expansion. Use local date/time formatting and clearly labeled kg, seconds, repetitions. Icons/media must not require baked-in English text.
+
+## Exercise media and accessibility
+
+Initial catalog uses original or verified appropriately licensed static pictures; consistent neutral background and scale, side/front view appropriate for each movement, two separate images or combined start/end illustration if helpful. Static positions need one image. No reliance on animated content for MVP. Include meaningful localized content descriptions and plain-text technique; decorative duplicates excluded from screen reader noise. Keep original/license/author/source and review status in an asset manifest when assets are introduced. Do not claim images demonstrate correct technique until reviewed. Do not download artwork at runtime.
+
+Training signals should be configurable; visual state changes always supplement audio/vibration. Avoid flashing. Use local bundled cue files with valid rights, short sound signals and appropriate audio focus. Voice cues are optional later and must work offline or degrade to text/sound.

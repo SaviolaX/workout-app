@@ -1,0 +1,56 @@
+# Product requirements
+
+Status: target specification, not implemented. Task order and completion are tracked in [PLAN](../PLAN.md). Proposed defaults may be refined with the owner; do not silently promote optional ideas to mandatory scope.
+
+## Scope
+
+Personal Workout is a native Android application for one user. It must create and run custom workouts and keep training data locally. All core functions and bundled media work in airplane mode, without accounts, server, ads, analytics, telemetry or runtime network permission. Build-time dependency downloads are allowed. No medical or training recommendations are required.
+
+## M1 — Minimum usable prototype
+
+### Exercise library
+
+- 15–20 reviewed bundled definitions, primarily general home exercise movements. Include equipment metadata so gym, cardio and mobility exercises can be added later.
+- Fields: stable ID, name and description keys/text, category, equipment, movement/static type, supported execution modes and local media reference(s).
+- Browse/search by localized name, filter by category/equipment, view details and technique descriptions. Images depict start/end positions when useful; static holds may use one image.
+- Media is an independent, replaceable resource. Use original or appropriately licensed files; do not assume the GIF discussed during planning may be redistributed. Show a labeled placeholder if missing.
+
+### Workout programs
+
+- List, create, rename, duplicate, update and delete named programs; reorder entries and add the same exercise multiple times independently.
+- Each entry selects timed or manual repetition mode, sets (positive integer), duration in seconds or target reps (positive integer), per-entry rest (non-negative seconds), optional target weight in kg (non-negative), and optional notes. Program configuration includes preparation time and simple round count (default one).
+- Initial proposed defaults: 10-second preparation, one set, 30-second timed work, 10 reps, 20-second rest. Editable at creation; no prescribed intensity. Define/document reasonable maximum values and total expanded sequence limit before persistence; prevent overflow and invalid start. Empty programs can be drafts but cannot start.
+- No automatic rep detection. No supersets or bespoke interval scripting until explicitly scoped.
+
+### Workout session
+
+- Start from a valid saved program, snapshot its content and present an initial preparation countdown. Run ordered work/rest steps and repeat according to configured sets/rounds.
+- Rest occurs between work steps when configured; no automatic rest after final work. Zero rest skips the rest phase. Preparation happens once per session by default. Do not assign an invented duration to rep-based work.
+- Timed work ends automatically. Repetition work displays target and waits until explicit confirmation; allow entry of actual reps and optional actual weight. Default confirmed reps may equal target but are editable; never count skipped reps as performed. If a set is skipped, mark it skipped and apply its configured rest if another work step follows; skipped rest advances to the next work.
+- Controls: pause, resume, skip, stop with confirmation, confirm reps; show current phase, exercise, remaining time or target, set/round, progress, and next exercise.
+- Use local short signals at phase change and optionally last three seconds; customizable sound/vibration. Do not emit bursts of stale cues after delayed processing. Use audio focus appropriately; never make sound the only feedback.
+- Timer is accurate across UI recreation, rotation, screen lock and background execution within supported Android conditions. Provide persistent notification controls while active if permitted. For explicitly paused sessions no work time accrues.
+- Save checkpoints and final outcomes exactly once. Following process loss/reboot/long interruption, offer safe resume or finish as interrupted, never assume the user performed missed work while the app could not observe it. Device force-stop is not guaranteed to continue timing or notification delivery.
+- Completed, cancelled and interrupted statuses distinguish outcomes. Keep a local session log even before full history UI ships.
+
+## M2 — History and customization
+
+- Personal exercises: create, edit, archive, import local stills and preserve references/history. No camera, contacts or broad file access needed.
+- History: date/program/status filtering, full per-step record, actual work/rest time, completed/skipped sets/reps and optional entered weight. Editing a program must not rewrite past sessions.
+- Calendar: month navigation and dates with sessions; tapping day lists sessions. Record session instant, originating local date/timezone and duration; show the original local date consistently.
+- Progress: completed workout count, active/work or total elapsed duration clearly labeled, confirmed repetitions/sets, and entered weights by exercise. Never mix incomparable units or imply estimated/target values are actual.
+- Local backup/restore using a user-selected file location; no cloud dependency, preview and confirm replacement; do not silently overwrite history.
+- Settings: English/Ukrainian, follow-system/light/dark, sound and vibration, accessible preferences.
+
+## M3 — Deferred ideas
+
+Animated local media, larger catalog (~100), offline voice prompts, accent customization, advanced workout structures and richer reports. Design for these extensions now without building them prematurely.
+
+## Nonfunctional acceptance
+
+- Fully functional offline; no runtime internet requirement or unnecessary permissions.
+- Smooth responsive UI, no database/disk work on main thread, no busy-loop timer; handle lifecycle changes and error/empty states.
+- User data survives normal app updates; migration tested once schema changes. No destructive fallback or implicit cloud backup; configure Android backup/data extraction rules to honor offline/private intent.
+- Localization from initial UI, accessible contrast and labels, scaled text without clipping.
+- Reproducible wrapper-based build in WSL; emulator and real device verified before prototype acceptance.
+- Scope intentionally excludes wearable integration, social features, subscriptions, health platform integration, automatic rep sensing, remote sync and Google Play publication.
