@@ -10,6 +10,7 @@ Read this file, inspect the branch, working tree and recent history, then run `g
 2. [README.md](README.md) — project overview.
 3. [Requirements](docs/REQUIREMENTS.md) and [Architecture](docs/ARCHITECTURE.md).
 4. [Development](docs/DEVELOPMENT.md), [Testing](docs/TESTING.md), [Design](docs/DESIGN.md) and [Decisions](docs/DECISIONS.md) as relevant; read all for the initial setup.
+   Read [Releases](docs/RELEASES.md) for versioning, signing, CI and updater work.
 5. Inspect the current repository, branch, working tree, recent commits and existing code before changing anything. Do not assume a clean or empty repository.
 
 ## Mandatory work cycle

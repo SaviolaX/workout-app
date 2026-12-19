@@ -24,6 +24,18 @@ Work in order unless explicitly agreed otherwise. An item is complete only when 
 - [x] **M0.7 — Git branching and release policy.** Inspect local and remote history, preserve the verified development tip on a published tracking branch, and document synchronization, task pushes, release approval and protection rules.
   - `git fetch origin` and `git ls-remote --symref origin` confirmed an initially empty remote; `git push -u origin develop` and `git ls-remote --heads origin develop` verified the existing M1.2 history on GitHub. Original local master retained. Public repository, no rulesets or main branch at inspection. Server protection requires separate owner approval; agent policy applies in the meantime. No Android behavior changed.
 
+The gates below run in order; each depends on the preceding gate. M1.3 resumes after M0.16. Earlier completed tasks and their historical test evidence stand.
+
+- [ ] **M0.8 — Identity and versioning.** Preserve package identity, centralize SemVer and increasing build code; inspect merged debug/release APK metadata and test invalid versions.
+- [ ] **M0.9 — Release signing.** Use owner-controlled persistent credentials outside Git, document recovery, verify APK signer and compare against installed phone package. Obtain owner decision on incompatible signatures; no automatic uninstall.
+- [ ] **M0.10 — Continuous integration.** Wrapper validation, compatible SDK/JDK, cached build, tests, lint and debug artifact. Verify a development push run and required PR check configuration.
+- [ ] **M0.11 — Release publishing.** Gate signed publishing on owner approval, reviewed main commit and consistent tag/version; generate checksum, metadata and notes. Exercise validation and refusal paths without publishing an unauthorized release.
+- [ ] **M0.12 — Update discovery.** Configurable stable release source, interval and startup/manual checks independent of workout operation; test offline, rate limits, malformed responses and draft/prerelease filtering.
+- [ ] **M0.13 — Download and verification.** Restrict HTTPS origins, sizes and redirects, verify digest, package, higher code and trusted signer; test interrupted, cancelled, corrupt and incompatible downloads and cleanup.
+- [ ] **M0.14 — Installation flow.** Use private files and Android confirmation, defer during workouts, request permission only upon install; verify denial, retry, cancellation and no downgrade.
+- [ ] **M0.15 — Localized update controls.** Settings shows current/latest versions, notes, progress, manual check, retry/cancel and persisted automatic check preferences. Test state transitions, preference restart, both locales and all themes.
+- [ ] **M0.16 — End-to-end update acceptance.** Use two same-key signed builds and controlled distribution on Windows emulator and Xiaomi Mi 9T. Verify discovery through confirmed install, user data/settings preservation, migrations if applicable, and offline operation after success and failure. Record actual results before resuming M1.3.
+
 ## M1 — Local workout prototype
 
 - [x] **M1.1 — Define domain models and persistence.** Implement exercise definitions, workout programs, ordered entries, settings and versioned session records; repository interfaces and Room implementation. Test ordering, persistence across restart, constraints and schema export.
@@ -54,4 +66,4 @@ Begin only after M2 or explicit reprioritization. Decide scope/acceptance before
 - [ ] **M3.2 — Animated exercise media.** Introduce local looped animation/video renderer without changing execution logic; support static fallback and lifecycle-aware playback. Verify size, performance and asset rights.
 - [ ] **M3.3 — Offline voice cues.** Use installed offline TTS or bundled cues; fallback to sounds/text if locale/voice unavailable. Test with network disabled.
 - [ ] **M3.4 — Additional program features and appearance.** Prioritize user-requested features (e.g. supersets, richer intervals, rest adjustments, accent palettes). Split into separate task entries before coding and define checks for each.
-- [ ] **M3.5 — Release hardening.** Review permissions, accessibility, performance, data retention, migration, license inventory and APK signing/update workflow; user owns signing key. Do not publish without explicit permission.
+- [ ] **M3.5 — Release hardening.** Re-audit permissions, accessibility, performance, data retention, migration, license inventory and the foundation signing/update workflow; user owns signing key. Do not publish without explicit permission.

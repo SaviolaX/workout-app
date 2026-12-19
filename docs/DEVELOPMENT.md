@@ -4,6 +4,8 @@ Status: WSL toolchain, Windows emulator, and USB installation and launch on an A
 
 ## 1. Identify the environment
 
+Start on a synchronized development branch per [agent policy](../AGENTS.md). For version bumps, signing and publishing see [Releases](RELEASES.md).
+
 Use WSL Bash for source, build and local tests. Prefer a repository and SDK under the Linux home filesystem (e.g. ~/projects/personal-workout and ~/Android/Sdk), not /mnt/c, for case-sensitive paths and build performance. If user already chose a location, do not move it automatically.
 
 Inspect before changing anything:

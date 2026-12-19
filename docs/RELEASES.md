@@ -1,0 +1,29 @@
+# Releases and application updates
+
+Status: development branch published; signing, workflows and updater are foundation tasks in [PLAN](../PLAN.md). No stable release has been published. Source and intended distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+
+## Branches and authorization
+
+Follow the [agent workflow](../AGENTS.md). Work on develop; main receives only approved release PRs. Bootstrap main and configure GitHub protection with the owner before a release. Require PR review, passing CI, no direct pushes, force pushes, deletion or unauthorized bypass. An authorized maintainer must approve the specific scope, commit and version; development approval does not count.
+
+## Versioning and signing
+
+Keep `dev.saviola.personalworkout` for in-place updates. Use stable `MAJOR.MINOR.PATCH`, a `v`-prefixed matching release tag and an integer code strictly greater than all prior published codes. Bump patch for fixes, minor for compatible features and major for breaking changes. Development builds are not stable-channel releases. Verify the packaged manifest against the proposed metadata before tagging.
+
+The owner retains a persistent release keystore, alias and passwords outside Git. Before generating a key, locate existing credentials and compare the SHA-256 certificate fingerprints from `apksigner verify --print-certs` on the candidate and installed APK. Debug keys are not release credentials. Android rejects a different signer for the same package. Uninstalling normally deletes local data; never uninstall to resolve this without informed approval.
+
+Keep two encrypted backups in independent locations and passwords in an owner-controlled password manager. Test recovery in a private temporary directory: restore, sign a disposable APK, compare its certificate to the recorded public fingerprint, then remove temporary credentials. Losing the release key can prevent in-place updates. Do not silently issue a replacement. Provision Actions environment secrets only with owner approval; reconstruct credentials only on the trusted release runner, never log them or include them in artifacts.
+
+## Workflows and publication (planned)
+
+Development pushes and PRs to main run wrapper validation, pinned JDK/SDK setup, cached Gradle debug build, tests and lint with read-only repository access. Debug APK artifacts are for testing. Release signing secrets must never reach PR builds.
+
+After approval, fetch both branches, run automated and required device checks, review signing and versions and prepare notes. Open develop → main PR; merge after review and required checks. Tag that released commit only as authorized. Gate publication on authorized tag/manual action, main ancestry, stable SemVer and matching packaged version/code; run checks, sign APK, verify signer, calculate SHA-256 and byte length, and generate release metadata. Grant contents write only to publication. Publish stable APK, checksum, metadata and reviewed notes together. Download published assets, verify digest, package, signer and version, then synchronize develop safely. Abort on discrepancy; never replace an existing release silently.
+
+## Update and test procedure (planned)
+
+Use only trusted HTTPS endpoints and validated redirect targets. Skip prereleases/drafts, validate lengths, hashes, package name, trusted certificates and strictly increasing code. Keep bounded downloads in private storage; discard invalid/obsolete files. Offline, throttled and interrupted checks leave workouts usable; honor server retry times. Startup checks respect preferences and never interrupt workouts. Installation is user-initiated through Android confirmation; request unknown-source permission only when necessary. No forced updates.
+
+On the Windows-hosted emulator and Xiaomi Mi 9T, inspect existing installation first. With an approved same-key baseline, create sample programs/settings and record database, history and media fixtures as applicable. Discover a newer signed APK via controlled distribution, download, verify, confirm installation, check installed version and compare all records. Repeat offline and test failure paths. Test explicit Room migrations whenever schema changes. Record actual results per device. For failed updates inspect source availability, rate limits, free space, package/code/signer and permission state; retry safely without clearing data.
+
+References: [Android app signing](https://developer.android.com/studio/publish/app-signing), [versioning](https://developer.android.com/studio/publish/versioning), [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches), [release assets API](https://docs.github.com/en/rest/releases/assets).
