@@ -1,8 +1,10 @@
 # Agent instructions — Personal Workout
 
-These instructions apply to the entire repository. Follow user instructions and more specific applicable repository instructions. This is a personal, native Android, offline-only application.
+These instructions apply to the entire repository. Follow user instructions and more specific applicable repository instructions. This is a personal, native Android, offline-first application.
 
-## Required reading at the start of every session
+## Session initialization
+
+Read this file, inspect the branch, working tree and recent history, then run `git fetch origin`. If fetch fails, report the failure; do not assume synchronization. Inspect `origin/main` and `origin/develop` where available and compare local/upstream commits (`git branch -vv`, `git rev-list --left-right --count HEAD...@{upstream}` on a tracking branch). Safely switch to the appropriate development branch; fast-forward from its own upstream when behind. Inspect ahead commits before publishing. Fetching main never authorizes merging it into develop. Stop for unexpected divergence, conflicts, significant architectural inconsistencies, or changes that would be displaced. After synchronization, read:
 
 1. [PLAN.md](PLAN.md) — authoritative implementation order and progress.
 2. [README.md](README.md) — project overview.
@@ -19,20 +21,27 @@ These instructions apply to the entire repository. Follow user instructions and 
 - Review the diff, check for accidental changes, secrets, absolute machine paths, generated binaries and unrelated user edits.
 - Only when every acceptance criterion is met, check the task in PLAN.md and add a concise completion note underneath it with verification evidence and any remaining limitations. Partial work stays unchecked; use a BLOCKED note if necessary.
 - Commit the implementation, tests, documentation and task checkbox in **one local Git commit for that task**. Use Conventional Commits (e.g. `feat(training): implement timed phases (M1.5)`). Do not defer commits, combine unrelated tasks, or make empty commits to claim progress. If a setup task changes only the workstation, commit its reproducibility documentation and verification evidence.
-- Verify the commit succeeded, then continue to the next task. Report the task ID, commit hash and checks. Do not put a commit's own hash into files being committed; the commit message and Git history provide that mapping.
+- Verify the commit, push it to its remote development branch, verify the remote tip, then continue to the next eligible task. If push fails, retain the commit, report the failure and resolve synchronization before proceeding. Report task ID, commit hash and checks. Do not put a commit's own hash into files being committed.
 - If a required check or commit cannot be completed, stop at a coherent state, leave the task unchecked (restore the checkbox if commit failed), explain the blocker, and request what is needed. Do not silently skip required tasks. Do not mark a device test passed without a device.
 
 ## Git and workspace safety
 
 - Work in the existing Git repository. If none exists, ask before choosing a repo location or initializing it. Preserve the user's branch, changes and commits.
-- Never use reset --hard, clean -fd, forced checkout, rebase shared history, force-push, delete branches, or overwrite user changes without explicit permission.
+- `develop` is the primary development branch. Use `feature/*` or `fix/*` when isolation is justified. If develop is absent, create and publish it from the verified development state, preserving unpublished work (including work on main). Never reset or rewrite main to bootstrap develop.
+- `main` is the protected stable release branch. Never develop, commit or push directly to main. Never force-push, rewrite remote history or discard uncommitted user changes. Avoid destructive cleanup, forced checkout and branch deletion.
 - Stage only files/hunks for the current task. Inspect staged changes. If unrelated edits conflict with task changes, ask; never stash or discard them automatically.
-- Never push, publish, open a pull request, change Git remotes or alter global Git identity without an explicit request. If Git identity is missing, ask for a repository-local identity. Do not invent one.
+- Verified development pushes are part of the mandatory work cycle. Changes to remotes, repository visibility, permissions, security settings or global identity require explicit approval. If Git identity is missing, ask for a repository-local identity.
 - Keep build outputs, SDKs, local.properties, IDE-local state, credentials, keystores, logs containing user information and personal exercise data out of version control. Commit the Gradle wrapper and reproducible project configuration.
+
+## Release authorization and protection
+
+Development approval is not release approval. Merging into main, creating a release tag and publishing a release require explicit owner authorization. Confirm scope; reconfirm if it changes materially. Fetch and inspect the latest remote state, verify acceptance criteria, run required automated and manual tests, check versions and signing, and prepare notes. Open a develop → main pull request. Merge only reviewed and approved changes after required checks pass. Tag the released commit with the authorized version, trigger publishing, verify the published APK and metadata, then safely synchronize develop with the released state.
+
+Inspect protection settings and propose changes before applying them. Where supported, require reviewed pull requests and successful CI on main, block direct and force pushes and deletion, and prevent unauthorized bypass. Never bypass checks or protection. If protection is unavailable enforce these restrictions through this workflow.
 
 ## Engineering rules
 
-- Kotlin + Jetpack Compose + Material 3. Native Android only. No accounts, backend, ads, telemetry, analytics, remote assets, or runtime network access.
+- Kotlin + Jetpack Compose + Material 3. Core features must work offline. Runtime networking is permitted exclusively for optional application updates. No accounts, workout backend, remote workout assets, cloud synchronization, remote storage of personal data, ads, telemetry or analytics.
 - Maintain clear feature/layer boundaries; domain rules and workout state machine must not depend on Android UI or storage. No feature-to-feature cycles, service locator globals, or giant activity/ViewModel. Prefer composition, immutable models, explicit dependencies and focused interfaces where they enable testing or isolation.
 - Start with a small number of meaningful modules, then split when justified. Do not add frameworks or abstractions just because they are popular. Verify official compatibility before selecting versions; pin stable dependencies in the Gradle version catalog.
 - Follow Kotlin conventions, structured concurrency, lifecycle-aware state observation, unidirectional data flow. Handle error, empty, and loading states. Do not swallow exceptions or block the main thread.

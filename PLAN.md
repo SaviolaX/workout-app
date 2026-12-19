@@ -19,6 +19,11 @@ Work in order unless explicitly agreed otherwise. An item is complete only when 
 - [x] **M0.6 — Verify physical-device workflow.** User approves debugging on phone; install and launch same debug APK via Windows ADB (or a verified WSL route). Record device/API and checks without personal identifiers. Keep unchecked if device is unavailable.
   - Android 11 / API 30 phone: after owner enabled USB installation, Windows `adb -d install -r` returned `Success` for the same APK used in M0.5. `am start -W` reported `Status: ok`, `LaunchState: COLD`, and `pidof` confirmed the running app. Installation and launch only; workout acceptance is a later gate.
 
+## Foundation extension — before further core development
+
+- [x] **M0.7 — Git branching and release policy.** Inspect local and remote history, preserve the verified development tip on a published tracking branch, and document synchronization, task pushes, release approval and protection rules.
+  - `git fetch origin` and `git ls-remote --symref origin` confirmed an initially empty remote; `git push -u origin develop` and `git ls-remote --heads origin develop` verified the existing M1.2 history on GitHub. Original local master retained. Public repository, no rulesets or main branch at inspection. Server protection requires separate owner approval; agent policy applies in the meantime. No Android behavior changed.
+
 ## M1 — Local workout prototype
 
 - [x] **M1.1 — Define domain models and persistence.** Implement exercise definitions, workout programs, ordered entries, settings and versioned session records; repository interfaces and Room implementation. Test ordering, persistence across restart, constraints and schema export.
