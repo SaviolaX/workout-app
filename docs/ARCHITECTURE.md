@@ -46,9 +46,9 @@ States: Idle, Preparing, TimedWork, RepWork, Resting, Paused(previous phase + re
 
 The Android coordinator/service and UI share the same session identity and state stream; UI/notification commands go to the same serialized owner. Investigate current foreground service type, start constraints and permission rules for target SDK before M1.6; no misuse of media-playback type, health sensor permission or exact-alarm APIs merely to keep process alive. If platform constraints prevent reliable behavior, record a blocker and adjust design with owner instead of claiming guarantees. Stop service and release resources when session ends. Lifecycle cleanup and actual device verification are required.
 
-## Optional updater (planned)
+## Optional updater
 
-Keep release retrieval, version selection, bounded file download and archive verification in an isolated updater package outside `:domain`. Inject a replaceable release source for deterministic tests. An Android adapter checks archive identity/signers and hands a verified private file to the system installer; Settings observes presentation state and DataStore preferences. Gate presentation and installation on session activity. No update failure propagates into workout startup or persistence.
+The `app` updates package checks a configurable GitHub repository's latest stable release and bounded `release.json`, comparing the published code with the installed build. The application owns one check coordinator. Activity startup schedules an I/O check without waiting; only Settings displays results. The coordinator serializes checks, reads private preferences (automatic, daily/weekly interval, last attempt and rate-limit deadline) and exposes immutable state. Manual checks bypass the interval but respect server backoff. Neither `:domain` nor workout storage depends on it. APK download, archive verification and user-confirmed installation remain planned.
 
 ## Extensibility
 

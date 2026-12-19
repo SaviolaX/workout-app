@@ -45,6 +45,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val settings = (application as WorkoutApplication).appearance
+        val checks = (application as WorkoutApplication).updateChecks
+        lifecycleScope.launch { checks.check(manual = false) }
         setContent {
             var failed by remember { mutableStateOf(false) }
             var attempt by remember { mutableStateOf(0) }
@@ -76,6 +78,12 @@ class MainActivity : AppCompatActivity() {
             }
             WorkoutTheme(dark) {
                 WorkoutApp(appearance.theme, language,
+                    updateControls = {
+                        val state by checks.state.collectAsStateWithLifecycle()
+                        dev.saviola.personalworkout.updates.UpdateControls(state,
+                            onCheck = { lifecycleScope.launch { checks.check(manual = true) } },
+                            configure = { auto, days -> lifecycleScope.launch { checks.configure(auto, days) } })
+                    },
                     loadExercises = {
                         (application as WorkoutApplication).workouts.loadBundledCatalog(catalog.map { it.definition(resources) })
                     },

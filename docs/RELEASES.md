@@ -1,6 +1,6 @@
 # Releases and application updates
 
-Status: protected main, development CI, local release signing and a manual publishing workflow. Production credentials and a real publication require owner approval. No stable release has been published. Source and intended distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+Status: [0.1.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.1.0) is the first signed release. The owner reported successful phone installation and operation. It does not contain update discovery: the first updater-enabled build must be installed manually **over** this installation. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
 
 ## Branches and authorization
 
@@ -35,7 +35,7 @@ For device compatibility, pull the installed base APK reported by `adb -d shell 
 
 ### GitHub Actions
 
-[`ci.yml`](../.github/workflows/ci.yml) runs on development pushes and PRs to main. Select **Android build and checks** as the required status check when configuring main protection. The job validates the wrapper, uses JDK 17 and SDK 36, caches Gradle dependencies and runs debug builds, tests and lint with read-only repository access. Successful push runs retain a debug APK artifact for seven days; it is for testing, not stable distribution. Release signing secrets must never reach PR builds.
+[`ci.yml`](../.github/workflows/ci.yml) runs on PRs targeting main (including updates to an open PR), or manually through **Android CI → Run workflow** once the workflow is on the default branch. Ordinary development pushes do not trigger it. **Android build and checks** is required for merging. The job validates the wrapper, uses JDK 17 and SDK 36, caches Gradle dependencies and runs debug builds, tests and lint with read-only repository access. Successful manual runs retain a debug APK artifact for seven days; it is for testing, not stable distribution. Release signing secrets must never reach PR builds.
 
 After approval, fetch both branches, run automated and required device checks, review signing and versions and prepare notes. Open develop → main PR; merge after review and required checks. Tag that released commit only as authorized. Gate publication on authorized tag/manual action, main ancestry, stable SemVer and matching packaged version/code; run checks, sign APK, verify signer, calculate SHA-256 and byte length, and generate release metadata. Grant contents write only to publication. Publish stable APK, checksum, metadata and reviewed notes together. Download published assets, verify digest, package, signer and version, then synchronize develop safely. Abort on discrepancy; never replace an existing release silently.
 

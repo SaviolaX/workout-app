@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [30], qualifiers = "en")
+@Config(sdk = [30], qualifiers = "en", application = OfflineApplication::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NavigationTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
@@ -68,6 +68,16 @@ class NavigationTest {
     }
 
     @Test
+    fun manualUpdateFailureLeavesWorkoutNavigationAvailable() {
+        waitFor("Settings")
+        ui.onNodeWithText("Settings").performClick()
+        ui.onNodeWithText("Check for updates").performScrollTo().performClick()
+        waitFor("Could not reach the update server. Check your connection and try again.")
+        ui.onNodeWithText("Programs").performClick()
+        waitFor("No saved programs yet.")
+    }
+
+    @Test
     fun equipmentAndNameFilterOpenLocalExerciseDetails() {
         waitFor("Exercises")
         ui.onNodeWithText("Exercises").performClick()
@@ -82,5 +92,11 @@ class NavigationTest {
         ui.onNodeWithText("Back to exercises").performScrollTo().performClick()
         ui.onNodeWithText("Dumbbell curl").assertIsDisplayed()
         ui.onNodeWithText("Squat").assertDoesNotExist()
+    }
+}
+
+class OfflineApplication : WorkoutApplication() {
+    override val updateChecks by lazy {
+        dev.saviola.personalworkout.updates.UpdateChecks(this, 2, { throw java.io.IOException("Offline fixture") })
     }
 }

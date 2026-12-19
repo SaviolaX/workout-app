@@ -1,0 +1,15 @@
+<resources>
+    <string name="updates">App updates</string>
+    <string name="installed_version">Installed version: %1$s</string>
+    <string name="auto_enabled">Automatic checks: on</string>
+    <string name="auto_disabled">Automatic checks: off</string>
+    <string name="check_daily">Check interval: daily</string>
+    <string name="check_weekly">Check interval: weekly</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="checking_updates">Checking…</string>
+    <string name="no_update">No newer stable version available.</string>
+    <string name="update_available">Update available: %1$s</string>
+    <string name="update_network_error">Could not reach the update server. Check your connection and try again.</string>
+    <string name="update_invalid">The release information is invalid.</string>
+    <string name="update_limited">Too many requests. Try again later.</string>
+</resources>

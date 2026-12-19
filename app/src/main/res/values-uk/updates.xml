@@ -1,0 +1,15 @@
+<resources>
+    <string name="updates">Оновлення застосунку</string>
+    <string name="installed_version">Встановлена версія: %1$s</string>
+    <string name="auto_enabled">Автоматична перевірка: увімкнено</string>
+    <string name="auto_disabled">Автоматична перевірка: вимкнено</string>
+    <string name="check_daily">Інтервал перевірки: щодня</string>
+    <string name="check_weekly">Інтервал перевірки: щотижня</string>
+    <string name="check_updates">Перевірити наявність оновлень</string>
+    <string name="checking_updates">Перевіряємо…</string>
+    <string name="no_update">Новішої стабільної версії немає.</string>
+    <string name="update_available">Доступна версія: %1$s</string>
+    <string name="update_network_error">Не вдалося зв’язатися із сервером оновлень. Перевірте з’єднання та спробуйте ще раз.</string>
+    <string name="update_invalid">Некоректні дані про реліз.</string>
+    <string name="update_limited">Забагато запитів. Спробуйте пізніше.</string>
+</resources>
