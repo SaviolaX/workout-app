@@ -1,0 +1,52 @@
+# Releases and application updates
+
+Status: protected main, development CI, local release signing and a manual publishing workflow. Production credentials and a real publication require owner approval. No stable release has been published. Source and intended distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+
+## Branches and authorization
+
+Follow the [agent workflow](../AGENTS.md). Work on develop; main receives only owner-authorized release PRs. In this single-maintainer repository the owner can review their own PR diff and merge after required CI succeeds. GitHub requires the PR and check, but zero approving reviews from other accounts. Direct pushes, force pushes and deletion remain blocked, with no bypass actors. The owner must approve the specific scope, commit and version; development approval does not count.
+
+## Versioning and signing
+
+Keep `dev.saviola.personalworkout` for in-place updates. Use stable `MAJOR.MINOR.PATCH`, a `v`-prefixed matching release tag and an integer code strictly greater than all prior published codes. Bump patch for fixes, minor for compatible features and major for breaking changes. Development builds are not stable-channel releases. Verify the packaged manifest against the proposed metadata before tagging.
+
+Edit `workoutVersionName` and `workoutVersionCode` in root `gradle.properties` together. Check prior release metadata before choosing the next code; local syntax/range checks do not query GitHub. Debug appends `-dev` to the same base version and uses the same code. A separate debug ID would allow parallel installs but would isolate existing development data. Keep the established ID on both variants. A debug install is not a migration path to a differently signed release.
+
+The owner retains a persistent release keystore, alias and passwords outside Git. Before generating a key, locate existing credentials and compare the SHA-256 certificate fingerprints from `apksigner verify --print-certs` on the candidate and installed APK. Debug keys are not release credentials. Android rejects a different signer for the same package. Uninstalling normally deletes local data; never uninstall to resolve this without informed approval.
+
+Keep two encrypted backups in independent locations and passwords in an owner-controlled password manager. Test recovery in a private temporary directory: restore, sign a disposable APK, compare its certificate to the recorded public fingerprint, then remove temporary credentials. Losing the release key can prevent in-place updates. Do not silently issue a replacement. Provision Actions environment secrets only with owner approval; reconstruct credentials only on the trusted release runner, never log them or include them in artifacts.
+
+## Workflows and publication
+
+### Building and verifying a release APK locally
+
+Set `WORKOUT_SIGNING_DIR` only for the trusted build. It points to a private directory outside the checkout containing `release.p12` (PKCS12, alias `workout-release`) and `keystore.password` (same store and key password). Without this variable Gradle builds an **unsigned** release APK for inspection; that file must not be distributed. A partial configured credential set is an error. Debug always uses Android debug signing.
+
+```bash
+WORKOUT_SIGNING_DIR="$HOME/.local/share/personal-workout-signing" \
+  ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
+  app/build/outputs/apk/release/app-release.apk
+```
+
+Expected public release signer SHA-256 (hex):
+`c9b0f1859f389ea27acefaf371ed0003e996f1e20b2a3a021aaaf97cf36e98b0`.
+For device compatibility, pull the installed base APK reported by `adb -d shell pm path dev.saviola.personalworkout` and run the same `apksigner verify --print-certs` on that copy. Compare fingerprints before attempting installation. No device changes are needed for this check.
+
+### GitHub Actions
+
+[`ci.yml`](../.github/workflows/ci.yml) runs on development pushes and PRs to main. Select **Android build and checks** as the required status check when configuring main protection. The job validates the wrapper, uses JDK 17 and SDK 36, caches Gradle dependencies and runs debug builds, tests and lint with read-only repository access. Successful push runs retain a debug APK artifact for seven days; it is for testing, not stable distribution. Release signing secrets must never reach PR builds.
+
+After approval, fetch both branches, run automated and required device checks, review signing and versions and prepare notes. Open develop → main PR; merge after review and required checks. Tag that released commit only as authorized. Gate publication on authorized tag/manual action, main ancestry, stable SemVer and matching packaged version/code; run checks, sign APK, verify signer, calculate SHA-256 and byte length, and generate release metadata. Grant contents write only to publication. Publish stable APK, checksum, metadata and reviewed notes together. Download published assets, verify digest, package, signer and version, then synchronize develop safely. Abort on discrepancy; never replace an existing release silently.
+
+Before first dispatch, configure a GitHub **release** environment restricted to main with the owner as its deployment reviewer, self-review permitted and no admin bypass. This lets the owner confirm their own deployment after dispatch. Do not dispatch or provision credentials before verifying these controls. With separate owner authorization, set environment secrets `WORKOUT_KEYSTORE_BASE64` (base64-encoded PKCS12) and `WORKOUT_KEYSTORE_PASSWORD` (password). Do not set repository-wide signing secrets. No release credentials are needed to review a PR.
+
+After the authorized stable tag exists, select **Publish approved Android release → Run workflow → main**, enter the exact tag and reviewed notes, then approve the environment deployment after checking the commit. A tag push alone never publishes. The workflow requires the tag to match the dispatched main commit; if main has advanced, stop and confirm scope. It rejects a non-increasing code or unreadable previous stable metadata. It verifies the signed APK, downloads and compares the draft assets before making them public, then repeats verification. If a run stops after creating the draft, inspect its assets before taking further action; never delete or overwrite a release automatically. The user downloads `workout.apk` from the published release, not the CI debug artifact.
+
+## Update and test procedure (planned)
+
+Use only trusted HTTPS endpoints and validated redirect targets. Skip prereleases/drafts, validate lengths, hashes, package name, trusted certificates and strictly increasing code. Keep bounded downloads in private storage; discard invalid/obsolete files. Offline, throttled and interrupted checks leave workouts usable; honor server retry times. Startup checks respect preferences and never interrupt workouts. Installation is user-initiated through Android confirmation; request unknown-source permission only when necessary. No forced updates.
+
+On the Windows-hosted emulator and Xiaomi Mi 9T, inspect existing installation first. With an approved same-key baseline, create sample programs/settings and record database, history and media fixtures as applicable. Discover a newer signed APK via controlled distribution, download, verify, confirm installation, check installed version and compare all records. Repeat offline and test failure paths. Test explicit Room migrations whenever schema changes. Record actual results per device. For failed updates inspect source availability, rate limits, free space, package/code/signer and permission state; retry safely without clearing data.
+
+References: [Android app signing](https://developer.android.com/studio/publish/app-signing), [versioning](https://developer.android.com/studio/publish/versioning), [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches), [release assets API](https://docs.github.com/en/rest/releases/assets).

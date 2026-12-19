@@ -4,7 +4,7 @@ Status: target specification, not implemented. Task order and completion are tra
 
 ## Scope
 
-Personal Workout is a native Android application for one user. It must create and run custom workouts and keep training data locally. All core functions and bundled media work in airplane mode, without accounts, server, ads, analytics, telemetry or runtime network permission. Build-time dependency downloads are allowed. No medical or training recommendations are required.
+Personal Workout is a native Android application for one user. It must create and run custom workouts and keep training data locally. All core functions and bundled media work in airplane mode, without accounts, server, ads, analytics or telemetry. Optional application updates are the only runtime network feature. Build-time dependency downloads are allowed. No medical or training recommendations are required.
 
 ## M1 — Minimum usable prototype
 
@@ -50,7 +50,7 @@ Animated local media, larger catalog (~100), offline voice prompts, accent custo
 
 ## Nonfunctional acceptance
 
-- Fully functional offline; no runtime internet requirement or unnecessary permissions.
+- Fully functional offline; internet permitted only for the optional updater. No workout data may be sent. Startup checks are non-blocking, interval-limited and disableable. Manual checks, release notes, progress, cancellations and retries belong in Settings. Updates are always optional and must preserve local data.
 - Smooth responsive UI, no database/disk work on main thread, no busy-loop timer; handle lifecycle changes and error/empty states.
 - User data survives normal app updates; migration tested once schema changes. No destructive fallback or implicit cloud backup; configure Android backup/data extraction rules to honor offline/private intent.
 - Localization from initial UI, accessible contrast and labels, scaled text without clipping.

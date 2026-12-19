@@ -20,6 +20,8 @@ Use Material 3 semantic color roles and centrally managed typography, spacing, s
 
 ## Localization
 
+Planned Settings update section: show installed version, manual check, automatic check switch and interval. When available show stable version, release notes and explicit download/install controls; expose progress, cancel, retry and localized offline/error text in place. No intrusive startup prompts or repeated notifications. Use existing theme roles and English/Ukrainian resources.
+
 English default/fallback and Ukrainian (uk) translation from first UI implementation. Use Android string/plural resources and locale-aware formatting. Keep user-created names, notes and IDs unchanged. Natural Ukrainian translations, not transliteration; avoid assembling translated strings via concatenation. Provide language selection using the supported Android locale mechanism, with compatible fallback as needed; allow follow-system, English or Ukrainian. Test both languages and text expansion. Use local date/time formatting and clearly labeled kg, seconds, repetitions. Icons/media must not require baked-in English text.
 
 ## Exercise media and accessibility

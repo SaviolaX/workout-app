@@ -46,6 +46,10 @@ States: Idle, Preparing, TimedWork, RepWork, Resting, Paused(previous phase + re
 
 The Android coordinator/service and UI share the same session identity and state stream; UI/notification commands go to the same serialized owner. Investigate current foreground service type, start constraints and permission rules for target SDK before M1.6; no misuse of media-playback type, health sensor permission or exact-alarm APIs merely to keep process alive. If platform constraints prevent reliable behavior, record a blocker and adjust design with owner instead of claiming guarantees. Stop service and release resources when session ends. Lifecycle cleanup and actual device verification are required.
 
+## Optional updater (planned)
+
+Keep release retrieval, version selection, bounded file download and archive verification in an isolated updater package outside `:domain`. Inject a replaceable release source for deterministic tests. An Android adapter checks archive identity/signers and hands a verified private file to the system installer; Settings observes presentation state and DataStore preferences. Gate presentation and installation on session activity. No update failure propagates into workout startup or persistence.
+
 ## Extensibility
 
 Add execution modes by extending validated domain model and engine tests; add presentation or media variants without changing timer rules. Keep statistics as pure calculations over immutable confirmed history. Add localization via resources and theme via semantic design tokens, not duplicate screens. No network abstraction until a network feature is actually approved.

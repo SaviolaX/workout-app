@@ -1,6 +1,6 @@
 # Personal Workout
 
-A private, offline Android workout assistant for creating custom workout programs, running timed or repetition-based sessions, and keeping a local training history.
+A personal, offline-first Android workout assistant for creating custom workout programs, running timed or repetition-based sessions, and keeping a local training history. The planned optional updater is the only network feature.
 
 Built with Kotlin and Jetpack Compose. No advertisements, accounts, backend, analytics or required internet connection during use.
 
@@ -16,5 +16,6 @@ Built with Kotlin and Jetpack Compose. No advertisements, accounts, backend, ana
 - [Testing](docs/TESTING.md)
 - [Design](docs/DESIGN.md)
 - [Technical decisions](docs/DECISIONS.md)
+- [Releases and updates](docs/RELEASES.md)
 
 Development targets Android using WSL for builds and a Windows-hosted emulator or physical Android device for runtime verification.

@@ -1,0 +1,116 @@
+name: Publish approved Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing approved stable tag on the selected main commit
+        type: string
+        required: true
+      notes:
+        description: Reviewed release notes
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stable-android-publication
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: release
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify authorized release target
+        run: bash scripts/check-release.sh "$TAG"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: true
+          cache-read-only: true
+      - name: Build and check unsigned application
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          ./gradlew :app:assembleRelease :domain:test testDebugUnitTest lintDebug lintRelease
+      - name: Sign, verify and prepare assets
+        env:
+          KEYSTORE_B64: ${{ secrets.WORKOUT_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.WORKOUT_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ks=$(mktemp "$RUNNER_TEMP/workout-key.XXXXXX")
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "${KEYSTORE_B64:?Missing keystore}" | base64 -d > "$ks"
+          mkdir dist
+          cd dist
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias workout-release \
+            --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false --out workout.apk \
+            ../app/build/outputs/apk/release/app-release-unsigned.apk
+          signer=$("$tools/apksigner" verify --print-certs workout.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$signer" = c9b0f1859f389ea27acefaf371ed0003e996f1e20b2a3a021aaaf97cf36e98b0
+          code=$(sed -n 's/^workoutVersionCode=//p' ../gradle.properties)
+          "$tools/aapt2" dump badging workout.apk > "$RUNNER_TEMP/badging"
+          grep -F "package: name='dev.saviola.personalworkout' versionCode='$code' versionName='${TAG#v}' " "$RUNNER_TEMP/badging"
+          sha256sum workout.apk > workout.apk.sha256
+          jq -n --arg versionName "${TAG#v}" --argjson versionCode "$code" \
+            --arg sha256 "$(cut -d' ' -f1 workout.apk.sha256)" --argjson size "$(stat -c %s workout.apk)" \
+            '{versionName:$versionName,versionCode:$versionCode,apk:"workout.apk",sha256:$sha256,size:$size}' > release.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stable-assets
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      NOTES: ${{ inputs.notes }}
+    steps:
+      - name: Retrieve this run's verified assets
+        run: gh run download "$GITHUB_RUN_ID" --name stable-assets --dir dist
+      - name: Verify version increase, stage, publish and verify release
+        run: |
+          set -euo pipefail
+          test -n "${NOTES//[[:space:]]/}"
+          printf '%s\n' "$NOTES" > notes.md
+          gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' > prior-tags
+          code=$(jq -er .versionCode dist/release.json)
+          while IFS= read -r prior; do
+            gh release download "$prior" -p release.json -O prior.json
+            jq -e --argjson next "$code" '.versionCode | type == "number" and . < $next' prior.json >/dev/null
+          done < prior-tags
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "$TAG" dist/* --verify-tag --draft --title "$TAG" --notes-file notes.md
+          verify_assets() {
+            gh release download "$TAG" --dir "$1"
+            diff -qr dist "$1"
+            (cd "$1" && sha256sum -c workout.apk.sha256)
+          }
+          verify_assets staged
+          gh release edit "$TAG" --draft=false --latest
+          verify_assets published

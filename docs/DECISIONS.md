@@ -5,7 +5,7 @@ Record major changes as new dated entries: context, alternatives, decision, cons
 ## Agreed baseline
 
 - **D001 — Native Android / Kotlin + Jetpack Compose. Accepted.** Android-only personal app; direct platform APIs and mature Jetpack components make lifecycle, notifications, local storage and testing straightforward relative to adding a cross-platform bridge. Flutter and React Native were considered; cross-platform support is not a current goal. Native choice does not guarantee background execution.
-- **D002 — Offline-only. Accepted.** No accounts, server, ads, telemetry or runtime network. Room/SQLite for records and DataStore for small preferences. Explicit local backup in M2. User data not sent off-device.
+- **D002 — Offline-only. Network restriction superseded by D012.** Original policy excluded all runtime networking. Room/SQLite for records and DataStore for small preferences. Explicit local backup in M2. User data not sent off-device.
 - **D003 — Development environment. Accepted.** WSL for source/toolchain/build; Windows Android Emulator and physical phone for runtime verification. Exact interop/test route is to be verified; default fallback Windows adb installation of Linux-built APK.
 - **D004 — Prototype artwork. Accepted.** Still images first; design replaceable media references. Expand to original/licensed animations after functional prototype. Do not assume rights to third-party GIF discussed earlier.
 - **D005 — Training modes. Accepted.** Timed auto-advance and manual rep confirmation, no automatic rep detection.
@@ -20,6 +20,8 @@ Record major changes as new dated entries: context, alternatives, decision, cons
 - **D011 — Product defaults. Proposed.** Basic sets/rounds, initial preparation once, rest between work steps, no final rest, optional weight/notes, safe validation limits to be specified. Theme proposed neutral/teal. Revisit with owner if behavior changes materially.
 
 ## Reference material for implementation
+
+**D012 — Optional updates (supersedes D002's network prohibition). Accepted.** All workouts, storage and media remain local and usable offline. Permit runtime HTTPS exclusively for optional stable application updates. Use public GitHub Releases initially; keep the source replaceable. Never ship credentials or send workout data. Release infrastructure precedes program editing; public distribution remains owner-authorized.
 
 **2026-12-19 — Prototype media scope (D004 update).** Owner chose one neutral local image for all exercises while testing logic. Exercise-specific drawings and technique review are deferred.
 

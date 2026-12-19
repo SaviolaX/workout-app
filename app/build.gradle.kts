@@ -4,16 +4,44 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+val stableVersion = providers.gradleProperty("workoutVersionName").get()
+val stableComponent = "(0|[1-9][0-9]*)"
+require(stableVersion.matches(Regex("$stableComponent\\.$stableComponent\\.$stableComponent"))) {
+    "workoutVersionName must be a stable MAJOR.MINOR.PATCH"
+}
+val buildCode = providers.gradleProperty("workoutVersionCode").get().toIntOrNull()
+    ?: error("workoutVersionCode must be an integer")
+require(buildCode in 2..2_100_000_000) { "workoutVersionCode outside supported range" }
+
 android {
     namespace = "dev.saviola.personalworkout"
     compileSdk = 36
+    // Signing is opt-in so ordinary development builds never need the release key.
+    providers.environmentVariable("WORKOUT_SIGNING_DIR").orNull?.let { directory ->
+        val credentials = file(directory)
+        val keystore = credentials.resolve("release.p12")
+        val passwordFile = credentials.resolve("keystore.password")
+        require(keystore.isFile && passwordFile.isFile) {
+            "WORKOUT_SIGNING_DIR must contain release.p12 and keystore.password"
+        }
+        val password = passwordFile.readText().trimEnd('\r', '\n')
+        require(password.isNotEmpty()) { "Empty release signing password" }
+        buildTypes.getByName("release").signingConfig = signingConfigs.create("workoutRelease") {
+            storeFile = keystore
+            storeType = "PKCS12"
+            storePassword = password
+            keyAlias = "workout-release"
+            keyPassword = password
+        }
+    }
     defaultConfig {
         applicationId = "dev.saviola.personalworkout"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = buildCode
+        versionName = stableVersion
     }
+    buildTypes.getByName("debug").versionNameSuffix = "-dev"
     buildFeatures { compose = true }
     testOptions.unitTests.isIncludeAndroidResources = true
     compileOptions {
