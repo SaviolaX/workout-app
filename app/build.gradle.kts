@@ -16,6 +16,24 @@ require(buildCode in 2..2_100_000_000) { "workoutVersionCode outside supported r
 android {
     namespace = "dev.saviola.personalworkout"
     compileSdk = 36
+    // Signing is opt-in so ordinary development builds never need the release key.
+    providers.environmentVariable("WORKOUT_SIGNING_DIR").orNull?.let { directory ->
+        val credentials = file(directory)
+        val keystore = credentials.resolve("release.p12")
+        val passwordFile = credentials.resolve("keystore.password")
+        require(keystore.isFile && passwordFile.isFile) {
+            "WORKOUT_SIGNING_DIR must contain release.p12 and keystore.password"
+        }
+        val password = passwordFile.readText().trimEnd('\r', '\n')
+        require(password.isNotEmpty()) { "Empty release signing password" }
+        buildTypes.getByName("release").signingConfig = signingConfigs.create("workoutRelease") {
+            storeFile = keystore
+            storeType = "PKCS12"
+            storePassword = password
+            keyAlias = "workout-release"
+            keyPassword = password
+        }
+    }
     defaultConfig {
         applicationId = "dev.saviola.personalworkout"
         minSdk = 26

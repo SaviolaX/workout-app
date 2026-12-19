@@ -18,6 +18,23 @@ Keep two encrypted backups in independent locations and passwords in an owner-co
 
 ## Workflows and publication (planned)
 
+### Building and verifying a release APK locally
+
+Set `WORKOUT_SIGNING_DIR` only for the trusted build. It points to a private directory outside the checkout containing `release.p12` (PKCS12, alias `workout-release`) and `keystore.password` (same store and key password). Without this variable Gradle builds an **unsigned** release APK for inspection; that file must not be distributed. A partial configured credential set is an error. Debug always uses Android debug signing.
+
+```bash
+WORKOUT_SIGNING_DIR="$HOME/.local/share/personal-workout-signing" \
+  ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
+  app/build/outputs/apk/release/app-release.apk
+```
+
+Expected public release signer SHA-256 (hex):
+`c9b0f1859f389ea27acefaf371ed0003e996f1e20b2a3a021aaaf97cf36e98b0`.
+For device compatibility, pull the installed base APK reported by `adb -d shell pm path dev.saviola.personalworkout` and run the same `apksigner verify --print-certs` on that copy. Compare fingerprints before attempting installation. No device changes are needed for this check.
+
+### GitHub Actions
+
 Development pushes and PRs to main run wrapper validation, pinned JDK/SDK setup, cached Gradle debug build, tests and lint with read-only repository access. Debug APK artifacts are for testing. Release signing secrets must never reach PR builds.
 
 After approval, fetch both branches, run automated and required device checks, review signing and versions and prepare notes. Open develop → main PR; merge after review and required checks. Tag that released commit only as authorized. Gate publication on authorized tag/manual action, main ancestry, stable SemVer and matching packaged version/code; run checks, sign APK, verify signer, calculate SHA-256 and byte length, and generate release metadata. Grant contents write only to publication. Publish stable APK, checksum, metadata and reviewed notes together. Download published assets, verify digest, package, signer and version, then synchronize develop safely. Abort on discrepancy; never replace an existing release silently.
