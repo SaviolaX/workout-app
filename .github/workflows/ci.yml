@@ -1,8 +1,7 @@
 name: Android CI
 
 on:
-  push:
-    branches: [develop, 'feature/**', 'fix/**']
+  workflow_dispatch:
   pull_request:
     branches: [main]
 
@@ -30,7 +29,7 @@ jobs:
       - name: Build, test and lint
         run: ./gradlew :app:assembleDebug :domain:test testDebugUnitTest lintDebug
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: workout-debug-${{ github.sha }}
           path: app/build/outputs/apk/debug/app-debug.apk
