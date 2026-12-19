@@ -1,6 +1,6 @@
 # Development and workstation setup
 
-Status: WSL toolchain verified. The environment record below gives the Linux setup; project builds and Windows device workflows are still planned.
+Status: WSL toolchain verified. The environment record below gives the Linux setup. Windows device workflows are still planned.
 
 ## 1. Identify the environment
 
@@ -44,17 +44,13 @@ Bootstrap Gradle wrapper via reputable official Gradle distribution or verified 
 
 ## 3. Build and local checks
 
-After project setup, expected commands from repo root (adjust module names only when code exists):
+From the repository root with the environment exports below, the verified M0.2 build and checks are:
 
 ```bash
-./gradlew --version
-./gradlew projects
-./gradlew :app:assembleDebug
-./gradlew testDebugUnitTest lintDebug
-./gradlew :domain:test
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-Use actual tasks listed by `./gradlew tasks --all`; document exact working commands after M0.2/M0.3. Perform initial online build to populate dependency caches; optional subsequent --offline build verifies cache completeness, not runtime offline behavior. Expected debug APK: app/build/outputs/apk/debug/app-debug.apk (confirm actual output). Do not commit binaries or SDK caches.
+APK: `app/build/outputs/apk/debug/app-debug.apk`. Use `./gradlew tasks --all` to discover other checks. The initial build downloads dependencies; a subsequent `--offline` build verifies cache completeness, not runtime offline behavior. Do not commit APKs or SDK caches.
 
 ## 4. Windows emulator and physical phone
 
@@ -129,7 +125,7 @@ The verified install used the same commands with unqualified `platform-tools` an
 | `"$ANDROID_HOME/build-tools/35.0.0/aapt2" version` | 2.19-11948202 |
 | `test -s "$ANDROID_HOME/platforms/android-36/android.jar"` | Passed |
 
-Gradle wrapper and app build verification belong to M0.2. Emulator and physical device not tested; section 4 describes pending Windows steps.
+The wrapper uses the official Gradle 8.13 binary distribution with its published SHA-256 checksum. Download and wrapper JAR checksums were verified against `services.gradle.org/distributions/`. The debug app targets API 36 and supports API 26 onward, including the owner's Android 11 (API 30) phone. Emulator and physical device not tested; section 4 describes pending Windows steps.
 
 ## Official references
 

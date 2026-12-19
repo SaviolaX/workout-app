@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: WSL toolchain verified; project bootstrap next. Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
+Status: debug project builds in WSL. Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 
 Work in order unless explicitly agreed otherwise. An item is complete only when its stated acceptance criteria and relevant [testing gates](docs/TESTING.md) pass. Record actual checks, device/API if relevant, and limitations beneath the task. If blocked, add a BLOCKED note and leave it unchecked. No placeholder functionality counts as complete.
 
@@ -8,7 +8,8 @@ Work in order unless explicitly agreed otherwise. An item is complete only when 
 
 - [x] **M0.1 — Inspect WSL and establish a reproducible toolchain.** Inventory OS, architecture, storage, Git, Java, network and Windows interoperability; choose compatible stable JDK/AGP/Gradle/Kotlin/SDK versions using official sources. Install missing Linux-side tools with permission where needed; record exact versions, paths, commands, checks and manual Windows steps. Verify JDK, SDK tools and platform packages. Set Git identity locally if user supplies it.
   - Verified JDK, SDK packages and Linux tooling on WSL2; exact checks in [Development](docs/DEVELOPMENT.md#verified-environment-record). Build, lint, JVM and device tests not run: no project yet.
-- [ ] **M0.2 — Bootstrap native Android project.** Create minimal app with Gradle wrapper, version catalog, appropriate SDK levels, debug variant, ignore rules and CI-friendly checks. Confirm application ID with user before committing it as permanent. Build debug APK and run lint and initial local tests in WSL; document commands.
+- [x] **M0.2 — Bootstrap native Android project.** Create minimal app with Gradle wrapper, version catalog, appropriate SDK levels, debug variant, ignore rules and CI-friendly checks. Confirm application ID with user before committing it as permanent. Build debug APK and run lint and initial local tests in WSL; document commands.
+  - `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` passed (1 test; lint 0 errors, 8 warnings). Initial lint caught an API 29-only theme; replaced with API 26-compatible day/night resources. `aapt2 dump badging` verified approved ID, min 26 and target 36. APK not yet launched.
 - [ ] **M0.3 — Establish architecture and navigation.** Add small module structure and composition root; navigation destinations for programs, exercise library, history and settings. Verify dependency direction and initial navigation tests. No empty feature modules required.
 - [ ] **M0.4 — Establish localization and theme.** English/Ukrainian resources, default/system/light/dark tokens, accessible components, persisted theme and language preferences. Verify resource coverage and theme/language changes, including restart.
 - [ ] **M0.5 — Verify Windows emulator workflow.** User launches emulator in Windows if needed; install WSL-produced APK via Windows ADB or verified device bridge. App launches, navigation works, documented reproducible commands and device/API evidence.

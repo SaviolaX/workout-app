@@ -1,6 +1,6 @@
 # Testing strategy
 
-Status: planned. No app or tests exist yet. Add tests alongside each behavior rather than at the end. Favor fast deterministic domain tests and focused integration/UI tests over fragile exhaustive end-to-end suites.
+Status: `:app:testDebugUnitTest` checks the merged debug manifest for Internet permission, including permissions contributed by libraries. Further layers below are planned. Add tests alongside each behavior and favor fast deterministic domain tests and focused integration/UI tests.
 
 ## Required layers
 

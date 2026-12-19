@@ -4,7 +4,7 @@ A private, offline Android workout assistant for creating custom workout program
 
 Built with Kotlin and Jetpack Compose. No advertisements, accounts, backend, analytics or required internet connection during use.
 
-**Status:** Planning / pre-implementation. No application code or APK is included yet.
+**Status:** Android project bootstrap. The app opens to an empty programs screen; program editing and workout execution are planned.
 
 ## Project documents
 

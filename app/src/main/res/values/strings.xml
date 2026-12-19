@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Personal Workout</string>
+    <string name="programs">Programs</string>
+    <string name="no_programs">No saved programs yet.</string>
+</resources>

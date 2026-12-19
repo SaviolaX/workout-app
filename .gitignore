@@ -1,0 +1,10 @@
+*Zone.Identifier
+.gradle/
+.kotlin/
+.idea/
+*.iml
+local.properties
+build/
+captures/
+*.jks
+*.keystore

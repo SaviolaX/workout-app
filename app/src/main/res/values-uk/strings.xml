@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Особисті тренування</string>
+    <string name="programs">Програми</string>
+    <string name="no_programs">Збережених програм поки немає.</string>
+</resources>

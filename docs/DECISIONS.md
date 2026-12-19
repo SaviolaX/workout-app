@@ -10,7 +10,7 @@ Record major changes as new dated entries: context, alternatives, decision, cons
 - **D004 — Prototype artwork. Accepted.** Still images first; design replaceable media references. Expand to original/licensed animations after functional prototype. Do not assume rights to third-party GIF discussed earlier.
 - **D005 — Training modes. Accepted.** Timed auto-advance and manual rep confirmation, no automatic rep detection.
 - **D006 — Languages and appearance. Accepted.** English and Ukrainian, localization and theme architecture from start; light/dark/system. Documentation and commit messages English.
-- **D007 — Working name. Accepted.** Personal Workout (temporary). Permanent app ID, versioning/signing identity not yet selected.
+- **D007 — App identity. Accepted.** Personal Workout is the working display name. Owner confirmed permanent Android application ID `dev.saviola.personalworkout`. Release signing is deferred.
 
 ## Proposed engineering defaults
 
