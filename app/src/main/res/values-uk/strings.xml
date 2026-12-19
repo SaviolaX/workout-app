@@ -7,5 +7,14 @@
     <string name="settings">Налаштування</string>
     <string name="no_exercises">Бібліотека вправ порожня.</string>
     <string name="no_history">Записаних тренувань поки немає.</string>
-    <string name="system_settings">Тема й мова відповідають налаштуванням пристрою.</string>
+    <string name="theme">Оформлення</string>
+    <string name="system_theme">Системна тема</string>
+    <string name="light">Світла</string>
+    <string name="dark">Темна</string>
+    <string name="language">Мова</string>
+    <string name="system_language">Системна мова</string>
+    <string name="english">Англійська</string>
+    <string name="ukrainian">Українська</string>
+    <string name="settings_error">Не вдалося отримати доступ до налаштувань вигляду.</string>
+    <string name="retry">Спробувати ще раз</string>
 </resources>

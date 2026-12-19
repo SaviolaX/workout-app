@@ -7,5 +7,14 @@
     <string name="settings">Settings</string>
     <string name="no_exercises">The exercise library is empty.</string>
     <string name="no_history">No recorded workouts yet.</string>
-    <string name="system_settings">Appearance and language follow your device settings.</string>
+    <string name="theme">Appearance</string>
+    <string name="system_theme">System theme</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="language">Language</string>
+    <string name="system_language">System language</string>
+    <string name="english">English</string>
+    <string name="ukrainian">Ukrainian</string>
+    <string name="settings_error">Couldn’t access your appearance settings.</string>
+    <string name="retry">Try again</string>
 </resources>

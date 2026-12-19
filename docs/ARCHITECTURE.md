@@ -17,6 +17,8 @@ Dependency direction: app -> domain; app -> data; data -> domain. Domain depends
 
 ## UI and storage
 
+Implemented appearance preferences: `AppearanceSettings` uses Preferences DataStore for theme and pre-Android-13 language. Android 13+ stores language in the framework. The Activity connects lifecycle-aware preference observation, AppCompat locale application and theme selection to the UI; radio controls receive state and callbacks.
+
 Compose screens render immutable UiState and dispatch actions to ViewModels/state holders. State flows one way. Repositories expose reactive local data where useful. ViewModels own screen state, not active training clock or platform context. Lifecycle-aware collection; transient events/effects not saved as durable truth. Keep Android platform details behind small adapters where testing benefits.
 
 Room stores structured data; DataStore stores small preferences (locale policy as appropriate, theme, cues). App-private files store imported media; bundled images in local resources/assets. A media reference identifies local resource/file and kind (still initially, later animated/video), with stable fallback. No runtime network loader. Use a small renderer API; do not prebuild a video subsystem.

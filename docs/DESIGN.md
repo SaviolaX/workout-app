@@ -2,6 +2,8 @@
 
 Status: initial design direction (not finished visuals). Build a distinct minimal interface, designed for personal use and quick operation while exercising. User-selected final style, colors, typography and artwork are not yet fixed.
 
+Implemented foundation: the shared Material 3 theme has teal primary colors, system/light/dark modes, and common spacing and minimum touch-target tokens. Settings offers scrollable, labeled single-selection groups for theme and language. All current strings have English and Ukrainian resources. AppCompat applies per-app locales; Android 13+ owns language persistence and exposes the supported locales to system Settings.
+
 ## Structure
 
 - Programs: default landing screen, saved program list, create/edit/duplicate/delete, and prominent Start action.

@@ -6,6 +6,8 @@ Status: `:app:testDebugUnitTest` checks the merged debug manifest for Internet p
 
 `./gradlew :app:testDebugUnitTest` also runs a Compose navigation smoke test on Robolectric API 30, opening each destination and using Back. This local Android simulation does not replace emulator/phone acceptance.
 
+The settings regression test selects dark mode and Ukrainian, recreates the Activity, then closes and launches it without saved Activity state. It verifies the selected controls and localized content at both boundaries. Verify actual system language integration and rendered contrast on devices.
+
 | Layer | Where | Examples |
 |---|---|---|
 | JVM unit | domain/src/test and app/data local test source sets | validation, program expansion, time transitions, statistics, presentation state |

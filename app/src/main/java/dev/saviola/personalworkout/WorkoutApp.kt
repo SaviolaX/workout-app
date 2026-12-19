@@ -17,18 +17,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.saviola.personalworkout.settings.AppearanceControls
+import dev.saviola.personalworkout.designsystem.WorkoutSpacing
+import dev.saviola.personalworkout.settings.Language
+import dev.saviola.personalworkout.settings.ThemeMode
 
-internal enum class Destination(val label: Int, val message: Int) {
+internal enum class Destination(val label: Int, val message: Int? = null) {
     Programs(R.string.programs, R.string.no_programs),
     Exercises(R.string.exercises, R.string.no_exercises),
     History(R.string.history, R.string.no_history),
-    Settings(R.string.settings, R.string.system_settings);
+    Settings(R.string.settings);
 
     fun backDestination(): Destination? = if (this == Programs) null else Programs
 }
 
 @Composable
-internal fun WorkoutApp() {
+internal fun WorkoutApp(
+    theme: ThemeMode,
+    language: Language,
+    onTheme: (ThemeMode) -> Unit,
+    onLanguage: (Language) -> Unit,
+) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
     val back = destination.backDestination()
     BackHandler(enabled = back != null) { back?.let { destination = it } }
@@ -43,9 +52,13 @@ internal fun WorkoutApp() {
                     )
                 }
             }
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(WorkoutSpacing.screen)) {
                 Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
-                Text(stringResource(destination.message))
+                if (destination == Destination.Settings) {
+                    AppearanceControls(theme, language, onTheme, onLanguage)
+                } else {
+                    destination.message?.let { Text(stringResource(it)) }
+                }
             }
         }
     }

@@ -26,6 +26,9 @@ kotlin { jvmToolchain(17) }
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(libs.appcompat)
+    implementation(libs.datastore)
+    implementation(libs.lifecycle.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
     implementation(libs.compose.material3)
