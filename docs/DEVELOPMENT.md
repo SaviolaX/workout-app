@@ -1,6 +1,6 @@
 # Development and workstation setup
 
-Status: WSL toolchain verified. The environment record below gives the Linux setup. Windows device workflows are still planned.
+Status: WSL toolchain and Windows emulator verified. Physical-device execution is pending.
 
 ## 1. Identify the environment
 
@@ -125,7 +125,25 @@ The verified install used the same commands with unqualified `platform-tools` an
 | `"$ANDROID_HOME/build-tools/35.0.0/aapt2" version` | 2.19-11948202 |
 | `test -s "$ANDROID_HOME/platforms/android-36/android.jar"` | Passed |
 
-The wrapper uses the official Gradle 8.13 binary distribution with its published SHA-256 checksum. Download and wrapper JAR checksums were verified against `services.gradle.org/distributions/`. The debug app targets API 36 and supports API 26 onward, including the owner's Android 11 (API 30) phone. Emulator and physical device not tested; section 4 describes pending Windows steps.
+The wrapper uses the official Gradle 8.13 binary distribution with its published SHA-256 checksum. Download and wrapper JAR checksums were verified against `services.gradle.org/distributions/`. The debug app targets API 36 and supports API 26 onward, including the owner's Android 11 (API 30) phone.
+
+### Windows emulator verification
+
+M0.5 used standalone Windows packages on the owner's secondary drive, without Windows Android Studio or a Windows build toolchain. Versions: SDK Emulator 37.3.10 (`emulator-windows_x64-16970787.zip`), platform-tools 37.0.3, and AOSP `system-images;android-30;default;x86_64` revision 11. Official Google repository and system-image metadata checksums matched before extraction. `emulator.exe -accel-check` reported WHPX usable. No virtualization configuration change was needed.
+
+The workstation launcher `Start-Workout-Emulator.cmd` sits alongside `Sdk` and `avd` in the chosen Windows installation directory. It sets `ANDROID_HOME` to `Sdk`, `ANDROID_AVD_HOME` to `avd`, and starts `emulator.exe -avd Workout_API_30 -no-metrics`. The AVD uses 720×1280 at 320 dpi, two virtual cores and 2048 MiB RAM. Double-click the launcher for subsequent runs.
+
+From the WSL repository root (set `adb` to the mounted Windows SDK's `platform-tools/adb.exe`):
+
+```bash
+"$adb" -e shell getprop sys.boot_completed   # 1
+"$adb" -e shell getprop ro.build.version.sdk # 30
+"$adb" -e install -r "$(wslpath -w "$PWD/app/build/outputs/apk/debug/app-debug.apk")"
+"$adb" -e shell wm dismiss-keyguard
+"$adb" -e shell am start -W -n dev.saviola.personalworkout/.MainActivity
+```
+
+Install returned `Success`, launch returned `Status: ok`. On the emulator, `uiautomator dump` and `input tap` verified the empty program list, exercise library, session history and Settings appearance controls; `input keyevent KEYCODE_BACK` returned to Programs. Physical phone verification is separate.
 
 ## Official references
 
