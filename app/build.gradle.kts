@@ -25,8 +25,11 @@ android {
 kotlin { jvmToolchain(17) }
 
 dependencies {
+    implementation(project(":core:designsystem"))
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
     implementation(libs.compose.material3)
     testImplementation(libs.junit)
+    testImplementation(libs.compose.ui.test)
+    testImplementation(libs.robolectric)
 }

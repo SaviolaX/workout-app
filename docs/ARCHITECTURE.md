@@ -1,6 +1,6 @@
 # Architecture
 
-Status: proposed baseline. Keep this document aligned with code; deviations with significant tradeoffs belong in DECISIONS.md.
+Status: `:app` owns the Activity composition root, four localized top-level destinations, saveable selection and Back navigation to Programs; `:core:designsystem` owns the shared Compose theme. The only cross-module dependency is app → design system. Domain and data modules below are planned for the first business logic and storage work.
 
 ## Principles
 

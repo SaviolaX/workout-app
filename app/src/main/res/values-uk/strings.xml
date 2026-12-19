@@ -2,4 +2,10 @@
     <string name="app_name">Особисті тренування</string>
     <string name="programs">Програми</string>
     <string name="no_programs">Збережених програм поки немає.</string>
+    <string name="exercises">Вправи</string>
+    <string name="history">Історія</string>
+    <string name="settings">Налаштування</string>
+    <string name="no_exercises">Бібліотека вправ порожня.</string>
+    <string name="no_history">Записаних тренувань поки немає.</string>
+    <string name="system_settings">Тема й мова відповідають налаштуванням пристрою.</string>
 </resources>

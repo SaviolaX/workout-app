@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "PersonalWorkout"
 include(":app")
+include(":core:designsystem")

@@ -4,6 +4,8 @@ Status: `:app:testDebugUnitTest` checks the merged debug manifest for Internet p
 
 ## Required layers
 
+`./gradlew :app:testDebugUnitTest` also runs a Compose navigation smoke test on Robolectric API 30, opening each destination and using Back. This local Android simulation does not replace emulator/phone acceptance.
+
 | Layer | Where | Examples |
 |---|---|---|
 | JVM unit | domain/src/test and app/data local test source sets | validation, program expansion, time transitions, statistics, presentation state |
