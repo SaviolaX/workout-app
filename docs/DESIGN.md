@@ -24,6 +24,6 @@ English default/fallback and Ukrainian (uk) translation from first UI implementa
 
 ## Exercise media and accessibility
 
-Initial catalog uses original or verified appropriately licensed static pictures; consistent neutral background and scale, side/front view appropriate for each movement, two separate images or combined start/end illustration if helpful. Static positions need one image. No reliance on animated content for MVP. Include meaningful localized content descriptions and plain-text technique; decorative duplicates excluded from screen reader noise. Keep original/license/author/source and review status in an asset manifest when assets are introduced. Do not claim images demonstrate correct technique until reviewed. Do not download artwork at runtime.
+Every built-in exercise uses the same decorative, theme-tinted neutral icon. The localized name and instructions convey the exercise information to all users, including screen-reader users. Exercise-specific illustrations and their technique review are deferred.
 
 Training signals should be configurable; visual state changes always supplement audio/vibration. Avoid flashing. Use local bundled cue files with valid rights, short sound signals and appropriate audio focus. Voice cues are optional later and must work offline or degrade to text/sound.

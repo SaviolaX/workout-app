@@ -10,6 +10,13 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     private val dao = db.workouts()
 
     override suspend fun saveExercise(exercise: ExerciseDefinition) = dao.putExercise(ExerciseRow(exercise))
+    suspend fun loadBundledCatalog(definitions: List<ExerciseDefinition>): List<ExerciseDefinition> = db.withTransaction {
+        definitions.forEach { definition ->
+            require(definition.id.startsWith("builtin:"))
+            if (dao.exercise(definition.id)?.exercise != definition) dao.putExercise(ExerciseRow(definition))
+        }
+        exercises().filterNot { it.archived }
+    }
     override suspend fun exercises() = dao.exercises().map { it.exercise }
     override suspend fun programs() = dao.programs().map { it.details }
     override suspend fun deleteProgram(id: String) = dao.deleteProgram(id)

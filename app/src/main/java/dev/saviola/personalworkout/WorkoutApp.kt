@@ -18,13 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.saviola.personalworkout.settings.AppearanceControls
+import dev.saviola.personalworkout.exercises.ExerciseLibrary
+import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
 
 internal enum class Destination(val label: Int, val message: Int? = null) {
     Programs(R.string.programs, R.string.no_programs),
-    Exercises(R.string.exercises, R.string.no_exercises),
+    Exercises(R.string.exercises),
     History(R.string.history, R.string.no_history),
     Settings(R.string.settings);
 
@@ -37,6 +39,7 @@ internal fun WorkoutApp(
     language: Language,
     onTheme: (ThemeMode) -> Unit,
     onLanguage: (Language) -> Unit,
+    loadExercises: suspend () -> List<ExerciseDefinition>,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
     val back = destination.backDestination()
@@ -56,6 +59,8 @@ internal fun WorkoutApp(
                 Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
                 if (destination == Destination.Settings) {
                     AppearanceControls(theme, language, onTheme, onLanguage)
+                } else if (destination == Destination.Exercises) {
+                    ExerciseLibrary(loadExercises)
                 } else {
                     destination.message?.let { Text(stringResource(it)) }
                 }

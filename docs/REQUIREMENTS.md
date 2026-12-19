@@ -12,8 +12,8 @@ Personal Workout is a native Android application for one user. It must create an
 
 - 15–20 reviewed bundled definitions, primarily general home exercise movements. Include equipment metadata so gym, cardio and mobility exercises can be added later.
 - Fields: stable ID, name and description keys/text, category, equipment, movement/static type, supported execution modes and local media reference(s).
-- Browse/search by localized name, filter by category/equipment, view details and technique descriptions. Images depict start/end positions when useful; static holds may use one image.
-- Media is an independent, replaceable resource. Use original or appropriately licensed files; do not assume the GIF discussed during planning may be redistributed. Show a labeled placeholder if missing.
+- Browse/search by localized name, filter by category/equipment, view details and technique descriptions. During prototype logic testing all built-in exercises share one neutral local image.
+- Exercise-specific media is deferred. When introduced, use original or appropriately licensed local files and keep the neutral fallback.
 
 ### Workout programs
 

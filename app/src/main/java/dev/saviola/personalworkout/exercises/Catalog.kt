@@ -1,0 +1,35 @@
+package dev.saviola.personalworkout.exercises
+
+import android.content.res.Resources
+import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.domain.ExerciseDefinition
+
+internal data class CatalogItem(
+    val key: String, val name: Int, val cue: Int,
+    val category: Int = R.string.strength, val equipment: Int = R.string.bodyweight,
+    val hold: Boolean = false,
+) {
+    val id = "builtin:$key"
+    fun definition(resources: Resources) = ExerciseDefinition(
+        id, key, "${key}_cue", resources.getResourceEntryName(category), resources.getResourceEntryName(equipment),
+        isStatic = hold, supportsTime = true, supportsReps = !hold, media = null,
+    )
+}
+
+internal val catalog = listOf(
+    CatalogItem("squat", R.string.squat, R.string.squat_cue),
+    CatalogItem("lunge", R.string.lunge, R.string.lunge_cue),
+    CatalogItem("calf", R.string.calf, R.string.calf_cue),
+    CatalogItem("wall_sit", R.string.wall_sit, R.string.wall_sit_cue, equipment = R.string.wall, hold = true),
+    CatalogItem("plank", R.string.plank, R.string.plank_cue, R.string.core, hold = true),
+    CatalogItem("side_plank", R.string.side_plank, R.string.side_plank_cue, R.string.core, hold = true),
+    CatalogItem("bridge", R.string.bridge, R.string.bridge_cue),
+    CatalogItem("bird_dog", R.string.bird_dog, R.string.bird_dog_cue, R.string.core),
+    CatalogItem("dead_bug", R.string.dead_bug, R.string.dead_bug_cue, R.string.core),
+    CatalogItem("push_up", R.string.push_up, R.string.push_up_cue),
+    CatalogItem("jumping_jack", R.string.jumping_jack, R.string.jumping_jack_cue, R.string.cardio),
+    CatalogItem("high_knees", R.string.high_knees, R.string.high_knees_cue, R.string.cardio),
+    CatalogItem("curl", R.string.curl, R.string.curl_cue, equipment = R.string.dumbbells),
+    CatalogItem("press", R.string.press, R.string.press_cue, equipment = R.string.dumbbells),
+    CatalogItem("raise", R.string.raise, R.string.raise_cue, equipment = R.string.dumbbells),
+)

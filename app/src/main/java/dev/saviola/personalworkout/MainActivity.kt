@@ -25,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.saviola.personalworkout.designsystem.WorkoutTheme
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
+import dev.saviola.personalworkout.exercises.catalog
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.catch
 import java.io.IOException
@@ -75,6 +76,9 @@ class MainActivity : AppCompatActivity() {
             }
             WorkoutTheme(dark) {
                 WorkoutApp(appearance.theme, language,
+                    loadExercises = {
+                        (application as WorkoutApplication).workouts.loadBundledCatalog(catalog.map { it.definition(resources) })
+                    },
                     onTheme = { save({ settings.setTheme(it) }, { failed = true }) },
                     onLanguage = {
                         if (platformLocales) {

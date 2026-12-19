@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
@@ -28,11 +29,12 @@ class NavigationTest {
         waitFor("No saved programs yet.")
         ui.onNodeWithText("No saved programs yet.").assertIsDisplayed()
         for ((tab, content) in listOf(
-            "Exercises" to "The exercise library is empty.",
+            "Exercises" to "Search exercises",
             "History" to "No recorded workouts yet.",
             "Settings" to "Appearance",
         )) {
             ui.onNodeWithText(tab).performClick()
+            waitFor(content)
             ui.onNodeWithText(content).assertIsDisplayed()
         }
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
@@ -63,5 +65,22 @@ class NavigationTest {
 
     private fun waitFor(text: String) {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun equipmentAndNameFilterOpenLocalExerciseDetails() {
+        waitFor("Exercises")
+        ui.onNodeWithText("Exercises").performClick()
+        waitFor("All equipment")
+        ui.onNodeWithText("All equipment").performClick()
+        ui.onNodeWithText("Dumbbells").performClick()
+        ui.onNodeWithText("Search exercises").performTextInput("curl")
+        ui.onNodeWithText("Dumbbell curl").performClick()
+        ui.onNodeWithText("Repetitions").performScrollTo().assertIsDisplayed()
+        val instructions = ui.activity.getString(R.string.curl_cue)
+        ui.onNodeWithText(instructions).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Back to exercises").performScrollTo().performClick()
+        ui.onNodeWithText("Dumbbell curl").assertIsDisplayed()
+        ui.onNodeWithText("Squat").assertDoesNotExist()
     }
 }

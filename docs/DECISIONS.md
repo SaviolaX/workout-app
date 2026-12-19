@@ -21,6 +21,8 @@ Record major changes as new dated entries: context, alternatives, decision, cons
 
 ## Reference material for implementation
 
+**2026-12-19 — Prototype media scope (D004 update).** Owner chose one neutral local image for all exercises while testing logic. Exercise-specific drawings and technique review are deferred.
+
 - Android architecture and offline data: https://developer.android.com/topic/architecture
 - Architecture recommendations: https://developer.android.com/topic/architecture/recommendations
 - Test fundamentals: https://developer.android.com/training/testing/fundamentals
