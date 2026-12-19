@@ -26,7 +26,8 @@ Work in order unless explicitly agreed otherwise. An item is complete only when 
 
 The gates below run in order; each depends on the preceding gate. M1.3 resumes after M0.16. Earlier completed tasks and their historical test evidence stand.
 
-- [ ] **M0.8 — Identity and versioning.** Preserve package identity, centralize SemVer and increasing build code; inspect merged debug/release APK metadata and test invalid versions.
+- [x] **M0.8 — Identity and versioning.** Preserve package identity, centralize SemVer and increasing build code; inspect merged debug/release APK metadata and test invalid versions.
+  - `./gradlew :app:assembleDebug :app:assembleRelease testDebugUnitTest lintDebug` passed. `aapt2 dump badging` verified unchanged ID, code 2 (previously 1), debug `0.1.0-dev` and unsigned release `0.1.0`. `./gradlew :app:help` separately rejected `-PworkoutVersionName=01.0.0` and `-PworkoutVersionCode=1`. No install or release.
 - [ ] **M0.9 — Release signing.** Use owner-controlled persistent credentials outside Git, document recovery, verify APK signer and compare against installed phone package. Obtain owner decision on incompatible signatures; no automatic uninstall.
 - [ ] **M0.10 — Continuous integration.** Wrapper validation, compatible SDK/JDK, cached build, tests, lint and debug artifact. Verify a development push run and required PR check configuration.
 - [ ] **M0.11 — Release publishing.** Gate signed publishing on owner approval, reviewed main commit and consistent tag/version; generate checksum, metadata and notes. Exercise validation and refusal paths without publishing an unauthorized release.

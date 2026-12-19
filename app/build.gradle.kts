@@ -4,6 +4,15 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+val stableVersion = providers.gradleProperty("workoutVersionName").get()
+val stableComponent = "(0|[1-9][0-9]*)"
+require(stableVersion.matches(Regex("$stableComponent\\.$stableComponent\\.$stableComponent"))) {
+    "workoutVersionName must be a stable MAJOR.MINOR.PATCH"
+}
+val buildCode = providers.gradleProperty("workoutVersionCode").get().toIntOrNull()
+    ?: error("workoutVersionCode must be an integer")
+require(buildCode in 2..2_100_000_000) { "workoutVersionCode outside supported range" }
+
 android {
     namespace = "dev.saviola.personalworkout"
     compileSdk = 36
@@ -11,9 +20,10 @@ android {
         applicationId = "dev.saviola.personalworkout"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = buildCode
+        versionName = stableVersion
     }
+    buildTypes.getByName("debug").versionNameSuffix = "-dev"
     buildFeatures { compose = true }
     testOptions.unitTests.isIncludeAndroidResources = true
     compileOptions {
