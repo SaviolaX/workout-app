@@ -71,6 +71,9 @@ jobs:
           jq -n --arg versionName "${TAG#v}" --argjson versionCode "$code" \
             --arg sha256 "$(cut -d' ' -f1 workout.apk.sha256)" --argjson size "$(stat -c %s workout.apk)" \
             '{versionName:$versionName,versionCode:$versionCode,apk:"workout.apk",sha256:$sha256,size:$size}' > release.json
+          manual_apk="workout-${TAG#v}.apk"
+          cp workout.apk "$manual_apk"
+          sha256sum "$manual_apk" >> workout.apk.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stable-assets

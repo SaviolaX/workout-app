@@ -28,7 +28,13 @@ internal fun UpdateControls(state: CheckState, onCheck: () -> Unit, configure: (
     when (state.status) {
         CheckStatus.Idle -> Unit
         CheckStatus.Checking -> Text(stringResource(R.string.checking_updates))
-        CheckStatus.Current -> Text(stringResource(R.string.no_update))
+        CheckStatus.Current -> {
+            state.release?.let {
+                Text(stringResource(R.string.latest_version, it.version))
+                if (it.notes.isNotBlank()) Text(it.notes)
+            }
+            Text(stringResource(R.string.no_update))
+        }
         CheckStatus.NetworkError -> Text(stringResource(R.string.update_network_error))
         CheckStatus.Invalid -> Text(stringResource(R.string.update_invalid))
         CheckStatus.Limited -> Text(stringResource(R.string.update_limited))

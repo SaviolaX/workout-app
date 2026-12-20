@@ -14,6 +14,13 @@
     <string name="update_invalid">The release information is invalid.</string>
     <string name="update_limited">Too many requests. Try again later.</string>
     <string name="download_update">Download update</string>
+    <string name="latest_version">Latest stable version: %1$s</string>
+    <string name="download_progress">Downloaded: %1$d%%</string>
+    <string name="verifying_update">Verifying update…</string>
+    <string name="cancel_download">Cancel download</string>
+    <string name="cancelling_download">Cancelling download…</string>
+    <string name="download_cancelled">Download cancelled.</string>
+    <string name="retry_download">Retry download</string>
     <string name="install_update">Install update</string>
     <string name="download_failed">Could not download and verify the update. Try downloading again.</string>
     <string name="install_incomplete">Installation did not finish. You can try again.</string>

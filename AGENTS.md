@@ -36,6 +36,8 @@ Read this file, inspect the branch, working tree and recent history, then run `g
 
 ## Release authorization and protection
 
+For every release, name the signed APK for manual download `workout-<version>.apk`, using the APK's version name without the tag's `v` prefix (for example, `workout-0.3.2.apk`). Publish the same bytes as `workout.apk` for existing in-app updaters and include both filenames in `workout.apk.sha256`.
+
 Development approval is not release approval. Merging into main, creating a release tag and publishing a release require explicit owner authorization. Confirm scope; reconfirm if it changes materially. Fetch and inspect the latest remote state, verify acceptance criteria, run required automated and manual tests, check versions and signing, and prepare notes. Open a develop → main pull request. Merge only reviewed and approved changes after required checks pass. Tag the released commit with the authorized version, trigger publishing, verify the published APK and metadata, then safely synchronize develop with the released state.
 
 Inspect protection settings and propose changes before applying them. Where supported, require reviewed pull requests and successful CI on main, block direct and force pushes and deletion, and prevent unauthorized bypass. Never bypass checks or protection. If protection is unavailable enforce these restrictions through this workflow.

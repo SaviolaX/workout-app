@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,42 +17,39 @@ import dev.saviola.personalworkout.WorkoutApplication
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
 internal fun InstallControls(release: Release, activeWorkout: Boolean) = key(release) {
     val context = LocalContext.current
-    val application = context.applicationContext as WorkoutApplication
     val scope = rememberCoroutineScope()
     var verified by rememberSaveable(release.sha256) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by rememberSaveable { mutableIntStateOf(0) }
-    val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+    val activityResult = remember { ActivityResultContracts.StartActivityForResult() }
+    val confirm = rememberLauncherForActivityResult(activityResult) {
         busy = false
         if (it.resultCode != Activity.RESULT_OK) {
             message = R.string.install_incomplete
         }
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+    val permission = rememberLauncherForActivityResult(activityResult) {
         busy = false
         message = if (context.packageManager.canRequestPackageInstalls()) 0 else R.string.install_denied
     }
-    Button(enabled = !busy, onClick = {
+    if (!verified) {
+        DownloadControls(release) {
+            verified = true
+            message = 0
+        }
+    } else Button(enabled = !busy, onClick = {
         busy = true
         message = 0
-        if (!verified) {
-            scope.launch {
-                try {
-                    application.apkDownload.download(release)
-                    verified = true
-                } catch (_: IOException) {
-                    message = R.string.download_failed
-                } finally {
-                    busy = false
-                }
-            }
-        } else scope.launch {
+        scope.launch {
             val file = File(context.cacheDir, "updates/${release.sha256}.apk")
             if (!withContext(Dispatchers.IO) { file.isFile }) {
                 verified = false
@@ -75,6 +73,51 @@ internal fun InstallControls(release: Release, activeWorkout: Boolean) = key(rel
                 busy = false
             }
         }
-    }) { Text(stringResource(if (!verified) R.string.download_update else R.string.install_update)) }
+    }) { Text(stringResource(R.string.install_update)) }
     if (message != 0) Text(stringResource(message))
+}
+
+@Composable
+private fun DownloadControls(release: Release, onVerified: () -> Unit) {
+    val application = LocalContext.current.applicationContext as WorkoutApplication
+    val scope = rememberCoroutineScope()
+    var job by remember { mutableStateOf<Job?>(null) }
+    var percent by remember { mutableIntStateOf(0) }
+    var cancelling by remember { mutableStateOf(false) }
+    var message by rememberSaveable { mutableIntStateOf(0) }
+    if (job != null) {
+        LinearProgressIndicator(progress = { percent / 100f })
+        Text(when {
+            cancelling -> stringResource(R.string.cancelling_download)
+            percent == 100 -> stringResource(R.string.verifying_update)
+            else -> stringResource(R.string.download_progress, percent)
+        })
+        Button(enabled = !cancelling, onClick = {
+            cancelling = true
+            job?.cancel()
+        }) { Text(stringResource(R.string.cancel_download)) }
+    } else {
+        Button(onClick = {
+            if (job != null) return@Button
+            message = 0
+            percent = 0
+            cancelling = false
+            job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    application.apkDownload.download(release) { bytes ->
+                        percent = (100 * bytes / release.size).toInt()
+                    }
+                    onVerified()
+                } catch (cancelled: CancellationException) {
+                    message = R.string.download_cancelled
+                    throw cancelled
+                } catch (_: IOException) {
+                    message = R.string.download_failed
+                } finally {
+                    job = null
+                }
+            }
+        }) { Text(stringResource(if (message == 0) R.string.download_update else R.string.retry_download)) }
+        if (message != 0) Text(stringResource(message))
+    }
 }
