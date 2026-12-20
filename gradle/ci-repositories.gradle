@@ -1,0 +1,19 @@
+// Hosted runners can hit Maven Central's shared-IP limit even on the first build.
+def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+
+settingsEvaluated { settings ->
+    [settings.pluginManagement.repositories, settings.dependencyResolutionManagement.repositories].each { repos ->
+        repos.withType(MavenArtifactRepository).configureEach { repo ->
+            if (repo.url.host == 'repo.maven.apache.org') {
+                repo.url = URI.create(centralMirror)
+            }
+        }
+    }
+}
+
+// Robolectric downloads Android runtime jars outside Gradle's repository resolver.
+allprojects { project ->
+    project.tasks.withType(Test).configureEach { task ->
+        task.systemProperty 'robolectric.dependency.repo.url', centralMirror
+    }
+}
