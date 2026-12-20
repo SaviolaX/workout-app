@@ -1,10 +1,10 @@
 # Releases and application updates
 
-Status: [0.2.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.2.0) is the first release with update discovery. Download `workout.apk` and install it **over** 0.1.0 without uninstalling. Settings can check for stable releases; downloading and installing from inside the app remain planned. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+Status: [0.3.1](https://github.com/SaviolaX/workout-app/releases/tag/v0.3.1) adds verified APK downloads and Android install confirmation. To upgrade from 0.2.0, install `workout.apk` over the existing app. Starting with the next release, use `workout-<version>.apk` for manual downloads. The identical `workout.apk` remains available for installed update clients; the checksum file covers both names. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
 
 ## Branches and authorization
 
-**0.3.1 release candidate (code 5):** includes the verified APK download and Android install action prepared for 0.3.0. The 0.3.0 workflow built and signed the APK but stopped while reading the second prior release's metadata, before creating a release. Its tag remains unchanged. The corrected publisher streams each manifest separately and still rejects missing, invalid or non-increasing codes. Once 0.3.1 is published, check for it in 0.2.0 Settings, then manually install `workout.apk` over the existing app. A subsequent higher-code, same-signer release is needed to exercise the complete in-app flow.
+**0.3.1 (code 5)** is the first published version with the install action. The 0.3.0 workflow built and signed the APK but stopped before creating a release. Its tag remains unchanged. A subsequent higher-code, same-signer release is needed to exercise the complete in-app flow.
 
 Follow the [agent workflow](../AGENTS.md). Work on develop; main receives only owner-authorized release PRs. In this single-maintainer repository the owner can review their own PR diff and merge after required CI succeeds. GitHub requires the PR and check, but zero approving reviews from other accounts. Direct pushes, force pushes and deletion remain blocked, with no bypass actors. The owner must approve the specific scope, commit and version; development approval does not count.
 
