@@ -4,6 +4,8 @@ Status: [0.2.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.2.0) is 
 
 ## Branches and authorization
 
+**0.3.0 release candidate (code 4):** adds verified APK download and an explicit Android install action. To upgrade from 0.2.0, check for the release in Settings, then manually install the published `workout.apk` over the existing app. The confirmation hint below the installed version identifies the new Settings UI. A subsequent higher-code, same-signer release is needed to exercise the complete in-app flow from 0.3.0.
+
 Follow the [agent workflow](../AGENTS.md). Work on develop; main receives only owner-authorized release PRs. In this single-maintainer repository the owner can review their own PR diff and merge after required CI succeeds. GitHub requires the PR and check, but zero approving reviews from other accounts. Direct pushes, force pushes and deletion remain blocked, with no bypass actors. The owner must approve the specific scope, commit and version; development approval does not count.
 
 ## Versioning and signing
