@@ -45,7 +45,7 @@ jobs:
       - name: Build and check unsigned application
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
-          ./gradlew :app:assembleRelease :domain:test testDebugUnitTest lintDebug lintRelease
+          ./gradlew -I gradle/ci-repositories.gradle :app:assembleRelease :domain:test testDebugUnitTest lintDebug lintRelease
       - name: Sign, verify and prepare assets
         env:
           KEYSTORE_B64: ${{ secrets.WORKOUT_KEYSTORE_BASE64 }}

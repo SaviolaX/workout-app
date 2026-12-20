@@ -161,6 +161,10 @@ With one USB phone connected, use the same Windows ADB from WSL and `-d` to targ
 
 Verified on Android 11 (API 30). USB debugging was authorized but installation initially returned `INSTALL_FAILED_USER_RESTRICTED`. After the owner enabled the phone's separate USB installation setting, the unchanged APK installed and cold-launched successfully.
 
+## CI dependency resolution
+
+Both GitHub builds pass `-I gradle/ci-repositories.gradle` to use the [Maven Central mirror hosted on Google Cloud Storage](https://storage-download.googleapis.com/maven-central/index.html) for Central dependencies, including plugin classpaths and Robolectric runtime jars. This avoids the repeated `429` responses from Central on hosted runner IPs. Google Maven and the Gradle Plugin Portal retain their configured roles. Use the same flag locally to reproduce CI resolution.
+
 ## Official references
 
 - SDK tools and installation: https://developer.android.com/studio/intro/update
