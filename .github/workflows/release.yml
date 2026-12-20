@@ -101,8 +101,8 @@ jobs:
           gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' > prior-tags
           code=$(jq -er .versionCode dist/release.json)
           while IFS= read -r prior; do
-            gh release download "$prior" -p release.json -O prior.json
-            jq -e --argjson next "$code" '.versionCode | type == "number" and . < $next' prior.json >/dev/null
+            gh release download "$prior" -p release.json -O - |
+              jq -se --argjson next "$code" 'length == 1 and (.[0].versionCode | type == "number" and . < $next)' >/dev/null
           done < prior-tags
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
           gh release create "$TAG" dist/* --verify-tag --draft --title "$TAG" --notes-file notes.md
