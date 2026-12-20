@@ -59,6 +59,7 @@ androidComponents.onVariants { variant ->
     val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
     val testName = "test${variant.name.replaceFirstChar(Char::uppercaseChar)}UnitTest"
     tasks.withType<Test>().matching { it.name == testName }.configureEach {
+        testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         inputs.file(manifest)
         doFirst { systemProperty("workout.appManifest", manifest.get().asFile.absolutePath) }
     }

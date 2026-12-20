@@ -7,11 +7,15 @@ import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.saviola.personalworkout.WorkoutApplication
 import dev.saviola.personalworkout.BuildConfig
 import dev.saviola.personalworkout.R
@@ -22,7 +26,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -64,7 +67,7 @@ class InstallControlsTest {
     }
 
     private fun waitFor(text: String) =
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil("Text appears: $text", 10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun downloadControlsInEnglish() = exerciseDownloadControls()
 
@@ -80,7 +83,7 @@ class InstallControlsTest {
             object : ByteArrayInputStream("abc".toByteArray()) {
                 override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
                     if (pos == 0) return super.read(buffer, offset, 1)
-                    check(allowRead.await(15, TimeUnit.SECONDS))
+                    allowRead.await()
                     return super.read(buffer, offset, length)
                 }
             }
@@ -92,7 +95,9 @@ class InstallControlsTest {
                 ThemeMode.Light -> false
             }
             WorkoutTheme(dark) {
-                Column { UpdateControls(CheckState(status = status.value, release = app.release), {}, { _, _ -> }) }
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    UpdateControls(CheckState(status = status.value, release = app.release), {}, { _, _ -> })
+                }
             }
         }
         for (theme in ThemeMode.entries) {
@@ -102,19 +107,25 @@ class InstallControlsTest {
             waitFor(app.release.notes)
         }
         ui.runOnIdle { status.value = CheckStatus.Available }
-        click(app.getString(R.string.download_update))
+        fun clickDownloadControl(id: Int) {
+            val label = ui.activity.getString(id)
+            waitFor(label)
+            ui.onNodeWithText(label).performScrollTo().performClick()
+        }
         try {
+            clickDownloadControl(R.string.download_update)
             waitFor(app.getString(R.string.download_progress, 33))
-            click(app.getString(R.string.cancel_download))
+            clickDownloadControl(R.string.cancel_download)
+            waitFor(app.getString(R.string.cancelling_download))
         } finally {
             allowRead.countDown()
         }
         waitFor(app.getString(R.string.download_cancelled))
         app.openBody = { throw IOException("offline fixture") }
-        click(app.getString(R.string.retry_download))
+        clickDownloadControl(R.string.retry_download)
         waitFor(app.getString(R.string.download_failed))
         app.openBody = { "abc".byteInputStream() }
-        click(app.getString(R.string.retry_download))
+        clickDownloadControl(R.string.retry_download)
         waitFor(app.getString(R.string.install_update))
     }
 

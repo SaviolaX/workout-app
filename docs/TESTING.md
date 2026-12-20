@@ -10,7 +10,7 @@ Status: `:app:testDebugUnitTest` checks the merged debug manifest for Internet p
 
 `UpdateInstallTest` checks the install decision after permission denial or retry, active-workout deferral, same/lower code refusal and the read-only content URI used by the confirmation intent. The real system dialogs and preservation of user data are device checks in M0.16.
 
-`InstallControlsTest` holds a fixture stream at one of three bytes, checks the percentage, cancels, retries offline and finally verifies that Install becomes available after success. English and Ukrainian runs also render installed/latest versions and notes in system, light and dark themes.
+`InstallControlsTest` holds a fixture stream at one of three bytes, checks the percentage, scrolls to Cancel and waits for the cancelling UI before releasing the reader. It then retries offline and verifies that Install becomes available after success. English and Ukrainian runs also render installed/latest versions and notes in system, light and dark themes. A timeout names the missing text in the Gradle test log.
 
 `./gradlew :app:testDebugUnitTest` also runs a Compose navigation smoke test on Robolectric API 30, opening each destination and using Back. This local Android simulation does not replace emulator/phone acceptance.
 
