@@ -28,4 +28,6 @@ English default/fallback and Ukrainian (uk) translation from first UI implementa
 
 Every built-in exercise uses the same decorative, theme-tinted neutral icon. The localized name and instructions convey the exercise information to all users, including screen-reader users. Exercise-specific illustrations and their technique review are deferred.
 
+For local animation experiments, the owner supplied [five test samples](../design/exercise-media/samples/): `jumping-jack-v2`, `mountain-climbers`, `push-ups`, `reverse-lunges` and `squats`. Each has an animated SVG and a GIF with the same basename. The owner identified ChatGPT Astra 6.3 as the generator and approved publishing the files in this repository. The samples are outside the Android source sets and are not bundled in the APK. Review the movements before using them as exercise guidance.
+
 Training signals should be configurable; visual state changes always supplement audio/vibration. Avoid flashing. Use local bundled cue files with valid rights, short sound signals and appropriate audio focus. Voice cues are optional later and must work offline or degrade to text/sound.

@@ -85,6 +85,7 @@ Begin only after M2 or explicit reprioritization. Decide scope/acceptance before
 
 - [ ] **M3.1 — Expanded exercise catalog.** Grow toward 100 reviewed exercise definitions with documented asset provenance; verify search and catalog integrity.
 - [ ] **M3.2 — Animated exercise media.** Introduce local looped animation/video renderer without changing execution logic; support static fallback and lifecycle-aware playback. Verify size, performance and asset rights.
+  - Five paired SVG/GIF samples are available for local experiments; see [Exercise media and accessibility](docs/DESIGN.md#exercise-media-and-accessibility). They do not change the M1.3 program constructor scope.
 - [ ] **M3.3 — Offline voice cues.** Use installed offline TTS or bundled cues; fallback to sounds/text if locale/voice unavailable. Test with network disabled.
 - [ ] **M3.4 — Additional program features and appearance.** Prioritize user-requested features (e.g. supersets, richer intervals, rest adjustments, accent palettes). Split into separate task entries before coding and define checks for each.
 - [ ] **M3.5 — Release hardening.** Re-audit permissions, accessibility, performance, data retention, migration, license inventory and the foundation signing/update workflow; user owns signing key. Do not publish without explicit permission.
