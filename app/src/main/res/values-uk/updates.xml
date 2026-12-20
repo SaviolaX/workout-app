@@ -14,6 +14,13 @@
     <string name="update_invalid">Некоректні дані про реліз.</string>
     <string name="update_limited">Забагато запитів. Спробуйте пізніше.</string>
     <string name="download_update">Завантажити оновлення</string>
+    <string name="latest_version">Остання стабільна версія: %1$s</string>
+    <string name="download_progress">Завантажено: %1$d%%</string>
+    <string name="verifying_update">Перевіряємо оновлення…</string>
+    <string name="cancel_download">Скасувати завантаження</string>
+    <string name="cancelling_download">Скасовуємо завантаження…</string>
+    <string name="download_cancelled">Завантаження скасовано.</string>
+    <string name="retry_download">Повторити завантаження</string>
     <string name="install_update">Установити оновлення</string>
     <string name="download_failed">Не вдалося завантажити й перевірити оновлення. Спробуйте ще раз.</string>
     <string name="install_incomplete">Установлення не завершено. Можна спробувати ще раз.</string>

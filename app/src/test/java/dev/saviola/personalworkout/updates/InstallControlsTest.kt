@@ -5,12 +5,24 @@ import android.content.Intent
 import android.provider.Settings
 import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.saviola.personalworkout.WorkoutApplication
+import dev.saviola.personalworkout.BuildConfig
+import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.designsystem.WorkoutTheme
+import dev.saviola.personalworkout.domain.ThemeMode
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,10 +44,11 @@ class InstallTestApplication : WorkoutApplication() {
     internal val release = Release("1.0.0", 100, "Fixture", "", 3,
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     override val updateChecks by lazy { UpdateChecks(this, 1, { release }) }
+    internal var openBody: () -> InputStream = { "abc".byteInputStream() }
     override val apkDownload by lazy {
         val installed = ApkIdentity(packageName, 1, setOf("fixture"))
         ApkDownload(File(cacheDir, "updates"), { installed }, { installed.copy(code = 100) },
-            { _, consume -> consume("abc".byteInputStream(), 3) })
+            { _, consume -> openBody().use { consume(it, 3) } })
     }
 }
 
@@ -46,8 +59,63 @@ class InstallControlsTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
     private fun click(text: String) {
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        waitFor(text)
         ui.onNodeWithText(text).performClick()
+    }
+
+    private fun waitFor(text: String) =
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test fun downloadControlsInEnglish() = exerciseDownloadControls()
+
+    @Test @Config(qualifiers = "uk-night")
+    fun downloadControlsInUkrainian() = exerciseDownloadControls()
+
+    private fun exerciseDownloadControls() {
+        val app = ui.activity.application as InstallTestApplication
+        val mode = mutableStateOf(ThemeMode.System)
+        val status = mutableStateOf(CheckStatus.Current)
+        val allowRead = CountDownLatch(1)
+        app.openBody = {
+            object : ByteArrayInputStream("abc".toByteArray()) {
+                override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                    if (pos == 0) return super.read(buffer, offset, 1)
+                    check(allowRead.await(15, TimeUnit.SECONDS))
+                    return super.read(buffer, offset, length)
+                }
+            }
+        }
+        ui.setContent {
+            val dark = when (mode.value) {
+                ThemeMode.System -> isSystemInDarkTheme()
+                ThemeMode.Dark -> true
+                ThemeMode.Light -> false
+            }
+            WorkoutTheme(dark) {
+                Column { UpdateControls(CheckState(status = status.value, release = app.release), {}, { _, _ -> }) }
+            }
+        }
+        for (theme in ThemeMode.entries) {
+            ui.runOnIdle { mode.value = theme }
+            waitFor(app.getString(R.string.installed_version, BuildConfig.VERSION_NAME))
+            waitFor(app.getString(R.string.latest_version, app.release.version))
+            waitFor(app.release.notes)
+        }
+        ui.runOnIdle { status.value = CheckStatus.Available }
+        click(app.getString(R.string.download_update))
+        try {
+            waitFor(app.getString(R.string.download_progress, 33))
+            click(app.getString(R.string.cancel_download))
+        } finally {
+            allowRead.countDown()
+        }
+        waitFor(app.getString(R.string.download_cancelled))
+        app.openBody = { throw IOException("offline fixture") }
+        click(app.getString(R.string.retry_download))
+        waitFor(app.getString(R.string.download_failed))
+        app.openBody = { "abc".byteInputStream() }
+        click(app.getString(R.string.retry_download))
+        waitFor(app.getString(R.string.install_update))
     }
 
     private fun finish(action: String, granted: Boolean) {
