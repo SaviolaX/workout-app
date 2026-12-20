@@ -1,5 +1,6 @@
 <resources>
     <string name="updates">App updates</string>
+    <string name="update_confirmation_hint">Android asks for confirmation before installing an update.</string>
     <string name="installed_version">Installed version: %1$s</string>
     <string name="auto_enabled">Automatic checks: on</string>
     <string name="auto_disabled">Automatic checks: off</string>
@@ -12,4 +13,10 @@
     <string name="update_network_error">Could not reach the update server. Check your connection and try again.</string>
     <string name="update_invalid">The release information is invalid.</string>
     <string name="update_limited">Too many requests. Try again later.</string>
+    <string name="download_update">Download update</string>
+    <string name="install_update">Install update</string>
+    <string name="download_failed">Could not download and verify the update. Try downloading again.</string>
+    <string name="install_incomplete">Installation did not finish. You can try again.</string>
+    <string name="install_denied">Installation permission was denied. Tap Install update to try again.</string>
+    <string name="install_deferred">Finish the active workout before installing.</string>
 </resources>
