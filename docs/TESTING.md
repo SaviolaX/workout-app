@@ -6,6 +6,8 @@ Status: `:app:testDebugUnitTest` checks the merged debug manifest for Internet p
 
 `OfflineManifestTest` reads AGP's merged **application** manifest (the unit-test harness manifest is a different file), checking updater Internet permission and the explicit cleartext prohibition. Navigation tests run offline with a failing release source. `UpdateChecksTest` exercises stable selection by installed code, malformed metadata, server backoff, manual retry, persisted interval and opt-out without network access. Download/installer fixtures and the two-device preservation procedure in [Releases](RELEASES.md) remain later gates.
 
+`ApkDownloadTest` uses offline streams and archive identity fixtures to test bounded transfers, cancellation, cleanup, digest and identity mismatches. Actual platform parsing and installation of a newer same-key release are part of device acceptance.
+
 `./gradlew :app:testDebugUnitTest` also runs a Compose navigation smoke test on Robolectric API 30, opening each destination and using Back. This local Android simulation does not replace emulator/phone acceptance.
 
 The settings regression test selects dark mode and Ukrainian, recreates the Activity, then closes and launches it without saved Activity state. It verifies the selected controls and localized content at both boundaries. Verify actual system language integration and rendered contrast on devices.

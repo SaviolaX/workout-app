@@ -2,6 +2,7 @@ package dev.saviola.personalworkout.updates
 
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import org.json.JSONObject
@@ -13,6 +14,7 @@ internal data class Release(
 )
 
 internal class InvalidMetadata : IOException()
+internal const val MAX_APK_BYTES = 200L * 1024 * 1024
 internal class RateLimited(val untilMillis: Long) : IOException()
 private class NotFound : IOException()
 private val stableVersion = Regex("(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}")
@@ -48,7 +50,7 @@ internal class ReleaseSource(
             val size = meta.get("size").toString().toLongOrNull() ?: throw InvalidMetadata()
             val digest = meta.getString("sha256")
             if (meta.getString("versionName") != version || meta.getString("apk") != "workout.apk" ||
-                code !in 1..2_100_000_000 || size !in 1..(200L * 1024 * 1024) ||
+                code !in 1..2_100_000_000 || size !in 1..MAX_APK_BYTES ||
                 apk.getLong("size") != size || !digest.matches(Regex("[0-9a-f]{64}")) ||
                 (apk.has("digest") && apk.getString("digest") != "sha256:$digest")
             ) throw InvalidMetadata()
@@ -69,8 +71,24 @@ internal fun releaseRetryTime(now: Long, retryAfter: String?, reset: String?): L
     }
 }
 
-private fun readReleaseJson(address: String): String {
+private fun readReleaseJson(address: String): String = readReleaseBody(address) { stream, _ ->
+    val bytes = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val count = stream.read(buffer)
+        if (count < 0) break
+        if (bytes.size() + count > 256 * 1024) throw InvalidMetadata()
+        bytes.write(buffer, 0, count)
+    }
+    bytes.toString("UTF-8")
+}
+
+internal fun trustedUrl(url: URL, hosts: Set<String>): Boolean =
+    url.protocol == "https" && url.host in hosts && url.userInfo == null && url.port in listOf(-1, 443)
+
+internal fun <T> readReleaseBody(address: String, consume: (InputStream, Long) -> T): T {
     var url = URL(address)
+    if (!trustedUrl(url, setOf("api.github.com", "github.com"))) throw InvalidMetadata()
     repeat(4) {
         val connection = url.openConnection() as HttpsURLConnection
         try {
@@ -78,6 +96,7 @@ private fun readReleaseJson(address: String): String {
             connection.connectTimeout = 8000
             connection.readTimeout = 8000
             connection.setRequestProperty("User-Agent", "PersonalWorkout-Updater")
+            connection.setRequestProperty("Accept-Encoding", "identity")
             val status = connection.responseCode
             when {
                 status == 404 -> throw NotFound()
@@ -87,20 +106,11 @@ private fun readReleaseJson(address: String): String {
                         connection.getHeaderField("Retry-After"), connection.getHeaderField("X-RateLimit-Reset")))
                 status in listOf(301, 302, 303, 307, 308) -> {
                     val next = URL(url, connection.getHeaderField("Location") ?: throw InvalidMetadata())
-                    if (next.protocol != "https" || next.host != "release-assets.githubusercontent.com" ||
-                        next.userInfo != null || next.port !in listOf(-1, 443)) throw InvalidMetadata()
+                    if (!trustedUrl(next, setOf("release-assets.githubusercontent.com"))) throw InvalidMetadata()
                     url = next
                 }
                 status == 200 -> return connection.inputStream.use { stream ->
-                    val bytes = ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val count = stream.read(buffer)
-                        if (count < 0) break
-                        if (bytes.size() + count > 256 * 1024) throw InvalidMetadata()
-                        bytes.write(buffer, 0, count)
-                    }
-                    bytes.toString("UTF-8")
+                    consume(stream, connection.contentLengthLong)
                 }
                 else -> throw IOException("HTTP $status")
             }
