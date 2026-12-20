@@ -50,8 +50,9 @@ internal class ApkDownload(
         lock.withLock {
             if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Update cache unavailable")
             val partial = File(directory, "pending.apk")
-            val ready = File(directory, "verified.apk")
-            Files.deleteIfExists(ready.toPath())
+            if (!release.sha256.matches(Regex("[0-9a-f]{64}"))) throw InvalidMetadata()
+            val ready = File(directory, "${release.sha256}.apk")
+            directory.listFiles()?.filter { it != partial }?.forEach { Files.deleteIfExists(it.toPath()) }
             val job = currentCoroutineContext()
             try {
                 val local = installed()

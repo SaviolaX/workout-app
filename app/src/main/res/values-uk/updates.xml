@@ -12,4 +12,10 @@
     <string name="update_network_error">Не вдалося зв’язатися із сервером оновлень. Перевірте з’єднання та спробуйте ще раз.</string>
     <string name="update_invalid">Некоректні дані про реліз.</string>
     <string name="update_limited">Забагато запитів. Спробуйте пізніше.</string>
+    <string name="download_update">Завантажити оновлення</string>
+    <string name="install_update">Установити оновлення</string>
+    <string name="download_failed">Не вдалося завантажити й перевірити оновлення. Спробуйте ще раз.</string>
+    <string name="install_incomplete">Установлення не завершено. Можна спробувати ще раз.</string>
+    <string name="install_denied">Немає дозволу на встановлення. Щоб спробувати ще раз, натисніть «Установити оновлення».</string>
+    <string name="install_deferred">Перед установленням завершіть поточне тренування.</string>
 </resources>

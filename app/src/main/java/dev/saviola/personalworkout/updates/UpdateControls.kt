@@ -34,6 +34,8 @@ internal fun UpdateControls(state: CheckState, onCheck: () -> Unit, configure: (
         CheckStatus.Available -> state.release?.let {
             Text(stringResource(R.string.update_available, it.version))
             Text(it.notes)
+            // No workout can run before the session coordinator is introduced in M1.
+            InstallControls(it, activeWorkout = false)
         }
     }
 }
