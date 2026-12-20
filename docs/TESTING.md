@@ -4,7 +4,7 @@ Status: `:app:testDebugUnitTest` checks the merged debug manifest for Internet p
 
 ## Required layers
 
-`OfflineManifestTest` reads AGP's merged **application** manifest (the unit-test harness manifest is a different file), checking updater Internet permission and the explicit cleartext prohibition. Navigation tests run offline with a failing release source. `UpdateChecksTest` exercises stable selection by installed code, malformed metadata, server backoff, manual retry, persisted interval and opt-out without network access. Download/installer fixtures and the two-device preservation procedure in [Releases](RELEASES.md) remain later gates.
+`OfflineManifestTest` reads AGP's merged **application** manifest (the unit-test harness manifest is a different file), checking updater Internet permission and the explicit cleartext prohibition. Navigation tests run offline with a failing release source. `UpdateChecksTest` exercises stable selection by installed code, malformed metadata, server backoff, manual retry, persisted interval and opt-out without network access. See M0.16 in the [plan](../PLAN.md) for the completed 0.3.1 → 0.4.0 device checks and [Releases](RELEASES.md) for the procedure.
 
 `ApkDownloadTest` uses offline streams and archive identity fixtures to test bounded transfers, cancellation, cleanup, digest and identity mismatches. Actual platform parsing and installation of a newer same-key release are part of device acceptance.
 

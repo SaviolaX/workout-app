@@ -1,6 +1,8 @@
 # Implementation plan
 
-Status: debug project builds in WSL. Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
+Status: M0 is complete. The published 0.4.0 release passed in-app upgrade acceptance from 0.3.1 on the Windows-hosted Android 11 emulator and the owner's phone (M0.16 below). M1.1 storage and M1.2 exercise library are complete. Resume on `develop` at **M1.3 — Program constructor**; there are no outstanding updater prerequisites. Reuse the existing program repository, validation limits and bilingual catalog. Workout execution begins at M1.4.
+
+Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 
 Work in order unless explicitly agreed otherwise. An item is complete only when its stated acceptance criteria and relevant [testing gates](docs/TESTING.md) pass. Record actual checks, device/API if relevant, and limitations beneath the task. If blocked, add a BLOCKED note and leave it unchecked. No placeholder functionality counts as complete.
 

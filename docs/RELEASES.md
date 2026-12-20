@@ -45,7 +45,7 @@ Before first dispatch, configure a GitHub **release** environment restricted to 
 
 After the authorized stable tag exists, select **Publish approved Android release → Run workflow → main**, enter the exact tag and reviewed notes, then approve the environment deployment after checking the commit. A tag push alone never publishes. The workflow requires the tag to match the dispatched main commit; if main has advanced, stop and confirm scope. It rejects a non-increasing code or unreadable previous stable metadata. It verifies the signed APK, downloads and compares the draft assets before making them public, then repeats verification. If a run stops after creating the draft, inspect its assets before taking further action; never delete or overwrite a release automatically. The user downloads `workout.apk` from the published release, not the CI debug artifact.
 
-## Update and test procedure (planned)
+## Update and test procedure
 
 Use only trusted HTTPS endpoints and validated redirect targets. Skip prereleases/drafts, validate lengths, hashes, package name, trusted certificates and strictly increasing code. Keep bounded downloads in private storage; discard invalid/obsolete files. Offline, throttled and interrupted checks leave workouts usable; honor server retry times. Startup checks respect preferences and never interrupt workouts. Installation is user-initiated through Android confirmation; request unknown-source permission only when necessary. No forced updates.
 
