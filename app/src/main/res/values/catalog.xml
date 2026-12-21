@@ -36,6 +36,8 @@
     <string name="jumping_jack">Jumping jack</string>
     <string name="jumping_jack_cue">Start with feet together and arms at your sides. Jump your feet apart while lifting your arms overhead. Return to the start.</string>
     <string name="high_knees">High knees</string>
+    <string name="mountain_climber">Mountain climbers</string>
+    <string name="mountain_climber_cue">Start in a high plank with your hands under your shoulders. Bring one knee toward your chest, extend the leg back and switch sides. Keep your hips level. Count each knee drive as one repetition.</string>
     <string name="high_knees_cue">Stand upright. Alternately lift each knee toward hip height, swinging the opposite arm.</string>
     <string name="curl">Dumbbell curl</string>
     <string name="curl_cue">Stand with a dumbbell in each hand. Keeping elbows beside your ribs, bend them to lift the weights, then lower slowly.</string>

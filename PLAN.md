@@ -92,6 +92,7 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.
 
 - [ ] **M3.1 — Expanded exercise catalog.** Grow toward 100 reviewed exercise definitions with documented asset provenance; verify search and catalog integrity.
+  - Owner-requested addition ahead of M1.7: Mountain climbers / Скелелаз is the 16th built-in exercise (bodyweight cardio, timed or reps). Verified both resource names and instructions; `./gradlew --offline :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. The existing `mountain-climbers` animation pair remains with the M3.2 samples. M1.7 is still next.
 - [ ] **M3.2 — Animated exercise media.** Introduce local looped animation/video renderer without changing execution logic; support static fallback and lifecycle-aware playback. Verify size, performance and asset rights.
   - Five paired SVG/GIF samples are available for local experiments; see [Exercise media and accessibility](docs/DESIGN.md#exercise-media-and-accessibility). They do not change the M1.3 program constructor scope.
 - [ ] **M3.3 — Offline voice cues.** Use installed offline TTS or bundled cues; fallback to sounds/text if locale/voice unavailable. Test with network disabled.
