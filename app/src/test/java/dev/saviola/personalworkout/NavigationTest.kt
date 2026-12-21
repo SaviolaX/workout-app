@@ -7,6 +7,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
@@ -38,6 +42,7 @@ class NavigationTest {
             ui.onNodeWithText(content).assertIsDisplayed()
         }
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("No saved programs yet.")
         ui.onNodeWithText("No saved programs yet.").assertIsDisplayed()
     }
 
@@ -65,6 +70,33 @@ class NavigationTest {
 
     private fun waitFor(text: String) {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun savesAndReopensAnEditedProgram() {
+        waitFor("Create program")
+        ui.onNodeWithText("Create program").performClick()
+        ui.onNodeWithText("Program name").performTextInput("Morning")
+        scrollToEditorField("Add exercise")
+        ui.onNodeWithText("Add exercise").performClick()
+        ui.onNodeWithText("Squat").performScrollTo().performClick()
+        scrollToEditorField("Repetitions")
+        ui.onNodeWithText("Repetitions").performClick()
+        scrollToEditorField("Target repetitions")
+        ui.onNodeWithText("Target repetitions").performTextReplacement("12")
+        scrollToEditorField("Save program")
+        ui.onNodeWithText("Save program").performClick()
+        waitFor("Morning")
+        ui.activityRule.scenario.recreate()
+        waitFor("Edit")
+        ui.onNodeWithText("Edit").performClick()
+        waitFor("Program name")
+        scrollToEditorField("Target repetitions")
+        ui.onNodeWithText("12").assertIsDisplayed()
+    }
+
+    private fun scrollToEditorField(label: String) {
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label))
+        ui.onNodeWithText(label).performScrollTo()
     }
 
     @Test

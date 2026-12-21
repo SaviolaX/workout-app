@@ -38,6 +38,10 @@ The [exported Room schema](../data/schemas/dev.saviola.personalworkout.data.Work
 
 `sessions` and `performed_steps` are insert-only snapshots independent of the mutable catalog. Each v1 record stores its status, original zone/date and timestamps, program ID/name and ordered performed-step targets/outcomes. Actual reps and kg are nullable. Steps depend only on session ID. A failed insert rolls back the complete record. Active checkpoints and the full execution-plan snapshot are planned in M1.7. Any schema bump needs an explicit migration; no destructive fallback. Appearance preferences retain their original DataStore file and keys.
 
+### Program editing and schema v2
+
+The constructor keeps unsaved input in an Activity-scoped editor ViewModel across tab switches and configuration changes. Save converts it to validated domain objects before replacing the program transactionally. Copying assigns new IDs to the program and each entry. The v1 → v2 migration adds a program position, preserving the old list order (last update descending, then ID). New programs appear first; edits retain position. Moving a program swaps adjacent positions in one transaction. Entry order and historical records are unchanged.
+
 ## Workout execution
 
 One authoritative coordinator owns the domain state machine. Domain inputs include immutable execution plan, externally injected monotonic elapsed time, and actions (start, pause, resume, tick, confirm reps, skip, cancel, recovery). Outputs include state and explicit side-effect intents (cue, persist, notify, finalize). Serialize actions; guard stale and repeated commands using phase/step identity. Separate pure transition function from effects and platform scheduling.

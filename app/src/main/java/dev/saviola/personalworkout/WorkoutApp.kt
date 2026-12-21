@@ -23,9 +23,12 @@ import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
+import dev.saviola.personalworkout.domain.ProgramRepository
+import dev.saviola.personalworkout.programs.ProgramEditorState
+import dev.saviola.personalworkout.programs.Programs
 
 internal enum class Destination(val label: Int, val message: Int? = null) {
-    Programs(R.string.programs, R.string.no_programs),
+    Programs(R.string.programs),
     Exercises(R.string.exercises),
     History(R.string.history, R.string.no_history),
     Settings(R.string.settings);
@@ -40,6 +43,8 @@ internal fun WorkoutApp(
     onTheme: (ThemeMode) -> Unit,
     onLanguage: (Language) -> Unit,
     loadExercises: suspend () -> List<ExerciseDefinition>,
+    programs: ProgramRepository,
+    editor: ProgramEditorState,
     updateControls: @Composable () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
@@ -62,6 +67,8 @@ internal fun WorkoutApp(
                     AppearanceControls(theme, language, onTheme, onLanguage, updateControls)
                 } else if (destination == Destination.Exercises) {
                     ExerciseLibrary(loadExercises)
+                } else if (destination == Destination.Programs) {
+                    Programs(programs, loadExercises, editor)
                 } else {
                     destination.message?.let { Text(stringResource(it)) }
                 }

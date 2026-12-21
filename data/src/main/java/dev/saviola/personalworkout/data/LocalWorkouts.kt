@@ -21,9 +21,20 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     override suspend fun programs() = dao.programs().map { it.details }
     override suspend fun deleteProgram(id: String) = dao.deleteProgram(id)
 
+    override suspend fun moveProgram(id: String, offset: Int) = db.withTransaction {
+        require(offset == -1 || offset == 1)
+        val rows = dao.programs()
+        val index = rows.indexOfFirst { it.details.id == id }
+        if (index < 0) return@withTransaction
+        val other = rows.getOrNull(index + offset) ?: return@withTransaction
+        dao.setPosition(id, other.position)
+        dao.setPosition(other.details.id, rows[index].position)
+    }
+
     override suspend fun saveProgram(program: WorkoutProgram) = db.withTransaction {
         val id = program.details.id
-        dao.putProgram(ProgramRow(program.details))
+        val position = dao.program(id)?.position ?: ((dao.firstPosition() ?: 0L) - 1L)
+        dao.putProgram(ProgramRow(program.details, position))
         dao.clearEntries(id)
         for ((exerciseId, entries) in program.entries.groupBy { it.exerciseId }) {
             val exercise = requireNotNull(dao.exercise(exerciseId)).exercise

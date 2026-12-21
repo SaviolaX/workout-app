@@ -22,6 +22,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.ViewModelProvider
+import dev.saviola.personalworkout.programs.ProgramEditorState
 import dev.saviola.personalworkout.designsystem.WorkoutTheme
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
@@ -46,6 +48,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         val settings = (application as WorkoutApplication).appearance
         val checks = (application as WorkoutApplication).updateChecks
+        val programEditor = ViewModelProvider(this)[ProgramEditorState::class.java]
         lifecycleScope.launch { checks.check(manual = false) }
         setContent {
             var failed by remember { mutableStateOf(false) }
@@ -78,6 +81,8 @@ class MainActivity : AppCompatActivity() {
             }
             WorkoutTheme(dark) {
                 WorkoutApp(appearance.theme, language,
+                    programs = (application as WorkoutApplication).workouts,
+                    editor = programEditor,
                     updateControls = {
                         val state by checks.state.collectAsStateWithLifecycle()
                         dev.saviola.personalworkout.updates.UpdateControls(state,

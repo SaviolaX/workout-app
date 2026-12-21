@@ -2,13 +2,15 @@ package dev.saviola.personalworkout.data
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.saviola.personalworkout.domain.*
 
 @Entity(tableName = "exercises", primaryKeys = ["id"])
 internal data class ExerciseRow(@Embedded val exercise: ExerciseDefinition)
 
 @Entity(tableName = "programs", primaryKeys = ["id"])
-internal data class ProgramRow(@Embedded val details: ProgramDetails)
+internal data class ProgramRow(@Embedded val details: ProgramDetails, @ColumnInfo(defaultValue = "0") val position: Long)
 
 @Entity(
     tableName = "entries", primaryKeys = ["id"],
@@ -40,7 +42,9 @@ internal interface WorkoutDao {
     @Query("DELETE FROM entries WHERE programId = :id") suspend fun clearEntries(id: String)
     @Query("DELETE FROM programs WHERE id = :id") suspend fun deleteProgram(id: String)
     @Query("SELECT * FROM programs WHERE id = :id") suspend fun program(id: String): ProgramRow?
-    @Query("SELECT * FROM programs ORDER BY updatedAtMillis DESC, id") suspend fun programs(): List<ProgramRow>
+    @Query("SELECT * FROM programs ORDER BY position, updatedAtMillis DESC, id") suspend fun programs(): List<ProgramRow>
+    @Query("SELECT MIN(position) FROM programs") suspend fun firstPosition(): Long?
+    @Query("UPDATE programs SET position = :position WHERE id = :id") suspend fun setPosition(id: String, position: Long)
     @Query("SELECT * FROM entries WHERE programId = :id ORDER BY position") suspend fun entries(id: String): List<EntryRow>
     @Insert suspend fun insertSession(row: SessionRow)
     @Insert suspend fun insertSteps(rows: List<StepRow>)
@@ -50,13 +54,24 @@ internal interface WorkoutDao {
 
 @Database(
     entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class],
-    version = 1, exportSchema = true,
+    version = 2, exportSchema = true,
 )
 internal abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workouts(): WorkoutDao
 
     companion object {
         fun open(context: Context): WorkoutDatabase =
-            Room.databaseBuilder(context.applicationContext, WorkoutDatabase::class.java, "workouts.db").build()
+            Room.databaseBuilder(context.applicationContext, WorkoutDatabase::class.java, "workouts.db")
+                .addMigrations(object : Migration(1, 2) {
+                    override fun migrate(db: SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE programs ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+                        db.query("SELECT id FROM programs ORDER BY updatedAtMillis DESC, id").use { rows ->
+                            val ids = buildList { while (rows.moveToNext()) add(rows.getString(0)) }
+                            ids.forEachIndexed { index, id ->
+                                db.execSQL("UPDATE programs SET position = ? WHERE id = ?", arrayOf(index, id))
+                            }
+                        }
+                    }
+                }).build()
     }
 }

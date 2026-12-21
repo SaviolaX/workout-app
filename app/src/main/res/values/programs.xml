@@ -1,0 +1,25 @@
+<resources>
+    <string name="create_program">Create program</string>
+    <string name="program_name">Program name</string>
+    <string name="preparation">Preparation (seconds)</string>
+    <string name="rounds">Rounds</string>
+    <string name="sets">Sets</string>
+    <string name="seconds_target">Duration (seconds)</string>
+    <string name="rep_target">Target repetitions</string>
+    <string name="rest">Rest (seconds)</string>
+    <string name="weight">Weight (kg, optional)</string>
+    <string name="entry_note">Note (optional)</string>
+    <string name="edit_item">Edit</string>
+    <string name="duplicate_program_item">Duplicate</string>
+    <string name="remove_item">Delete</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="add_exercise">Add exercise</string>
+    <string name="save_program">Save program</string>
+    <string name="cancel_edit">Cancel</string>
+    <string name="copy_name">%1$s (copy)</string>
+    <string name="delete_program">Delete “%1$s”?</string>
+    <string name="empty_draft">You can save an empty draft. Add an exercise before training.</string>
+    <string name="program_error">Could not access local programs.</string>
+    <string name="invalid_program">Enter a name. Preparation and rest: 0–3600 seconds; sets and rounds: 1–100; seconds or reps: 1–86400; weight: a non-negative number. Maximum 10000 work sets across all rounds.</string>
+</resources>

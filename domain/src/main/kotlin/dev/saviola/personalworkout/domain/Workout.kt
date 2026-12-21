@@ -112,6 +112,7 @@ interface ProgramRepository {
     suspend fun saveProgram(program: WorkoutProgram)
     suspend fun program(id: String): WorkoutProgram?
     suspend fun programs(): List<ProgramDetails>
+    suspend fun moveProgram(id: String, offset: Int)
     suspend fun deleteProgram(id: String)
 }
 

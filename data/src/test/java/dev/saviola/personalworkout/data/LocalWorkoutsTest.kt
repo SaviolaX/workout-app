@@ -25,6 +25,34 @@ class LocalWorkoutsTest {
 
     @After fun close() = db.close()
 
+    @Test fun versionOneProgramsKeepTheirOrderAndCanBeMovedAfterUpgrade() = runBlocking<Unit> {
+        db.close()
+        val schema = javaClass.getResource("/dev.saviola.personalworkout.data.WorkoutDatabase/1.json")!!.readText()
+        val entities = org.json.JSONObject(schema).getJSONObject("database").getJSONArray("entities")
+        context.openOrCreateDatabase("workouts.db", 0, null).use { legacy ->
+            for (index in 0 until entities.length()) {
+                val entity = entities.getJSONObject(index)
+                val table = entity.getString("tableName")
+                fun create(sql: String) = legacy.execSQL(sql.replace("\${TABLE_NAME}", table))
+                create(entity.getString("createSql"))
+                val indices = entity.optJSONArray("indices") ?: continue
+                for (i in 0 until indices.length()) create(indices.getJSONObject(i).getString("createSql"))
+            }
+            legacy.execSQL("INSERT INTO programs VALUES ('a','A',10,1,1,1),('b','B',8,2,1,2)")
+            legacy.version = 1
+        }
+        db = WorkoutDatabase.open(context)
+        store = LocalWorkouts(db)
+        assertEquals(listOf("b", "a"), store.programs().map { it.id })
+        val older = store.program("a")!!
+        store.saveProgram(older.copy(details = older.details.copy(name = "Edited", updatedAtMillis = 3)))
+        assertEquals(listOf("b", "a"), store.programs().map { it.id })
+        store.moveProgram("a", -1)
+        db.close()
+        db = WorkoutDatabase.open(context)
+        assertEquals(listOf("Edited", "B"), LocalWorkouts(db).programs().map { it.name })
+    }
+
     @Test fun reorderSurvivesReopenAndInvalidReplacementRollsBack() = runBlocking<Unit> {
         store.saveExercise(exercise)
         store.saveProgram(program)
