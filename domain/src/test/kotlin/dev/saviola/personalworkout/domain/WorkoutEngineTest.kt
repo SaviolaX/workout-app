@@ -121,8 +121,23 @@ class WorkoutEngineTest {
         val engine = engine(timed.copy(sets = 100, target = 86400), rounds = 100)
         val effects = engine.send(delay = 1_000_000_000_000)
         assertEquals(10000, effects.filterIsInstance<PlayerEffect.Step>().size)
+        val rests = effects.filterIsInstance<PlayerEffect.RestEnded>()
+        assertEquals((0 until 9999).toList(), rests.map { it.setIndex })
+        assertTrue(rests.all { it.elapsedMillis == 1000L })
         assertEquals(PlayerEffect.Finished(SessionStatus.Completed), effects.last())
         assertTrue(effects.none { it is PlayerEffect.Cue })
         assertTrue(engine.send(PlayerAction.Cancel).isEmpty())
+    }
+
+    @Test fun finishedSkippedAndInterruptedRestsUseObservedUnpausedTime() {
+        for (action in listOf(PlayerAction.Skip, PlayerAction.Cancel, PlayerAction.FinishInterrupted)) {
+            val session = engine(timed, manual, prep = 0)
+            session.send(delay = 2300)
+            session.send(PlayerAction.Pause)
+            if (action == PlayerAction.FinishInterrupted) session.recover(session.state)
+            else session.send(PlayerAction.Resume, delay = 90_000)
+            val effects = session.send(action)
+            assertEquals(PlayerEffect.RestEnded(0, 300), effects.filterIsInstance<PlayerEffect.RestEnded>().single())
+        }
     }
 }

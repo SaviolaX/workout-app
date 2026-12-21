@@ -48,6 +48,7 @@ sealed interface PlayerEffect {
     data class Step(val set: WorkSet, val status: StepStatus, val elapsedMillis: Long,
         val actualReps: Int?, val actualWeightKg: Double?) : PlayerEffect
     data class Finished(val status: SessionStatus) : PlayerEffect
+    data class RestEnded(val setIndex: Int, val elapsedMillis: Long) : PlayerEffect
     data class Cue(val phase: Phase) : PlayerEffect
 }
 
@@ -128,7 +129,10 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
         val index = state.index
         when (state.phase) {
             Phase.Preparation -> enter(workPhase(index))
-            Phase.Rest -> enter(workPhase(index + 1), index + 1)
+            Phase.Rest -> {
+                effects.add(PlayerEffect.RestEnded(index, state.elapsedMillis))
+                enter(workPhase(index + 1), index + 1)
+            }
             Phase.TimedWork, Phase.RepWork -> {
                 val set = plan.sets[index]
                 effects.add(PlayerEffect.Step(set, status, state.elapsedMillis, actual?.reps, actual?.weightKg))
@@ -143,6 +147,7 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
     }
 
     private fun finish(status: SessionStatus, effects: MutableList<PlayerEffect>) {
+        if (state.phase == Phase.Rest) effects.add(PlayerEffect.RestEnded(state.index, state.elapsedMillis))
         enter(when (status) {
             SessionStatus.Completed -> Phase.Completed
             SessionStatus.Cancelled -> Phase.Cancelled

@@ -50,7 +50,11 @@ Custom exercises reuse the existing exercise rows. Their text is user-authored r
 
 The additive Room 2 → 3 migration introduces one active checkpoint, ordered entry snapshots with exercise names, and staged performed steps. Starting a session captures the original time zone. Each transition commits the new player state together with its performed steps before the player publishes it. During ticks, elapsed time is also checkpointed every five observed seconds. Finalization writes the session and its ordered steps and clears all active rows in one transaction; repeating the terminal write uses the existing session ID.
 
-Every cold recovery starts paused, including after reboot or force-stop. No clock anchor crosses process boundaries: only the last committed progress is restored. Time since that save is discarded. The user may explicitly resume or finish as interrupted. The History tab lists the recorded name, start date and outcome; filtering and step details belong to M2.2.
+Every cold recovery starts paused, including after reboot or force-stop. No clock anchor crosses process boundaries: only the last committed progress is restored. Time since that save is discarded. The user may explicitly resume or finish as interrupted.
+
+### Session history and schema v4
+
+History filters session headers by the original local date, program ID and outcome, and reads performed steps by session ID only when opening details. Names, set positions, targets and actuals come from the recorded snapshots; deleted programs remain filterable. New steps store observed rest following that set, excluding pauses. The engine reports when rest ends (including skip, cancel or interruption), and the checkpoint transaction updates the corresponding staged step before finalization. Room’s 3 → 4 migration adds nullable rest milliseconds to staged and historical steps; old missing measurements remain unknown.
 
 ## Workout execution
 

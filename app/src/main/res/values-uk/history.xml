@@ -1,0 +1,18 @@
+<resources>
+    <string name="back_history">До списку тренувань</string>
+    <string name="history_dates">Усі дати</string>
+    <string name="history_programs">Усі програми</string>
+    <string name="history_statuses">Усі результати</string>
+    <string name="no_filtered_history">За вибраними фільтрами тренувань не знайдено.</string>
+    <string name="history_counts">Виконано підходів: %1$d · Пропущено: %2$d</string>
+    <string name="history_position">Раунд %1$d · Підхід %2$d</string>
+    <string name="set_completed">Підхід виконано</string>
+    <string name="set_skipped">Підхід пропущено</string>
+    <string name="history_target_seconds">Ціль: %1$d с</string>
+    <string name="history_target_reps">Заплановано повторень: %1$d</string>
+    <string name="history_work">Час вправи: %1$s с</string>
+    <string name="history_rest">Відпочинок після підходу: %1$s с</string>
+    <string name="rest_not_recorded">Час відпочинку не записано</string>
+    <string name="history_reps">Підтверджено повторень: %1$d</string>
+    <string name="history_weight">Записана вага: %1$s кг</string>
+</resources>

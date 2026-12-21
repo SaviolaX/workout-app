@@ -48,6 +48,8 @@ internal interface WorkoutDao {
     @Update suspend fun advance(row: CheckpointRow)
     @Insert suspend fun snapshot(rows: List<SnapshotEntry>)
     @Insert suspend fun append(rows: List<PendingStep>)
+    @Query("UPDATE active_steps SET restElapsedMillis = :elapsed WHERE position = :position")
+    suspend fun recordRest(position: Int, elapsed: Long): Int
     @Query("SELECT * FROM active_session WHERE slot = 1") suspend fun checkpoint(): CheckpointRow?
     @Query("SELECT * FROM active_entries ORDER BY position") suspend fun snapshot(): List<SnapshotEntry>
     @Query("SELECT * FROM active_steps ORDER BY position") suspend fun pending(): List<PendingStep>
@@ -79,7 +81,7 @@ internal interface WorkoutDao {
 @Database(
     entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class,
         CheckpointRow::class, SnapshotEntry::class, PendingStep::class],
-    version = 3, autoMigrations = [AutoMigration(from = 2, to = 3)], exportSchema = true,
+    version = 4, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)], exportSchema = true,
 )
 internal abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workouts(): WorkoutDao

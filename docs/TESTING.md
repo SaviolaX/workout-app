@@ -73,6 +73,8 @@ With the screen unlocked, run `adb shell am instrument -w -e class dev.saviola.p
 
 ## Prototype manual acceptance checklist (run on both emulator and phone)
 
+For session history, `NavigationTest.historyFiltersOriginalDatesAndShowsSnapshotsAfterProgramDeletion` combines date/program/outcome filters, reopens details across recreation and checks actual results after rename/deletion. `LocalWorkoutsTest` covers v3 → v4 history preservation and final rest persistence; `WorkoutEngineTest` verifies observed rest when skipped, interrupted, cancelled and crossed in a delayed tick.
+
 Record actual date, OS/API, app build identity, steps and result for each applicable test.
 - Fresh install; launch and browse seeded offline library with missing-media fallback.
 - Create, reorder and save a mixed timed/rep program; restart and validate persistence; run it to completion and confirm actual reps.

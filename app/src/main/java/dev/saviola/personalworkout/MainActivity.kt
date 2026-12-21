@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity() {
                 WorkoutApp(appearance.theme, language,
                     programs = (application as WorkoutApplication).workouts,
                     sessionLog = (application as WorkoutApplication).workouts::sessionLog,
+                    session = (application as WorkoutApplication).workouts::session,
                     editor = programEditor,
                     training = training,
                     cueControls = {

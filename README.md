@@ -6,7 +6,7 @@ Built with Kotlin and Jetpack Compose. No advertisements, accounts, backend, ana
 
 **Status:** [Version 0.4.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.4.0) includes optional in-app updates and an offline bilingual library of 15 searchable exercises. The development build also supports creating programs and running timed or repetition-based workouts with screen-off timing, sound, vibration and notification controls. Interrupted workouts can resume from a saved checkpoint. A local log shows each session’s date and outcome.
 
-The development build also lets you create personal exercises with local JPEG or PNG images. Archived exercises remain usable in existing programs.
+The development build also lets you create personal exercises with local JPEG or PNG images. Archived exercises remain usable in existing programs. History can be filtered by date, program and outcome; each session shows recorded set results.
 
 ## Project documents
 

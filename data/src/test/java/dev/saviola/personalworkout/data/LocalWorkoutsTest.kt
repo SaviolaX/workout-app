@@ -59,15 +59,16 @@ class LocalWorkoutsTest {
         }.isFailure)
         assertNull(store.session("s"))
         assertEquals(rest, store.activeWorkout()!!.state)
-        repeat(2) { store.checkpoint("s", end, emptyList(), SessionStatus.Interrupted, 3000) }
+        repeat(2) { store.checkpoint("s", end, emptyList(), SessionStatus.Interrupted, 3000,
+            listOf(PlayerEffect.RestEnded(0, 100))) }
         assertNull(store.activeWorkout())
         assertEquals(SessionStatus.Interrupted, store.sessionLog().single().status)
-        assertEquals(listOf(step), store.session("s")!!.steps)
+        assertEquals(listOf(step.copy(restElapsedMillis = 100)), store.session("s")!!.steps)
     }
 
-    @Test fun versionOneProgramsKeepTheirOrderAndCanBeMovedAfterUpgrade() = runBlocking<Unit> {
+    private fun legacyDatabase(version: Int, seed: (android.database.sqlite.SQLiteDatabase) -> Unit) {
         db.close()
-        val schema = javaClass.getResource("/dev.saviola.personalworkout.data.WorkoutDatabase/1.json")!!.readText()
+        val schema = javaClass.getResource("/dev.saviola.personalworkout.data.WorkoutDatabase/$version.json")!!.readText()
         val entities = org.json.JSONObject(schema).getJSONObject("database").getJSONArray("entities")
         context.openOrCreateDatabase("workouts.db", 0, null).use { legacy ->
             for (index in 0 until entities.length()) {
@@ -78,11 +79,26 @@ class LocalWorkoutsTest {
                 val indices = entity.optJSONArray("indices") ?: continue
                 for (i in 0 until indices.length()) create(indices.getJSONObject(i).getString("createSql"))
             }
-            legacy.execSQL("INSERT INTO programs VALUES ('a','A',10,1,1,1),('b','B',8,2,1,2)")
-            legacy.version = 1
+            seed(legacy)
+            legacy.version = version
         }
         db = WorkoutDatabase.open(context)
         store = LocalWorkouts(db)
+    }
+
+    @Test fun oldStepsKeepTheirSnapshotsWithoutInventingRest() = runBlocking {
+        legacyDatabase(3) { legacy ->
+            legacy.execSQL("INSERT INTO sessions VALUES ('s','p','Old program',0,16000,'1970-01-01','UTC','Completed',1)")
+            legacy.execSQL("INSERT INTO performed_steps VALUES ('s',0,'e','custom:x','Old name',1,1,'Repetitions',10,'Completed',1200,8,5.0)")
+        }
+        val session = store.session("s")!!
+        assertEquals("Old program", session.details.programName)
+        assertEquals(PerformedStep("e", "custom:x", "Old name", 1, 1, WorkMode.Repetitions, 10,
+            StepStatus.Completed, 1200, 8, 5.0, null), session.steps.single())
+    }
+
+    @Test fun versionOneProgramsKeepTheirOrderAndCanBeMovedAfterUpgrade() = runBlocking<Unit> {
+        legacyDatabase(1) { it.execSQL("INSERT INTO programs VALUES ('a','A',10,1,1,1),('b','B',8,2,1,2)") }
         assertEquals(listOf("b", "a"), store.programs().map { it.id })
         val older = store.program("a")!!
         store.saveProgram(older.copy(details = older.details.copy(name = "Edited", updatedAtMillis = 3)))

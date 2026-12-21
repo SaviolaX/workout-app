@@ -95,7 +95,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     }
 
     suspend fun checkpoint(id: String, state: PlayerState, steps: List<PerformedStep>,
-        outcome: SessionStatus?, observedAt: Long) = db.withTransaction {
+        outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList()) = db.withTransaction {
         val row = dao.checkpoint()
         if (row?.sessionId != id) {
             check(outcome != null && dao.session(id)?.details?.status == outcome)
@@ -107,6 +107,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
             val first = dao.stepCount()
             dao.append(steps.mapIndexed { i, step -> PendingStep(first + i, step) })
         }
+        for (rest in rests) check(dao.recordRest(rest.setIndex, rest.elapsedMillis) == 1)
         if (outcome == null) {
             dao.advance(row.copy(state = state))
         } else {

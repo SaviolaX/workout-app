@@ -190,6 +190,51 @@ class NavigationTest {
     }
 
     @Test
+    fun historyFiltersOriginalDatesAndShowsSnapshotsAfterProgramDeletion() {
+        waitFor("Create program")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val details = SessionDetails("old", "p", "First routine", 0, 10_000, "1969-12-31", "America/Los_Angeles", SessionStatus.Completed)
+        val set = PerformedStep("e", "custom:x", "Original exercise", 1, 1, WorkMode.Repetitions, 10,
+            StepStatus.Completed, 4321, 7, 2.5, 350)
+        runBlocking {
+            val program = WorkoutProgram(ProgramDetails("p", details.programName, 0, 1, 0, 0), emptyList())
+            store.saveProgram(program)
+            store.recordSession(SessionRecord(details, listOf(set, set.copy(setNumber = 2,
+                status = StepStatus.Skipped, actualReps = null, actualWeightKg = null))))
+            store.saveProgram(program.copy(details = program.details.copy(name = "Renamed routine")))
+            store.recordSession(SessionRecord(details.copy(id = "new", programName = "Renamed routine",
+                localDate = "1970-01-01", startedAtMillis = 86_400_000, endedAtMillis = 86_401_000, status = SessionStatus.Cancelled), emptyList()))
+            store.deleteProgram("p")
+            store.recordSession(SessionRecord(details.copy(id = "other", programId = "other", programName = "Other routine"), emptyList()))
+        }
+        ui.onNodeWithText("History").performClick()
+        waitFor("All programs")
+        ui.onNodeWithText("All programs").performClick()
+        ui.onNode(hasText("Renamed routine") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isPopup())).performClick()
+        ui.onNodeWithText("Other routine").assertDoesNotExist()
+        ui.onNodeWithText("All dates").performClick()
+        val locale = ui.activity.resources.configuration.locales[0]
+        val date = java.time.LocalDate.parse(details.localDate).format(java.time.format.DateTimeFormatter
+            .ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))
+        ui.onNodeWithText(date).performClick()
+        ui.onNodeWithText("All outcomes").performClick()
+        ui.onNodeWithText("Workout stopped").performClick()
+        ui.onNodeWithText("No sessions match these filters.").assertExists()
+        ui.onNodeWithText("Workout stopped").performClick()
+        ui.onNodeWithText("Workout complete").performClick()
+        ui.onNodeWithText("First routine").performClick()
+        waitFor("Completed sets: 1 · Skipped: 1")
+        ui.onNodeWithText("Confirmed repetitions: 7").assertExists()
+        ui.onNodeWithText("Recorded weight: 2.5 kg").assertExists()
+        ui.activityRule.scenario.recreate()
+        waitFor("Back to sessions")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Set skipped"))
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("First routine")
+        ui.onNodeWithText("Other routine").assertDoesNotExist()
+    }
+
+    @Test
     fun manualUpdateFailureLeavesWorkoutNavigationAvailable() {
         waitFor("Settings")
         ui.onNodeWithText("Settings").performClick()

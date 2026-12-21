@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: M0, M1 and M2.1 are complete. Next: **M2.2 — Session history**.
+Status: M0, M1 and M2.1–M2.2 are complete. Next: **M2.3 — Calendar**.
 
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 
@@ -90,7 +90,9 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 - [x] **M2.1 — Custom exercises.** Create/edit/archive personal exercise definitions; import local image via system picker, copy to app-private storage, validate media and handle removal. Preserve references in historical snapshots. Test invalid or unavailable files.
   - `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.savesRenamesAndArchivesCustomExercise' :data:testDebugUnitTest --tests '*ExerciseImagesTest' --tests '*LocalWorkoutsTest'` passed. API 30 Robolectric covered creation, rename, archive, playback from an existing program, name/rep history, rejection of a new archived entry and removal of an in-use mode. Image checks covered downsampling, unavailable source, malformed/oversized input and private copy removal.
   - `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed. The system picker was not exercised on an emulator or phone at this gate.
-- [ ] **M2.2 — Session history.** History list, date and program filters, session details including actual repetitions/time/sets, skipped steps and status. Test historical accuracy after program edits/deletion.
+- [x] **M2.2 — Session history.** History list, date and program filters, session details including actual repetitions/time/sets, skipped steps and status. Test historical accuracy after program edits/deletion.
+  - `./gradlew --offline -q :domain:test --tests '*WorkoutEngineTest' :data:testDebugUnitTest --tests '*LocalWorkoutsTest' :app:testDebugUnitTest --tests '*NavigationTest.historyFiltersOriginalDatesAndShowsSnapshotsAfterProgramDeletion'` passed. Covered combined date/program/status filters, original local date, deletion and rename, skipped vs confirmed sets, actual kg/reps, and detail recreation. Verified observed rest across skips, pauses, recovery and long ticks, transactional finalization, and schema v3 history migration without fabricated rest times.
+  - `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed. No emulator/phone run at this gate.
 - [ ] **M2.3 — Calendar.** Monthly view and navigation, highlight dates containing sessions, open daily details. Define local-date/timezone handling; test month/year boundaries and multiple sessions.
 - [ ] **M2.4 — Progress statistics.** Per-exercise history and trends; sessions, duration, actual sets/reps, optional recorded weight; distinguish targets from confirmed results; handle no data. Verify calculations with fixtures.
 - [ ] **M2.5 — Local backup and restore.** Versioned user-selected export/import including programs, custom media and history; validate data, size and paths, preview and confirm replace behavior, transactional or rollback-capable import. No network. Test invalid archives, unsupported versions, backup round trip and restore failure.

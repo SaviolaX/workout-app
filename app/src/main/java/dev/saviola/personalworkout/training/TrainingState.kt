@@ -119,10 +119,12 @@ internal class TrainingState(private val context: Context, private val workouts:
                 val steps = effects.filterIsInstance<PlayerEffect.Step>().map {
                     val entry = it.set.entry
                     PerformedStep(entry.id, entry.exerciseId, fallbackName(entry.exerciseId), it.set.round,
-                        it.set.number, entry.mode, entry.target, it.status, it.elapsedMillis, it.actualReps, it.actualWeightKg)
+                        it.set.number, entry.mode, entry.target, it.status, it.elapsedMillis, it.actualReps, it.actualWeightKg,
+                        restElapsedMillis = 0L)
                 }
                 workouts.checkpoint(checkNotNull(sessionId), state, steps,
-                    effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, System.currentTimeMillis())
+                    effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, System.currentTimeMillis(),
+                    effects.filterIsInstance<PlayerEffect.RestEnded>())
                 savedElapsed = state.elapsedMillis
             }
             current = state

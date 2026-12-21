@@ -92,10 +92,12 @@ data class PerformedStep(
     val elapsedMillis: Long,
     val actualReps: Int?,
     val actualWeightKg: Double?,
+    val restElapsedMillis: Long? = null,
 ) {
     init {
         require(entryId.isNotBlank() && exerciseId.isNotBlank() && exerciseName.isNotBlank())
         require(round > 0 && setNumber > 0 && target > 0 && elapsedMillis >= 0)
+        require(restElapsedMillis == null || restElapsedMillis >= 0)
         require(actualReps == null || (actualReps >= 0 && mode == WorkMode.Repetitions && status == StepStatus.Completed))
         require(actualWeightKg == null || (actualWeightKg.isFinite() && actualWeightKg >= 0))
     }
