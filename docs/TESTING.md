@@ -29,6 +29,8 @@ Use JUnit and compatible AndroidX test libraries, coroutine test utilities, Comp
 
 `BackgroundWorkoutTest` is an instrumented test for a dedicated test build. It launches a synthetic program without saving it, sends the notification's real pause/resume/skip intents, switches the screen off, observes the timed transition and verifies notification removal. On devices that restrict simulated power keys, press the physical power button when **Timer test** appears. Run `adb shell am instrument -w -e class dev.saviola.personalworkout.training.BackgroundWorkoutTest <test-package>/androidx.test.runner.AndroidJUnitRunner` after installing matching app and test APKs. The test wakes the display at the end where permitted. Audible/tactile delivery requires a separate human check.
 
+The M1.6 phone installation uses `dev.saviola.personalworkout.testbuild` (“Personal Workout (Test)”) and runner package `dev.saviola.personalworkout.testbuild.test`. For subsequent phone checks, update this separate package with the same debug signer to retain test programs. The regular `:app:assembleDebug` uses the stable package ID; it is not the side-by-side APK.
+
 - Start valid plan; reject empty/invalid, duration overflow, and excessive expansion.
 - Preparation: before deadline, exact boundary, after deadline, zero seconds.
 - Timed work: transitions at boundary, delayed ticks, multiple deadlines, final exercise without final rest.
