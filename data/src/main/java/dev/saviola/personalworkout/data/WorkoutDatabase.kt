@@ -56,6 +56,8 @@ internal interface WorkoutDao {
     @Query("DELETE FROM active_entries") suspend fun clearSnapshot()
     @Query("DELETE FROM active_steps") suspend fun clearPending()
     @Upsert suspend fun putExercise(row: ExerciseRow)
+    @Query("SELECT DISTINCT mode FROM entries WHERE exerciseId = :id")
+    suspend fun usedModes(id: String): List<WorkMode>
     @Query("SELECT * FROM exercises ORDER BY id") suspend fun exercises(): List<ExerciseRow>
     @Query("SELECT * FROM exercises WHERE id = :id") suspend fun exercise(id: String): ExerciseRow?
     @Upsert suspend fun putProgram(row: ProgramRow)

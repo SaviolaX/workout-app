@@ -54,6 +54,7 @@ internal fun WorkoutApp(
     onTheme: (ThemeMode) -> Unit,
     onLanguage: (Language) -> Unit,
     loadExercises: suspend () -> List<ExerciseDefinition>,
+    saveExercise: suspend (ExerciseDefinition?, ExerciseDefinition) -> Unit,
     programs: ProgramRepository,
     sessionLog: suspend () -> List<SessionDetails>,
     editor: ProgramEditorState,
@@ -96,7 +97,7 @@ internal fun WorkoutApp(
                         updateControls()
                     }
                 } else if (destination == Destination.Exercises) {
-                    ExerciseLibrary(loadExercises)
+                    ExerciseLibrary(loadExercises, saveExercise)
                 } else if (destination == Destination.Programs) {
                     Programs(programs, loadExercises, editor, training::start)
                 } else {

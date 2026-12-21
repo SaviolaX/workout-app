@@ -21,7 +21,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.*
-import dev.saviola.personalworkout.exercises.ExercisePlaceholder
+import dev.saviola.personalworkout.exercises.ExercisePicture
 import dev.saviola.personalworkout.exercises.catalog
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
@@ -91,7 +91,7 @@ internal fun WorkoutPlayer(training: TrainingState) {
         if (showDenied) Text(stringResource(R.string.notifications_hidden))
         val sets = engine.plan.sets
         val set = sets[state.index]
-        ExercisePlaceholder()
+        ExercisePicture(training.image(set.entry.exerciseId))
         Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.player_progress, state.index + 1, sets.size))
         Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets))

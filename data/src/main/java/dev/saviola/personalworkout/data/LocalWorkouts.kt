@@ -9,18 +9,31 @@ import java.time.ZoneId
 data class ActiveWorkout(val id: String, val program: WorkoutProgram, val names: Map<String, String>,
     val state: PlayerState)
 
+class ExerciseChangedException : IllegalStateException()
+
 class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     ExerciseRepository, ProgramRepository, SessionRepository {
     constructor(context: Context) : this(WorkoutDatabase.open(context))
     private val dao = db.workouts()
 
-    override suspend fun saveExercise(exercise: ExerciseDefinition) = dao.putExercise(ExerciseRow(exercise))
+    override suspend fun saveExercise(exercise: ExerciseDefinition) = db.withTransaction {
+        val used = dao.usedModes(exercise.id)
+        require((exercise.supportsTime || WorkMode.Timed !in used) &&
+            (exercise.supportsReps || WorkMode.Repetitions !in used))
+        dao.putExercise(ExerciseRow(exercise))
+    }
+
+    suspend fun saveCustomExercise(original: ExerciseDefinition?, updated: ExerciseDefinition) = db.withTransaction {
+        require(updated.id.startsWith("custom:"))
+        if (dao.exercise(updated.id)?.exercise != original) throw ExerciseChangedException()
+        saveExercise(updated)
+    }
     suspend fun loadBundledCatalog(definitions: List<ExerciseDefinition>): List<ExerciseDefinition> = db.withTransaction {
         definitions.forEach { definition ->
             require(definition.id.startsWith("builtin:"))
             if (dao.exercise(definition.id)?.exercise != definition) dao.putExercise(ExerciseRow(definition))
         }
-        exercises().filterNot { it.archived }
+        exercises()
     }
     override suspend fun exercises() = dao.exercises().map { it.exercise }
     override suspend fun programs() = dao.programs().map { it.details }
@@ -39,10 +52,12 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     override suspend fun saveProgram(program: WorkoutProgram) = db.withTransaction {
         val id = program.details.id
         val position = dao.program(id)?.position ?: ((dao.firstPosition() ?: 0L) - 1L)
+        val previous = dao.entries(id).associate { it.entry.id to it.entry.exerciseId }
         dao.putProgram(ProgramRow(program.details, position))
         dao.clearEntries(id)
         for ((exerciseId, entries) in program.entries.groupBy { it.exerciseId }) {
             val exercise = requireNotNull(dao.exercise(exerciseId)).exercise
+            require(!exercise.archived || entries.all { previous[it.id] == exerciseId })
             require(entries.all { if (it.mode == WorkMode.Timed) exercise.supportsTime else exercise.supportsReps })
         }
         dao.insertEntries(program.entries.mapIndexed { position, entry -> EntryRow(id, position, entry) })

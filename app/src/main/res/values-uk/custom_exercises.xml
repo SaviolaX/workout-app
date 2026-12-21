@@ -1,0 +1,16 @@
+<resources>
+    <string name="exercise_changed">Вправу вже змінено. Відкрийте бібліотеку повторно, щоб редагувати актуальну версію.</string>
+    <string name="create_exercise">Створити вправу</string>
+    <string name="exercise_name">Назва вправи</string>
+    <string name="exercise_instructions">Інструкція</string>
+    <string name="static_exercise">Статичне утримання</string>
+    <string name="choose_image">Вибрати зображення на пристрої (JPEG або PNG)</string>
+    <string name="remove_image">Прибрати зображення</string>
+    <string name="image_selected">Вибрано нове зображення для імпорту</string>
+    <string name="image_error">Не вдалося прочитати або зберегти зображення. Виберіть доступний файл JPEG або PNG до 8 МБ.</string>
+    <string name="save_exercise">Зберегти вправу</string>
+    <string name="archive_exercise">Архівувати вправу</string>
+    <string name="archive_effect">Приховати вправу в бібліотеці та списку для додавання? У збережених програмах та історії тренувань вона залишиться.</string>
+    <string name="mode_in_use">Збережена програма використовує режим, який ви вимкнули. Залиште цей режим або спершу змініть програму.</string>
+    <string name="exercise_unavailable">Вправа або режим більше недоступні для цього запису. Щоб зберегти програму, приберіть або замініть запис.</string>
+</resources>

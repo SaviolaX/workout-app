@@ -1,0 +1,16 @@
+<resources>
+    <string name="exercise_changed">This exercise has changed. Reopen the library to edit the latest version.</string>
+    <string name="create_exercise">Create exercise</string>
+    <string name="exercise_name">Exercise name</string>
+    <string name="exercise_instructions">Instructions</string>
+    <string name="static_exercise">Static hold</string>
+    <string name="choose_image">Choose local image (JPEG or PNG)</string>
+    <string name="remove_image">Remove image</string>
+    <string name="image_selected">New image selected for import</string>
+    <string name="image_error">Couldn’t read or save the image. Choose an available JPEG or PNG up to 8 MB.</string>
+    <string name="save_exercise">Save exercise</string>
+    <string name="archive_exercise">Archive exercise</string>
+    <string name="archive_effect">Hide this exercise from the library and new selections? Existing program entries and workout history will be kept.</string>
+    <string name="mode_in_use">A saved program uses a mode you turned off. Keep that mode or update the program first.</string>
+    <string name="exercise_unavailable">An exercise or mode is no longer available for this entry. Remove or replace the entry to save.</string>
+</resources>

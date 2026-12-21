@@ -69,7 +69,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                 }
             }
             Row {
-                Action(R.string.duplicate_program_item) {
+                Action(R.string.duplicate_program_item, exercise?.archived == false) {
                     change(draft.copy(entries = draft.entries.toMutableList().apply { add(index + 1, entry.copy(id = freshId())) }))
                 }
                 Action(R.string.remove_item) { change(draft.copy(entries = draft.entries - entry)) }
@@ -79,7 +79,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
             Box {
                 Action(R.string.add_exercise) { picking = true }
                 DropdownMenu(picking, onDismissRequest = { picking = false }) {
-                    exercises.forEach { exercise ->
+                    exercises.filterNot { it.archived }.forEach { exercise ->
                         DropdownMenuItem(text = { Text(exerciseName(exercise)) }, onClick = {
                             val entry = if (exercise.supportsTime) EntryDraft(exercise.id)
                                 else EntryDraft(exercise.id, mode = WorkMode.Repetitions, target = "10")

@@ -42,6 +42,10 @@ The [exported Room schema](../data/schemas/dev.saviola.personalworkout.data.Work
 
 The constructor keeps unsaved input in an Activity-scoped editor ViewModel across tab switches and configuration changes. Save converts it to validated domain objects before replacing the program transactionally. Copying assigns new IDs to the program and each entry. The v1 → v2 migration adds a program position, preserving the old list order (last update descending, then ID). New programs appear first; edits retain position. Moving a program swaps adjacent positions in one transaction. Entry order and historical records are unchanged.
 
+### Personal exercises and media
+
+Custom exercises reuse the existing exercise rows. Their text is user-authored rather than a resource key. Program saves validate archived references against the program’s previously saved entry IDs in the same transaction. Exercise edits check the originally loaded definition and the modes used in saved entries before updating. The system document picker supplies a temporary local content URI. `ExerciseImages` validates JPEG/PNG content (8 MiB input, up to 16384 pixels per side), downsamples it for display and saves a private PNG under a generated filename. Replacing or removing an image changes the database reference before unlinking the old file. Missing media uses the bundled fallback.
+
 ### Recovery and schema v3
 
 The additive Room 2 → 3 migration introduces one active checkpoint, ordered entry snapshots with exercise names, and staged performed steps. Starting a session captures the original time zone. Each transition commits the new player state together with its performed steps before the player publishes it. During ticks, elapsed time is also checkpointed every five observed seconds. Finalization writes the session and its ordered steps and clears all active rows in one transaction; repeating the terminal write uses the existing session ID.

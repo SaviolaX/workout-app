@@ -101,6 +101,47 @@ class NavigationTest {
         ui.onNodeWithText(label).performScrollTo()
     }
 
+    @Test fun savesRenamesAndArchivesCustomExercise() {
+        waitFor("Exercises")
+        ui.onNodeWithText("Exercises").performClick()
+        waitFor("Create exercise")
+        ui.onNodeWithText("Create exercise").performClick()
+        ui.onNodeWithText("Exercise name").performTextInput("Door press")
+        ui.onNodeWithText("Instructions").performTextInput("Press slowly")
+        ui.onNodeWithText("Save exercise").performScrollTo().performClick()
+        waitFor("Door press")
+        ui.onNodeWithText("Door press").performClick()
+        ui.onNodeWithText("Edit").performScrollTo().performClick()
+        ui.onNodeWithText("Exercise name").performTextReplacement("Wall press")
+        ui.onNodeWithText("Save exercise").performScrollTo().performClick()
+        waitFor("Wall press")
+        ui.activityRule.scenario.recreate()
+        waitFor("Wall press")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        runBlocking {
+            val exercise = store.exercises().single { it.name == "Wall press" }
+            store.saveProgram(WorkoutProgram(ProgramDetails("saved", "Existing program", 0, 1, 0, 0),
+                listOf(ProgramEntry("entry", exercise.id, WorkMode.Repetitions, 4, 1, 0))))
+        }
+        ui.onNodeWithText("Wall press").performClick()
+        ui.onNodeWithText("Edit").performScrollTo().performClick()
+        ui.onNodeWithText("Archive exercise").performScrollTo().performClick()
+        ui.onNode(hasText("Archive exercise") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
+        waitFor("Search exercises")
+        ui.onNodeWithText("Wall press").assertDoesNotExist()
+        ui.onNodeWithText("Programs").performClick()
+        waitFor("Start workout")
+        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Wall press")
+        ui.onNodeWithText("Confirm set").performScrollTo().performClick()
+        waitFor("Workout complete")
+        runBlocking {
+            val step = store.session(store.sessionLog().single().id)!!.steps.single()
+            org.junit.Assert.assertEquals("Wall press", step.exerciseName)
+            org.junit.Assert.assertEquals(4, step.actualReps)
+        }
+    }
+
     @Test fun playsMixedProgramAndRetainsPauseOnRecreation() {
         val manager = ui.activity.getSystemService(android.app.NotificationManager::class.java)
         org.robolectric.Shadows.shadowOf(manager).setNotificationsEnabled(false)

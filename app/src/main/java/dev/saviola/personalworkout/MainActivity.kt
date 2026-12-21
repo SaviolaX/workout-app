@@ -106,6 +106,7 @@ class MainActivity : AppCompatActivity() {
                     loadExercises = {
                         (application as WorkoutApplication).workouts.loadBundledCatalog(catalog.map { it.definition(resources) })
                     },
+                    saveExercise = (application as WorkoutApplication).workouts::saveCustomExercise,
                     onTheme = { save({ settings.setTheme(it) }, { failed = true }) },
                     onLanguage = {
                         if (platformLocales) {

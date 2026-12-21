@@ -18,6 +18,7 @@ internal class TrainingState(private val context: Context, private val workouts:
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val lock = Mutex()
     private var names = emptyMap<String, String>()
+    private var images = emptyMap<String, String?>()
     private var savedElapsed = 0L
     var ready by mutableStateOf(false)
         private set
@@ -63,6 +64,7 @@ internal class TrainingState(private val context: Context, private val workouts:
                 val session = WorkoutEngine(ExecutionPlan(active.program), SystemClock::elapsedRealtime)
                 session.recover(active.state)
                 names = active.names
+                images = workouts.exercises().associate { it.id to it.media }
                 sessionId = active.id
                 engine = session
                 current = session.state
@@ -77,6 +79,7 @@ internal class TrainingState(private val context: Context, private val workouts:
         serialized {
             if (!ready || engine != null || program.entries.isEmpty()) return@serialized
             names = exercises.associate { it.id to it.name }
+            images = exercises.associate { it.id to it.media }
             val id = UUID.randomUUID().toString()
             val plan = ExecutionPlan(program)
             val initial = WorkoutEngine(plan, SystemClock::elapsedRealtime).state
@@ -102,6 +105,7 @@ internal class TrainingState(private val context: Context, private val workouts:
     }
 
     fun fallbackName(id: String) = names[id] ?: id
+    fun image(id: String) = images[id]
 
     fun dispatch(session: WorkoutEngine, revision: Long, action: PlayerAction) {
         if (action == PlayerAction.Tick && lock.isLocked) return

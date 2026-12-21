@@ -41,7 +41,8 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             try {
                 operation()
                 programs = repository.programs()
-            } catch (_: SQLiteException) { error = R.string.program_error }
+            } catch (_: IllegalArgumentException) { error = R.string.exercise_unavailable }
+            catch (_: SQLiteException) { error = R.string.program_error }
             finally { busy = false }
         }
     }

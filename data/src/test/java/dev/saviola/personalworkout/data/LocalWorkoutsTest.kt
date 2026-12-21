@@ -25,6 +25,21 @@ class LocalWorkoutsTest {
 
     @After fun close() = db.close()
 
+    @Test fun archivedEntriesRemainEditableButCannotBeAddedAndUsedModesCannotBeRemoved() = runBlocking {
+        store.saveExercise(exercise)
+        store.saveProgram(program)
+        val archived = exercise.copy(name = "New name", archived = true)
+        store.saveExercise(archived)
+        assertEquals(listOf(archived), store.loadBundledCatalog(emptyList()))
+        assertTrue(runCatching { store.saveExercise(archived.copy(supportsTime = true, supportsReps = false)) }
+            .exceptionOrNull() is IllegalArgumentException)
+        val edited = program.copy(entries = listOf(first.copy(target = 3)))
+        store.saveProgram(edited)
+        assertTrue(runCatching { store.saveProgram(program) }.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(edited, store.program("p"))
+        assertEquals(archived, store.exercises().single())
+    }
+
     @Test fun checkpointAndStepsSurviveReopenAndFinalizeTogetherOnce() = runBlocking {
         val initial = PlayerState(Phase.RepWork)
         val names = mapOf(exercise.id to exercise.name)
