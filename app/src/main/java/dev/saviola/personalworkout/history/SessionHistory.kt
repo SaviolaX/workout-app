@@ -29,12 +29,14 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
     var date by rememberSaveable { mutableStateOf<String?>(null) }
     var program by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf<SessionStatus?>(null) }
+    var calendar by rememberSaveable { mutableStateOf(false) }
+    var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var retry by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf<List<SessionDetails>?>(null) }
     var record by remember(selected) { mutableStateOf<SessionRecord?>(null) }
     var failed by remember(selected, retry) { mutableStateOf(false) }
     val id = selected
-    BackHandler(id != null) { selected = null }
+    BackHandler(id != null || calendar) { if (id != null) selected = null else calendar = false }
     LaunchedEffect(id, retry) {
         try {
             if (id == null) rows = log()
@@ -57,7 +59,8 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
         }
         id != null -> record?.let { SessionView(it, timestamp(it.details)) } ?: CircularProgressIndicator()
         sessions == null -> CircularProgressIndicator()
-        sessions.isEmpty() -> Text(stringResource(R.string.no_history))
+        calendar -> SessionCalendar(sessions, LocalDate.parse(day), { day = it.toString() },
+            { calendar = false }) { row -> HistoryRow(row, timestamp(row)) { selected = row.id } }
         else -> {
             val programs = remember(sessions) { sessions.distinctBy { it.programId }.associate { it.programId to it.programName } }
             val days = remember(sessions) { sessions.map { it.localDate }.distinct().sortedDescending() }
@@ -67,22 +70,34 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
             } }
             LazyColumn {
                 item {
+                    TextButton(onClick = { date?.let { day = it }; calendar = true }) { Text(stringResource(R.string.workout_calendar)) }
+                }
+                if (sessions.isEmpty()) {
+                    item { Text(stringResource(R.string.no_history)) }
+                    return@LazyColumn
+                }
+                item {
                     HistoryFilter(R.string.history_dates, days, date, { dates.format(LocalDate.parse(it)) }) { date = it }
                     HistoryFilter(R.string.history_programs, programs.keys.toList(), program, { programs.getValue(it) }) { program = it }
                     HistoryFilter(R.string.history_statuses, SessionStatus.entries, status, { stringResource(it.label()) }) { status = it }
                 }
                 if (matches.isEmpty()) item { Text(stringResource(R.string.no_filtered_history)) }
                 items(matches, key = { it.id }) { row ->
-                    Column(Modifier.fillMaxWidth().clickable { selected = row.id }.padding(vertical = WorkoutSpacing.screen)) {
-                        Text(row.programName, style = MaterialTheme.typography.titleMedium)
-                        Text(timestamp(row))
-                        Text(stringResource(row.status.label()))
-                    }
-                    HorizontalDivider()
+                    HistoryRow(row, timestamp(row)) { selected = row.id }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun HistoryRow(row: SessionDetails, timestamp: String, open: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = WorkoutSpacing.screen)) {
+        Text(row.programName, style = MaterialTheme.typography.titleMedium)
+        Text(timestamp)
+        Text(stringResource(row.status.label()))
+    }
+    HorizontalDivider()
 }
 
 private fun SessionStatus.label() = when (this) {

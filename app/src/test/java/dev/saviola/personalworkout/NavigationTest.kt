@@ -235,6 +235,50 @@ class NavigationTest {
     }
 
     @Test
+    fun calendarUsesRecordedDayAcrossYearBoundaryAndOpensEachSession() {
+        waitFor("Create program")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val day = java.time.LocalDate.of(2023, 12, 31)
+        val start = java.time.Instant.parse("2024-01-01T03:00:00Z").toEpochMilli()
+        val session = SessionDetails("one", "p", "Evening", start, start + 1000, day.toString(),
+            "America/New_York", SessionStatus.Completed)
+        runBlocking {
+            store.recordSession(SessionRecord(session, emptyList()))
+            store.recordSession(SessionRecord(session.copy(id = "two", programName = "Second"), emptyList()))
+        }
+        val locale = ui.activity.resources.configuration.locales[0]
+        fun format(d: java.time.LocalDate, style: java.time.format.FormatStyle) =
+            java.time.format.DateTimeFormatter.ofLocalizedDate(style).withLocale(locale).format(d)
+        ui.onNodeWithText("History").performClick()
+        waitFor("All dates")
+        ui.onNodeWithText("All dates").performClick()
+        ui.onNodeWithText(format(day, java.time.format.FormatStyle.MEDIUM)).performClick()
+        ui.onNodeWithText("Calendar").performClick()
+        waitFor("Next month")
+        val mark = "${format(day, java.time.format.FormatStyle.FULL)}, workouts recorded"
+        ui.onNode(androidx.compose.ui.test.hasContentDescription(mark)).assertIsSelected()
+        val list = ui.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasText("Second"))
+        ui.onNodeWithText("Second").performClick()
+        waitFor("Completed sets: 0 · Skipped: 0")
+        ui.activityRule.scenario.recreate()
+        waitFor("Back to sessions")
+        ui.onNodeWithText("Back to sessions").performClick()
+        waitFor("Next month")
+        list.performScrollToNode(hasText("Evening"))
+        ui.onNodeWithText("Evening").assertExists()
+        list.performScrollToNode(hasText("Next month"))
+        ui.onNodeWithText("Next month").performScrollTo().performClick()
+        ui.onNode(androidx.compose.ui.test.hasContentDescription(format(day.plusDays(1), java.time.format.FormatStyle.FULL))).assertIsSelected()
+        list.performScrollToNode(hasText("No sessions on this date."))
+        list.performScrollToNode(hasText("Previous month"))
+        ui.onNodeWithText("Previous month").performScrollTo().performClick()
+        ui.onNode(androidx.compose.ui.test.hasContentDescription(mark)).performScrollTo().performClick()
+        list.performScrollToNode(hasText("Evening"))
+        ui.onNodeWithText("Evening").assertExists()
+    }
+
+    @Test
     fun manualUpdateFailureLeavesWorkoutNavigationAvailable() {
         waitFor("Settings")
         ui.onNodeWithText("Settings").performClick()

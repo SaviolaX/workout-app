@@ -1,4 +1,10 @@
 <resources>
+    <string name="workout_calendar">Календар</string>
+    <string name="previous_month">Попередній місяць</string>
+    <string name="next_month">Наступний місяць</string>
+    <string name="day_with_sessions">%1$s, є тренування</string>
+    <string name="calendar_mark">%1$s •</string>
+    <string name="empty_day">Цього дня тренувань не було.</string>
     <string name="back_history">До списку тренувань</string>
     <string name="history_dates">Усі дати</string>
     <string name="history_programs">Усі програми</string>

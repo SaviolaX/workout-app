@@ -1,4 +1,10 @@
 <resources>
+    <string name="workout_calendar">Calendar</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="day_with_sessions">%1$s, workouts recorded</string>
+    <string name="calendar_mark">%1$s •</string>
+    <string name="empty_day">No sessions on this date.</string>
     <string name="back_history">Back to sessions</string>
     <string name="history_dates">All dates</string>
     <string name="history_programs">All programs</string>
