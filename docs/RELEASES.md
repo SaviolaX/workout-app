@@ -4,6 +4,10 @@ Status: [0.4.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.4.0) is 
 
 ## Branches and authorization
 
+Candidate 0.5.0 (code 7) updates 0.4.0 in place. Proposed release notes: create and edit offline programs, run timed or repetition workouts with background controls and interruption recovery, manage personal exercises with local images, and browse recorded sessions by date or calendar. The bilingual built-in catalog now includes 20 exercises. Older history keeps its recorded values; previous versions did not measure per-set rest.
+
+Candidate verification: release guard fixtures, debug assembly, JVM tests, debug/release lint and a signed release build passed. `aapt2 dump badging` and `apksigner verify --print-certs` confirmed the stable package, code 7 and existing release signer. On an isolated API 30 emulator, installed the checksum-verified published 0.4.0, selected dark appearance and installed the signed candidate with `adb install -r`. First-install time and the dark selection were retained; cold launch, custom exercise library and History calendar entry passed. This was a manual candidate upgrade, not a live stable-channel download. No candidate installation on the owner’s phone.
+
 **0.3.1 (code 5)** is the first published version with the install action. The 0.3.0 workflow built and signed the APK but stopped before creating a release. Its tag remains unchanged. See [M0.16](../PLAN.md) for the device verification record.
 
 Follow the [agent workflow](../AGENTS.md). Work on develop; main receives only owner-authorized release PRs. In this single-maintainer repository the owner can review their own PR diff and merge after required CI succeeds. GitHub requires the PR and check, but zero approving reviews from other accounts. Direct pushes, force pushes and deletion remain blocked, with no bypass actors. The owner must approve the specific scope, commit and version; development approval does not count.
