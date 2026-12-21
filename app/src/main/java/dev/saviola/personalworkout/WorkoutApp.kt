@@ -26,6 +26,8 @@ import dev.saviola.personalworkout.domain.ThemeMode
 import dev.saviola.personalworkout.domain.ProgramRepository
 import dev.saviola.personalworkout.programs.ProgramEditorState
 import dev.saviola.personalworkout.programs.Programs
+import dev.saviola.personalworkout.training.TrainingState
+import dev.saviola.personalworkout.training.WorkoutPlayer
 
 internal enum class Destination(val label: Int, val message: Int? = null) {
     Programs(R.string.programs),
@@ -45,9 +47,14 @@ internal fun WorkoutApp(
     loadExercises: suspend () -> List<ExerciseDefinition>,
     programs: ProgramRepository,
     editor: ProgramEditorState,
+    training: TrainingState,
     updateControls: @Composable () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
+    if (training.engine != null) {
+        androidx.compose.material3.Surface { WorkoutPlayer(training) }
+        return
+    }
     val back = destination.backDestination()
     BackHandler(enabled = back != null) { back?.let { destination = it } }
     Scaffold { insets ->
@@ -68,7 +75,7 @@ internal fun WorkoutApp(
                 } else if (destination == Destination.Exercises) {
                     ExerciseLibrary(loadExercises)
                 } else if (destination == Destination.Programs) {
-                    Programs(programs, loadExercises, editor)
+                    Programs(programs, loadExercises, editor, training::start)
                 } else {
                     destination.message?.let { Text(stringResource(it)) }
                 }

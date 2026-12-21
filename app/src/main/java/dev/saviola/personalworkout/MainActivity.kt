@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.ViewModelProvider
 import dev.saviola.personalworkout.programs.ProgramEditorState
+import dev.saviola.personalworkout.training.TrainingState
 import dev.saviola.personalworkout.designsystem.WorkoutTheme
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
@@ -49,6 +50,7 @@ class MainActivity : AppCompatActivity() {
         val settings = (application as WorkoutApplication).appearance
         val checks = (application as WorkoutApplication).updateChecks
         val programEditor = ViewModelProvider(this)[ProgramEditorState::class.java]
+        val training = ViewModelProvider(this)[TrainingState::class.java]
         lifecycleScope.launch { checks.check(manual = false) }
         setContent {
             var failed by remember { mutableStateOf(false) }
@@ -83,9 +85,11 @@ class MainActivity : AppCompatActivity() {
                 WorkoutApp(appearance.theme, language,
                     programs = (application as WorkoutApplication).workouts,
                     editor = programEditor,
+                    training = training,
                     updateControls = {
                         val state by checks.state.collectAsStateWithLifecycle()
                         dev.saviola.personalworkout.updates.UpdateControls(state,
+                            activeWorkout = training.current?.finished == false,
                             onCheck = { lifecycleScope.launch { checks.check(manual = true) } },
                             configure = { auto, days -> lifecycleScope.launch { checks.configure(auto, days) } })
                     },

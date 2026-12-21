@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.test.core.app.ActivityScenario
+import dev.saviola.personalworkout.domain.*
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -97,6 +99,38 @@ class NavigationTest {
     private fun scrollToEditorField(label: String) {
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label))
         ui.onNodeWithText(label).performScrollTo()
+    }
+
+    @Test fun playsMixedProgramAndRetainsPauseOnRecreation() {
+        waitFor("No saved programs yet.")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val timed = ProgramEntry("one", "builtin:squat", WorkMode.Timed, 3600, 1, 0)
+        runBlocking {
+            store.saveProgram(WorkoutProgram(ProgramDetails("mixed", "Mixed", 0, 1, 0, 0),
+                listOf(timed, timed.copy(id = "two", mode = WorkMode.Repetitions, target = 5))))
+        }
+        ui.activityRule.scenario.recreate()
+        waitFor("Start workout")
+        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Pause")
+        ui.onNodeWithText("Pause").performScrollTo().performClick()
+        ui.activityRule.scenario.recreate()
+        waitFor("Paused")
+        ui.onNodeWithText("Resume").performScrollTo().performClick()
+        ui.onNodeWithText("Skip").performScrollTo().performClick()
+        ui.onNodeWithText("Completed repetitions").performScrollTo().performTextReplacement("4")
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText("Keep training").performClick()
+        ui.onNodeWithText("Confirm set").performScrollTo().performClick()
+        ui.onNodeWithText("Workout complete").assertIsDisplayed()
+        ui.onNodeWithText("Back to programs").performClick()
+        waitFor("Start workout")
+        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Pause")
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNode(androidx.compose.ui.test.hasText("Stop workout") and
+            androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
+        ui.onNodeWithText("Workout stopped").assertIsDisplayed()
     }
 
     @Test

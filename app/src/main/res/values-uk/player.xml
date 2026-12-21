@@ -1,0 +1,23 @@
+<resources>
+    <string name="player_start">Почати тренування</string>
+    <string name="player_prepare">Підготуйтеся</string>
+    <string name="player_rest">Відпочинок</string>
+    <string name="player_complete">Тренування завершено</string>
+    <string name="player_cancelled">Тренування зупинено</string>
+    <string name="player_done">До програм</string>
+    <string name="player_progress">Підхід %1$d із %2$d за тренування</string>
+    <string name="player_position">Коло %1$d із %2$d · Підхід %3$d із %4$d</string>
+    <string name="player_paused">На паузі</string>
+    <string name="player_target">Повторення: %1$d</string>
+    <string name="player_seconds">%1$d с</string>
+    <string name="player_next">Далі: %1$s</string>
+    <string name="actual_reps">Виконано повторень</string>
+    <string name="actual_weight">Фактична вага (кг, необов’язково)</string>
+    <string name="confirm_set">Підтвердити підхід</string>
+    <string name="player_pause">Пауза</string>
+    <string name="player_resume">Продовжити</string>
+    <string name="player_skip">Пропустити</string>
+    <string name="player_stop">Зупинити тренування</string>
+    <string name="confirm_stop">Зупинити це тренування?</string>
+    <string name="keep_workout">Продовжити тренування</string>
+</resources>

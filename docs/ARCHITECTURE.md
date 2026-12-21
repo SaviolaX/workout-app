@@ -44,7 +44,7 @@ The constructor keeps unsaved input in an Activity-scoped editor ViewModel acros
 
 ## Workout execution
 
-`ExecutionPlan` snapshots ordered sets in the domain module. Each `WorkoutEngine` accepts a monotonic millisecond clock and revision-tagged actions; a tick reconciles elapsed time before an action may affect its displayed phase. Returned step, cue and terminal effects are delivered once by the caller. The engine has no platform dependencies, scheduler or storage. The Android coordinator, checkpoint recovery and the UI integrations below are subsequent tasks.
+`ExecutionPlan` snapshots ordered sets in the domain module. Each `WorkoutEngine` accepts a monotonic millisecond clock and revision-tagged actions; a tick reconciles elapsed time before an action may affect its displayed phase. It returns step, cue and terminal effects and has no platform dependencies, scheduler or storage. The current foreground player retains its engine in an Activity ViewModel, supplies `SystemClock.elapsedRealtime`, and requests ticks while the UI is started. Activity recreation preserves the session. The installer receives workout activity from the same holder. Service-based background execution, effect delivery and checkpoint recovery are subsequent tasks.
 
 One authoritative coordinator owns the domain state machine. Domain inputs include immutable execution plan, externally injected monotonic elapsed time, and actions (start, pause, resume, tick, confirm reps, skip, cancel, recovery). Outputs include state and explicit side-effect intents (cue, persist, notify, finalize). Serialize actions; guard stale and repeated commands using phase/step identity. Separate pure transition function from effects and platform scheduling.
 

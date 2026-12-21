@@ -19,7 +19,7 @@ internal class ProgramEditorState : ViewModel() {
 
 @Composable
 internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -> List<ExerciseDefinition>,
-    editor: ProgramEditorState) {
+    editor: ProgramEditorState, start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
     var programs by remember { mutableStateOf<List<ProgramDetails>?>(null) }
     var exercises by remember { mutableStateOf(emptyList<ExerciseDefinition>()) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -71,6 +71,13 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         itemsIndexed(saved, key = { _, program -> program.id }) { index, details ->
             val copyName = stringResource(R.string.copy_name, details.name)
             Text(details.name, style = MaterialTheme.typography.titleMedium)
+            Button(onClick = {
+                perform {
+                    repository.program(details.id)?.let {
+                        if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
+                    }
+                }
+            }) { Text(stringResource(R.string.player_start)) }
             Row {
                 Action(R.string.edit_item) {
                     perform { editor.draft = repository.program(details.id)?.let(::ProgramDraft) }

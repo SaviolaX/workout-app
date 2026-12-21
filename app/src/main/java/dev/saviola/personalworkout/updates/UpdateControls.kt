@@ -10,7 +10,7 @@ import dev.saviola.personalworkout.BuildConfig
 import dev.saviola.personalworkout.R
 
 @Composable
-internal fun UpdateControls(state: CheckState, onCheck: () -> Unit, configure: (Boolean, Int) -> Unit) {
+internal fun UpdateControls(state: CheckState, onCheck: () -> Unit, configure: (Boolean, Int) -> Unit, activeWorkout: Boolean = false) {
     Text(stringResource(R.string.updates), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.installed_version, BuildConfig.VERSION_NAME))
     Text(stringResource(R.string.update_confirmation_hint))
@@ -41,8 +41,7 @@ internal fun UpdateControls(state: CheckState, onCheck: () -> Unit, configure: (
         CheckStatus.Available -> state.release?.let {
             Text(stringResource(R.string.update_available, it.version))
             Text(it.notes)
-            // No workout can run before the session coordinator is introduced in M1.
-            InstallControls(it, activeWorkout = false)
+            InstallControls(it, activeWorkout)
         }
     }
 }

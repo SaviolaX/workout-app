@@ -1,0 +1,23 @@
+<resources>
+    <string name="player_start">Start workout</string>
+    <string name="player_prepare">Get ready</string>
+    <string name="player_rest">Rest</string>
+    <string name="player_complete">Workout complete</string>
+    <string name="player_cancelled">Workout stopped</string>
+    <string name="player_done">Back to programs</string>
+    <string name="player_progress">Work set %1$d of %2$d</string>
+    <string name="player_position">Round %1$d of %2$d · Set %3$d of %4$d</string>
+    <string name="player_paused">Paused</string>
+    <string name="player_target">%1$d reps</string>
+    <string name="player_seconds">%1$d s</string>
+    <string name="player_next">Next: %1$s</string>
+    <string name="actual_reps">Completed repetitions</string>
+    <string name="actual_weight">Actual weight (kg, optional)</string>
+    <string name="confirm_set">Confirm set</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_resume">Resume</string>
+    <string name="player_skip">Skip</string>
+    <string name="player_stop">Stop workout</string>
+    <string name="confirm_stop">Stop this workout?</string>
+    <string name="keep_workout">Keep training</string>
+</resources>
