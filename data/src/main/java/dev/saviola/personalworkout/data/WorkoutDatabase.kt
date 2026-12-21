@@ -32,8 +32,29 @@ internal data class SessionRow(@Embedded val details: SessionDetails)
 )
 internal data class StepRow(val sessionId: String, val position: Int, @Embedded val step: PerformedStep)
 
+@Entity(tableName = "active_session", primaryKeys = ["slot"])
+internal data class CheckpointRow(val slot: Int = 1, val sessionId: String, val started: Long, val zone: String,
+    @Embedded(prefix = "program_") val program: ProgramDetails, @Embedded val state: PlayerState)
+
+@Entity(tableName = "active_entries", primaryKeys = ["position"])
+internal data class SnapshotEntry(val position: Int, val name: String, @Embedded val entry: ProgramEntry)
+
+@Entity(tableName = "active_steps", primaryKeys = ["position"])
+internal data class PendingStep(val position: Int, @Embedded val step: PerformedStep)
+
 @Dao
 internal interface WorkoutDao {
+    @Insert suspend fun start(row: CheckpointRow)
+    @Update suspend fun advance(row: CheckpointRow)
+    @Insert suspend fun snapshot(rows: List<SnapshotEntry>)
+    @Insert suspend fun append(rows: List<PendingStep>)
+    @Query("SELECT * FROM active_session WHERE slot = 1") suspend fun checkpoint(): CheckpointRow?
+    @Query("SELECT * FROM active_entries ORDER BY position") suspend fun snapshot(): List<SnapshotEntry>
+    @Query("SELECT * FROM active_steps ORDER BY position") suspend fun pending(): List<PendingStep>
+    @Query("SELECT COUNT(*) FROM active_steps") suspend fun stepCount(): Int
+    @Query("DELETE FROM active_session") suspend fun clearCheckpoint()
+    @Query("DELETE FROM active_entries") suspend fun clearSnapshot()
+    @Query("DELETE FROM active_steps") suspend fun clearPending()
     @Upsert suspend fun putExercise(row: ExerciseRow)
     @Query("SELECT * FROM exercises ORDER BY id") suspend fun exercises(): List<ExerciseRow>
     @Query("SELECT * FROM exercises WHERE id = :id") suspend fun exercise(id: String): ExerciseRow?
@@ -49,12 +70,14 @@ internal interface WorkoutDao {
     @Insert suspend fun insertSession(row: SessionRow)
     @Insert suspend fun insertSteps(rows: List<StepRow>)
     @Query("SELECT * FROM sessions WHERE id = :id") suspend fun session(id: String): SessionRow?
+    @Query("SELECT * FROM sessions ORDER BY startedAtMillis DESC, id") suspend fun log(): List<SessionRow>
     @Query("SELECT * FROM performed_steps WHERE sessionId = :id ORDER BY position") suspend fun steps(id: String): List<StepRow>
 }
 
 @Database(
-    entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class],
-    version = 2, exportSchema = true,
+    entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class,
+        CheckpointRow::class, SnapshotEntry::class, PendingStep::class],
+    version = 3, autoMigrations = [AutoMigration(from = 2, to = 3)], exportSchema = true,
 )
 internal abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workouts(): WorkoutDao

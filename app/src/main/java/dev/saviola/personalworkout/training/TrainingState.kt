@@ -1,0 +1,142 @@
+package dev.saviola.personalworkout.training
+
+import android.content.Context
+import android.content.Intent
+import android.database.sqlite.SQLiteException
+import android.os.SystemClock
+import androidx.compose.runtime.*
+import dev.saviola.personalworkout.data.ActiveWorkout
+import dev.saviola.personalworkout.data.LocalWorkouts
+import dev.saviola.personalworkout.domain.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.ZoneId
+import java.util.UUID
+
+internal class TrainingState(private val context: Context, private val workouts: LocalWorkouts) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val lock = Mutex()
+    private var names = emptyMap<String, String>()
+    private var savedElapsed = 0L
+    var ready by mutableStateOf(false)
+        private set
+    var storageError by mutableStateOf(false)
+        private set
+    var recovering by mutableStateOf(false)
+        private set
+    var sessionId: String? = null
+        private set
+    var cues = CuePreferences()
+    var serviceAttached by mutableStateOf(false)
+    var backgroundUnavailable by mutableStateOf(false)
+    var phaseChanged: ((List<PlayerEffect>) -> Unit)? = null
+    var engine by mutableStateOf<WorkoutEngine?>(null)
+        private set
+    var current by mutableStateOf<PlayerState?>(null)
+        private set
+
+    init { restore() }
+
+    private fun serialized(block: suspend () -> Unit) {
+        scope.launch {
+            lock.withLock {
+                if (storageError) return@withLock
+                try {
+                    block()
+                } catch (_: SQLiteException) {
+                    storageError = true
+                    ready = false
+                    engine = null
+                    current = null
+                    context.stopService(Intent(context, WorkoutService::class.java))
+                }
+            }
+        }
+    }
+
+    fun restore() {
+        storageError = false
+        serialized {
+            val active = workouts.activeWorkout()
+            if (active != null) {
+                val session = WorkoutEngine(ExecutionPlan(active.program), SystemClock::elapsedRealtime)
+                session.recover(active.state)
+                names = active.names
+                sessionId = active.id
+                engine = session
+                current = session.state
+                savedElapsed = session.state.elapsedMillis
+            }
+            recovering = active != null
+            ready = true
+        }
+    }
+
+    fun start(program: WorkoutProgram, exercises: List<ExerciseDefinition>) {
+        serialized {
+            if (!ready || engine != null || program.entries.isEmpty()) return@serialized
+            names = exercises.associate { it.id to it.name }
+            val id = UUID.randomUUID().toString()
+            val plan = ExecutionPlan(program)
+            val initial = WorkoutEngine(plan, SystemClock::elapsedRealtime).state
+            workouts.startWorkout(ActiveWorkout(id, program, names, initial), System.currentTimeMillis(), ZoneId.systemDefault())
+            val session = WorkoutEngine(plan, SystemClock::elapsedRealtime)
+            engine = session
+            current = session.state
+            sessionId = id
+            savedElapsed = 0
+            startService()
+        }
+    }
+
+    private fun startService() {
+        backgroundUnavailable = false
+        try {
+            context.startForegroundService(Intent(context, WorkoutService::class.java))
+        } catch (_: IllegalStateException) {
+            backgroundUnavailable = true
+        } catch (_: SecurityException) {
+            backgroundUnavailable = true
+        }
+    }
+
+    fun fallbackName(id: String) = names[id] ?: id
+
+    fun dispatch(session: WorkoutEngine, revision: Long, action: PlayerAction) {
+        if (action == PlayerAction.Tick && lock.isLocked) return
+        serialized {
+            if (engine !== session) return@serialized
+            val previous = session.state.revision
+            val effects = session.dispatch(action, revision)
+            val state = session.state
+            val changed = state.revision != previous
+            if (changed || state.elapsedMillis - savedElapsed >= 5000) {
+                val steps = effects.filterIsInstance<PlayerEffect.Step>().map {
+                    val entry = it.set.entry
+                    PerformedStep(entry.id, entry.exerciseId, fallbackName(entry.exerciseId), it.set.round,
+                        it.set.number, entry.mode, entry.target, it.status, it.elapsedMillis, it.actualReps, it.actualWeightKg)
+                }
+                workouts.checkpoint(checkNotNull(sessionId), state, steps,
+                    effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, System.currentTimeMillis())
+                savedElapsed = state.elapsedMillis
+            }
+            current = state
+            if (changed) {
+                phaseChanged?.invoke(effects)
+                if (recovering && !state.paused) {
+                    recovering = false
+                    if (!state.finished) startService()
+                }
+            }
+        }
+    }
+
+    fun close() {
+        if (current?.finished != true) return
+        engine = null
+        current = null
+        sessionId = null
+        names = emptyMap()
+    }
+}

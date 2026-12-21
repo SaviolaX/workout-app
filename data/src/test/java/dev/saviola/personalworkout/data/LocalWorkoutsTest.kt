@@ -25,6 +25,31 @@ class LocalWorkoutsTest {
 
     @After fun close() = db.close()
 
+    @Test fun checkpointAndStepsSurviveReopenAndFinalizeTogetherOnce() = runBlocking {
+        val initial = PlayerState(Phase.RepWork)
+        val names = mapOf(exercise.id to exercise.name)
+        store.startWorkout(ActiveWorkout("s", program, names, initial), 0, java.time.ZoneId.of("UTC"))
+        val step = PerformedStep(first.id, exercise.id, exercise.name, 1, 1, first.mode, first.target,
+            StepStatus.Completed, 700, 5, 2.5)
+        val rest = PlayerState(Phase.Rest, revision = 1)
+        repeat(2) { store.checkpoint("s", rest, listOf(step), null, 1000) }
+        db.close()
+        db = WorkoutDatabase.open(context)
+        store = LocalWorkouts(db)
+        assertEquals(ActiveWorkout("s", program, names, rest), store.activeWorkout())
+        val end = PlayerState(Phase.Interrupted, revision = 3)
+        // Duplicate set identity makes insertion into immutable history fail after staging.
+        assertTrue(runCatching {
+            store.checkpoint("s", end, listOf(step), SessionStatus.Interrupted, 2000)
+        }.isFailure)
+        assertNull(store.session("s"))
+        assertEquals(rest, store.activeWorkout()!!.state)
+        repeat(2) { store.checkpoint("s", end, emptyList(), SessionStatus.Interrupted, 3000) }
+        assertNull(store.activeWorkout())
+        assertEquals(SessionStatus.Interrupted, store.sessionLog().single().status)
+        assertEquals(listOf(step), store.session("s")!!.steps)
+    }
+
     @Test fun versionOneProgramsKeepTheirOrderAndCanBeMovedAfterUpgrade() = runBlocking<Unit> {
         db.close()
         val schema = javaClass.getResource("/dev.saviola.personalworkout.data.WorkoutDatabase/1.json")!!.readText()

@@ -30,21 +30,27 @@ Room stores structured data; DataStore stores small preferences (locale policy a
 - ProgramEntry: ID, program ID, stable order, exercise ID, mode, target duration or reps, sets, rest seconds, optional target weight and note. Explicit validation; use transaction for reorder.
 - Session: unique ID, immutable program snapshot/version, planned/actual start and end instants, original local date and zone, status, total active/work/rest/paused durations as defined. Historical display snapshots must not rely on mutable program names.
 - SessionStep: stable identity within session, order/round/set, exercise name/target snapshot, actual completion status, actual duration/reps/weight and timestamps; nullable values when not recorded.
-- ActiveCheckpoint: session ID, phase/step index, remaining duration or rep confirmation state, pause state, monotonic anchor and wall timestamp/boot detection metadata. Keep a single active session; transactions for checkpoint/finalize. Idempotent updates with unique session and step keys.
+- ActiveCheckpoint: session ID, phase/step index, observed elapsed duration, pause state and revision. Monotonic anchors are process-local. Keep a single active session; transactions for checkpoint/finalize. Idempotent updates with unique session and step keys.
 
 ### Implemented schema v1
 
 The [exported Room schema](../data/schemas/dev.saviola.personalworkout.data.WorkoutDatabase/1.json) gives exact columns, nullability, keys and indices. `exercises` stores namespaced IDs, metadata, supported modes, optional local media and archive flag. `programs` owns `entries` by cascading foreign key; each entry references an exercise with restricted deletion. Entry ID is globally unique; `(programId, position)` is unique. Saving a program validates modes and replaces its ordered entries in one transaction. Repeated exercises use distinct entry IDs. Target is seconds or reps according to mode; note and kg may be absent.
 
-`sessions` and `performed_steps` are insert-only snapshots independent of the mutable catalog. Each v1 record stores its status, original zone/date and timestamps, program ID/name and ordered performed-step targets/outcomes. Actual reps and kg are nullable. Steps depend only on session ID. A failed insert rolls back the complete record. Active checkpoints and the full execution-plan snapshot are planned in M1.7. Any schema bump needs an explicit migration; no destructive fallback. Appearance preferences retain their original DataStore file and keys.
+`sessions` and `performed_steps` are insert-only snapshots independent of the mutable catalog. Each v1 record stores its status, original zone/date and timestamps, program ID/name and ordered performed-step targets/outcomes. Actual reps and kg are nullable. Steps depend only on session ID. A failed insert rolls back the complete record. Appearance preferences retain their original DataStore file and keys.
 
 ### Program editing and schema v2
 
 The constructor keeps unsaved input in an Activity-scoped editor ViewModel across tab switches and configuration changes. Save converts it to validated domain objects before replacing the program transactionally. Copying assigns new IDs to the program and each entry. The v1 → v2 migration adds a program position, preserving the old list order (last update descending, then ID). New programs appear first; edits retain position. Moving a program swaps adjacent positions in one transaction. Entry order and historical records are unchanged.
 
+### Recovery and schema v3
+
+The additive Room 2 → 3 migration introduces one active checkpoint, ordered entry snapshots with exercise names, and staged performed steps. Starting a session captures the original time zone. Each transition commits the new player state together with its performed steps before the player publishes it. During ticks, elapsed time is also checkpointed every five observed seconds. Finalization writes the session and its ordered steps and clears all active rows in one transaction; repeating the terminal write uses the existing session ID.
+
+Every cold recovery starts paused, including after reboot or force-stop. No clock anchor crosses process boundaries: only the last committed progress is restored. Time since that save is discarded. The user may explicitly resume or finish as interrupted. The History tab lists the recorded name, start date and outcome; filtering and step details belong to M2.2.
+
 ## Workout execution
 
-`ExecutionPlan` snapshots ordered sets in the domain module. Each `WorkoutEngine` accepts a monotonic millisecond clock and revision-tagged actions; a tick reconciles elapsed time before an action may affect its displayed phase. It returns step, cue and terminal effects and has no platform dependencies, scheduler or storage. App-scoped `TrainingState` retains the engine and supplies `SystemClock.elapsedRealtime`. The installer receives workout activity from the same holder. Checkpoint recovery is M1.7.
+`ExecutionPlan` snapshots ordered sets in the domain module. Each `WorkoutEngine` accepts a monotonic millisecond clock and revision-tagged actions; a tick reconciles elapsed time before an action may affect its displayed phase. It returns step, cue and terminal effects and has no platform dependencies, scheduler or storage. App-scoped `TrainingState` retains the engine and supplies `SystemClock.elapsedRealtime`. The installer receives workout activity from the same holder.
 
 One authoritative coordinator owns the domain state machine. Domain inputs include immutable execution plan, externally injected monotonic elapsed time, and actions (start, pause, resume, tick, confirm reps, skip, cancel, recovery). Outputs include state and explicit side-effect intents (cue, persist, notify, finalize). Serialize actions; guard stale and repeated commands using phase/step identity. Separate pure transition function from effects and platform scheduling.
 

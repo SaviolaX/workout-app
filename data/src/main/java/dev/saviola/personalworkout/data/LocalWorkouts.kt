@@ -3,6 +3,11 @@ package dev.saviola.personalworkout.data
 import android.content.Context
 import androidx.room.withTransaction
 import dev.saviola.personalworkout.domain.*
+import java.time.Instant
+import java.time.ZoneId
+
+data class ActiveWorkout(val id: String, val program: WorkoutProgram, val names: Map<String, String>,
+    val state: PlayerState)
 
 class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     ExerciseRepository, ProgramRepository, SessionRepository {
@@ -54,5 +59,50 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
 
     override suspend fun session(id: String) = db.withTransaction {
         dao.session(id)?.let { SessionRecord(it.details, dao.steps(id).map { row -> row.step }) }
+    }
+
+    suspend fun sessionLog() = dao.log().map { it.details }
+
+    suspend fun startWorkout(active: ActiveWorkout, started: Long, zone: ZoneId) = db.withTransaction {
+        dao.start(CheckpointRow(sessionId = active.id, started = started, zone = zone.id,
+            program = active.program.details, state = active.state))
+        dao.snapshot(active.program.entries.mapIndexed { i, entry ->
+            SnapshotEntry(i, active.names[entry.exerciseId] ?: entry.exerciseId, entry)
+        })
+    }
+
+    suspend fun activeWorkout(): ActiveWorkout? = db.withTransaction {
+        dao.checkpoint()?.let { row ->
+            val entries = dao.snapshot()
+            ActiveWorkout(row.sessionId, WorkoutProgram(row.program, entries.map { it.entry }),
+                entries.associate { it.entry.exerciseId to it.name }, row.state)
+        }
+    }
+
+    suspend fun checkpoint(id: String, state: PlayerState, steps: List<PerformedStep>,
+        outcome: SessionStatus?, observedAt: Long) = db.withTransaction {
+        val row = dao.checkpoint()
+        if (row?.sessionId != id) {
+            check(outcome != null && dao.session(id)?.details?.status == outcome)
+            return@withTransaction
+        }
+        if (row.state == state) return@withTransaction
+        check(state.revision >= row.state.revision && state.finished == (outcome != null))
+        if (steps.isNotEmpty()) {
+            val first = dao.stepCount()
+            dao.append(steps.mapIndexed { i, step -> PendingStep(first + i, step) })
+        }
+        if (outcome == null) {
+            dao.advance(row.copy(state = state))
+        } else {
+            val date = Instant.ofEpochMilli(row.started).atZone(ZoneId.of(row.zone)).toLocalDate()
+            val details = SessionDetails(id, row.program.id, row.program.name, row.started, observedAt,
+                date.toString(), row.zone, outcome)
+            dao.insertSession(SessionRow(details))
+            dao.insertSteps(dao.pending().map { StepRow(id, it.position, it.step) })
+            dao.clearPending()
+            dao.clearSnapshot()
+            dao.clearCheckpoint()
+        }
     }
 }

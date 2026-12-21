@@ -28,6 +28,28 @@ class WorkoutEngineTest {
         assertThrows(IllegalArgumentException::class.java) { engine(timed.copy(sets = 100), manual, rounds = 100) }
     }
 
+    @Test fun recoveryUsesSavedProgressEvenWithAnUnrelatedClockAnchor() {
+        val original = engine(timed, prep = 0)
+        original.send(delay = 1250)
+        val saved = original.state
+        for (newClock in listOf(0L, 86_400_000L)) {
+            time = newClock
+            val restored = engine(timed, prep = 0)
+            restored.recover(saved)
+            assertTrue(restored.send(PlayerAction.Resume, revision = saved.revision).isEmpty())
+            assertTrue(restored.state.paused)
+            restored.send(PlayerAction.Resume, delay = 100000)
+            assertEquals(750L, restored.remainingMillis)
+            val effects = restored.send(delay = 750)
+            assertEquals(2000L, effects.filterIsInstance<PlayerEffect.Step>().single().elapsedMillis)
+            assertEquals(PlayerEffect.Finished(SessionStatus.Completed), effects.last())
+        }
+        val interrupted = engine(timed, prep = 0)
+        interrupted.recover(saved)
+        assertEquals(listOf(PlayerEffect.Finished(SessionStatus.Interrupted)),
+            interrupted.send(PlayerAction.FinishInterrupted, delay = 10000))
+    }
+
     @Test fun exactBoundariesAndStaleSkipDoNotTouchFollowingStep() {
         val engine = engine(timed, manual)
         engine.send(delay = 999)

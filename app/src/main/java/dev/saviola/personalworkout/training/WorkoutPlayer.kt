@@ -1,10 +1,7 @@
 package dev.saviola.personalworkout.training
 
-import android.os.SystemClock
 import android.Manifest
 import android.app.NotificationManager
-import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,56 +25,6 @@ import dev.saviola.personalworkout.exercises.ExercisePlaceholder
 import dev.saviola.personalworkout.exercises.catalog
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
-import java.util.UUID
-
-internal class TrainingState(private val context: Context) {
-    var sessionId: String? = null
-        private set
-    var cues = CuePreferences()
-    var serviceAttached by mutableStateOf(false)
-    var backgroundUnavailable by mutableStateOf(false)
-    var phaseChanged: ((List<PlayerEffect>) -> Unit)? = null
-    var engine by mutableStateOf<WorkoutEngine?>(null)
-        private set
-    var current by mutableStateOf<PlayerState?>(null)
-        private set
-    private var definitions = emptyMap<String, ExerciseDefinition>()
-
-    fun start(program: WorkoutProgram, exercises: List<ExerciseDefinition>) {
-        if (engine != null || program.entries.isEmpty()) return
-        definitions = exercises.associateBy { it.id }
-        val session = WorkoutEngine(ExecutionPlan(program), SystemClock::elapsedRealtime)
-        engine = session
-        current = session.state
-        sessionId = UUID.randomUUID().toString()
-        backgroundUnavailable = false
-        try {
-            context.startForegroundService(Intent(context, WorkoutService::class.java))
-        } catch (_: IllegalStateException) {
-            backgroundUnavailable = true
-        } catch (_: SecurityException) {
-            backgroundUnavailable = true
-        }
-    }
-
-    fun fallbackName(id: String) = definitions[id]?.name ?: id
-
-    fun dispatch(session: WorkoutEngine, revision: Long, action: PlayerAction) {
-        if (engine !== session) return
-        val previous = session.state.revision
-        val effects = session.dispatch(action, revision)
-        current = session.state
-        if (previous != session.state.revision) phaseChanged?.invoke(effects)
-    }
-
-    fun close() {
-        if (current?.finished != true) return
-        engine = null
-        current = null
-        sessionId = null
-        definitions = emptyMap()
-    }
-}
 
 @Composable
 private fun name(id: String, training: TrainingState): String =
@@ -128,9 +75,16 @@ internal fun WorkoutPlayer(training: TrainingState) {
             Phase.Rest -> R.string.player_rest
             Phase.Completed -> R.string.player_complete
             Phase.Cancelled -> R.string.player_cancelled
+            Phase.Interrupted -> R.string.player_interrupted
         }), style = MaterialTheme.typography.headlineMedium)
         if (state.finished) {
             Button(onClick = training::close) { Text(stringResource(R.string.player_done)) }
+            return@Column
+        }
+        if (training.recovering) {
+            Text(stringResource(R.string.workout_recovery))
+            Button(onClick = { send(PlayerAction.Resume) }) { Text(stringResource(R.string.player_resume)) }
+            TextButton(onClick = { send(PlayerAction.FinishInterrupted) }) { Text(stringResource(R.string.finish_interrupted)) }
             return@Column
         }
         if (training.backgroundUnavailable) Text(stringResource(R.string.foreground_only))
@@ -168,6 +122,6 @@ internal fun WorkoutPlayer(training: TrainingState) {
     }
     if (stopping && !state.finished) AlertDialog(onDismissRequest = { stopping = false },
         title = { Text(stringResource(R.string.confirm_stop)) },
-        confirmButton = { TextButton(onClick = { stopping = false; send(PlayerAction.Cancel) }) { Text(stringResource(R.string.player_stop)) } },
+        confirmButton = { TextButton(onClick = { stopping = false; send(if (training.recovering) PlayerAction.FinishInterrupted else PlayerAction.Cancel) }) { Text(stringResource(R.string.player_stop)) } },
         dismissButton = { TextButton(onClick = { stopping = false }) { Text(stringResource(R.string.keep_workout)) } })
 }

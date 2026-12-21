@@ -85,6 +85,7 @@ class MainActivity : AppCompatActivity() {
                 androidx.compose.runtime.SideEffect { training.cues = appearance.cues }
                 WorkoutApp(appearance.theme, language,
                     programs = (application as WorkoutApplication).workouts,
+                    sessionLog = (application as WorkoutApplication).workouts::sessionLog,
                     editor = programEditor,
                     training = training,
                     cueControls = {

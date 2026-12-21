@@ -22,7 +22,7 @@ class ExecutionPlan(program: WorkoutProgram) {
     }
 }
 
-enum class Phase { Preparation, TimedWork, RepWork, Rest, Completed, Cancelled }
+enum class Phase { Preparation, TimedWork, RepWork, Rest, Completed, Cancelled, Interrupted }
 
 data class PlayerState(
     val phase: Phase,
@@ -31,7 +31,7 @@ data class PlayerState(
     val paused: Boolean = false,
     val revision: Long = 0,
 ) {
-    val finished get() = phase == Phase.Completed || phase == Phase.Cancelled
+    val finished get() = phase == Phase.Completed || phase == Phase.Cancelled || phase == Phase.Interrupted
 }
 
 sealed interface PlayerAction {
@@ -40,6 +40,7 @@ sealed interface PlayerAction {
     data object Resume : PlayerAction
     data object Skip : PlayerAction
     data object Cancel : PlayerAction
+    data object FinishInterrupted : PlayerAction
     data class Confirm(val reps: Int, val weightKg: Double?) : PlayerAction
 }
 
@@ -57,6 +58,12 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
         private set
 
     val remainingMillis: Long? get() = durationMillis()?.minus(state.elapsedMillis)
+
+    fun recover(checkpoint: PlayerState) {
+        require(!checkpoint.finished && checkpoint.index in plan.sets.indices)
+        state = checkpoint.copy(paused = true, revision = checkpoint.revision + 1)
+        lastTime = monotonicMillis()
+    }
 
     private fun workPhase(index: Int) =
         if (plan.sets[index].entry.mode == WorkMode.Timed) Phase.TimedWork else Phase.RepWork
@@ -80,6 +87,7 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
             if (revision == state.revision && !state.finished) {
                 when (action) {
                     PlayerAction.Cancel -> finish(SessionStatus.Cancelled, this)
+                    PlayerAction.FinishInterrupted -> if (state.paused) finish(SessionStatus.Interrupted, this)
                     PlayerAction.Pause -> if (!state.paused) setPaused(true)
                     PlayerAction.Resume -> if (state.paused) setPaused(false)
                     PlayerAction.Skip -> if (!state.paused) next(StepStatus.Skipped, null, this)
@@ -135,7 +143,11 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
     }
 
     private fun finish(status: SessionStatus, effects: MutableList<PlayerEffect>) {
-        enter(if (status == SessionStatus.Completed) Phase.Completed else Phase.Cancelled)
+        enter(when (status) {
+            SessionStatus.Completed -> Phase.Completed
+            SessionStatus.Cancelled -> Phase.Cancelled
+            SessionStatus.Interrupted -> Phase.Interrupted
+        })
         effects.add(PlayerEffect.Finished(status))
     }
 }

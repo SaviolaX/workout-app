@@ -39,7 +39,7 @@ class WorkoutService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val session = training.engine
-        if (session == null || session.state.finished) {
+        if (session == null || session.state.finished || training.recovering) {
             stopSelf(startId)
             return START_NOT_STICKY
         }

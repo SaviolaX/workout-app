@@ -120,12 +120,20 @@ class NavigationTest {
         ui.activityRule.scenario.recreate()
         waitFor("Paused")
         ui.onNodeWithText("Resume").performScrollTo().performClick()
+        waitFor("Pause")
         ui.onNodeWithText("Skip").performScrollTo().performClick()
+        waitFor("Completed repetitions")
         ui.onNodeWithText("Completed repetitions").performScrollTo().performTextReplacement("4")
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText("Keep training").performClick()
         ui.onNodeWithText("Confirm set").performScrollTo().performClick()
+        waitFor("Workout complete")
         ui.onNodeWithText("Workout complete").assertIsDisplayed()
+        runBlocking {
+            val record = store.session(store.sessionLog().single().id)!!
+            org.junit.Assert.assertEquals(listOf(StepStatus.Skipped, StepStatus.Completed), record.steps.map { it.status })
+            org.junit.Assert.assertEquals(4, record.steps.last().actualReps)
+        }
         ui.onNodeWithText("Back to programs").performClick()
         waitFor("Start workout")
         ui.onNodeWithText("Start workout").performClick()
@@ -133,7 +141,11 @@ class NavigationTest {
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNode(androidx.compose.ui.test.hasText("Stop workout") and
             androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
-        ui.onNodeWithText("Workout stopped").assertIsDisplayed()
+        waitFor("Workout stopped")
+        ui.onNodeWithText("Back to programs").performClick()
+        ui.onNodeWithText("History").performClick()
+        waitFor("Workout stopped")
+        ui.onNodeWithText("Workout complete").assertExists()
     }
 
     @Test
