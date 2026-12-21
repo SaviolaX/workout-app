@@ -1,0 +1,97 @@
+package dev.saviola.personalworkout
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.saviola.personalworkout.domain.WorkMode
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import android.view.WindowManager
+import org.junit.Before
+import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import java.util.UUID
+
+class OfflineEditorTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    @Before fun keepTestActivityVisible() {
+        ui.activityRule.scenario.onActivity {
+            it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    private fun label(id: Int) = ui.activity.getString(id)
+
+    private fun waitForText(text: String) {
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun languageAndThemeSurviveRecreation() {
+        assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        val settings = (ui.activity.application as WorkoutApplication).appearance
+        val original = runBlocking { settings.appearance.first() }
+        try {
+            val tab = label(R.string.settings)
+            waitForText(tab)
+            ui.onNodeWithText(tab).performClick()
+            for (theme in listOf(R.string.light, R.string.system_theme, R.string.dark)) {
+                val control = ui.onNodeWithText(label(theme)).performScrollTo()
+                control.performClick()
+                val selected = hasText(label(theme)) and isSelected()
+                ui.waitUntil(10_000) { ui.onAllNodes(selected).fetchSemanticsNodes().isNotEmpty() }
+            }
+            ui.onNodeWithText(label(R.string.english)).performScrollTo().performClick()
+            waitForText("Appearance")
+            ui.onNodeWithText("Ukrainian").performScrollTo().performClick()
+            waitForText("Оформлення")
+            ui.activityRule.scenario.recreate()
+            waitForText("Оформлення")
+            ui.onNodeWithText("Темна").performScrollTo().assertIsSelected()
+            ui.onNodeWithText("Українська").performScrollTo().assertIsSelected()
+        } finally {
+            runBlocking {
+                settings.setTheme(original.theme)
+                settings.setLanguage(original.language)
+            }
+        }
+    }
+    private fun editorControl(id: Int): SemanticsNodeInteraction {
+        val matcher = hasText(label(id))
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(matcher)
+        return ui.onNode(matcher).performScrollTo()
+    }
+
+    @Test fun saveReorderAndReopenMixedProgram() {
+        assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val name = "QA-${UUID.randomUUID()}"
+        val create = label(R.string.create_program)
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(create).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(create).performClick()
+        editorControl(R.string.program_name).performTextReplacement(name)
+        editorControl(R.string.add_exercise).performClick()
+        ui.onNodeWithText(label(R.string.squat)).performScrollTo().performClick()
+        editorControl(R.string.reps).performClick()
+        editorControl(R.string.add_exercise).performClick()
+        ui.onNodeWithText(label(R.string.plank)).performScrollTo().performClick()
+        val up = hasText(label(R.string.move_up)) and isEnabled()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(up)
+        ui.onNode(up).performScrollTo().performClick()
+        editorControl(R.string.save_program).performClick()
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            ui.activityRule.scenario.recreate()
+            ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
+            runBlocking {
+                val program = store.program(store.programs().single { it.name == name }.id)!!
+                assertEquals(listOf("builtin:plank", "builtin:squat"), program.entries.map { it.exerciseId })
+                assertEquals(listOf(WorkMode.Timed, WorkMode.Repetitions), program.entries.map { it.mode })
+            }
+        } finally {
+            runBlocking { store.programs().singleOrNull { it.name == name }?.let { store.deleteProgram(it.id) } }
+        }
+    }
+}

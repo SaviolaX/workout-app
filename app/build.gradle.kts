@@ -79,4 +79,6 @@ dependencies {
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.robolectric)
     androidTestImplementation(libs.android.test.runner)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test)
 }

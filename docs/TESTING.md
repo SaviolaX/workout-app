@@ -31,6 +31,22 @@ Use JUnit and compatible AndroidX test libraries, coroutine test utilities, Comp
 
 The M1.6 phone installation uses `dev.saviola.personalworkout.testbuild` (“Personal Workout (Test)”) and runner package `dev.saviola.personalworkout.testbuild.test`. For subsequent phone checks, update this separate package with the same debug signer to retain test programs. The regular `:app:assembleDebug` uses the stable package ID; it is not the side-by-side APK.
 
+`OfflineWorkoutTest` runs in the side-by-side installation. Confirm airplane mode and disabled Wi-Fi, and finish any existing test workout first. With `adb` pointing to the Windows executable, run the following against the phone (use `-e` for an emulator). Each instrumentation invocation must report `OK (1 test)`. The synthetic session records remain in the test app's history.
+
+```bash
+pkg=dev.saviola.personalworkout.testbuild
+runner=$pkg.test/androidx.test.runner.AndroidJUnitRunner
+suite=dev.saviola.personalworkout.training.OfflineWorkoutTest
+"$adb" -d shell am instrument -w -e class "$suite#timedRepsAndCancellation" "$runner"
+for outcome in resume interrupt; do
+  "$adb" -d shell am instrument -w -e class "$suite#coldRecovery" -e recovery prepare "$runner"
+  "$adb" -d shell am force-stop "$pkg"
+  "$adb" -d shell am instrument -w -e class "$suite#coldRecovery" -e recovery "$outcome" "$runner"
+done
+```
+
+With the screen unlocked, run `adb shell am instrument -w -e class dev.saviola.personalworkout.OfflineEditorTest <test-package>/androidx.test.runner.AndroidJUnitRunner`. It creates, reorders and reopens a synthetic mixed program through Compose, then removes that program. A second test exercises English/Ukrainian and all three theme controls, verifies selection after Activity recreation and restores the test app's appearance preferences on the API 30 acceptance devices. Manual large-font, screen-reader and contrast checks remain separate.
+
 - Start valid plan; reject empty/invalid, duration overflow, and excessive expansion.
 - Preparation: before deadline, exact boundary, after deadline, zero seconds.
 - Timed work: transitions at boundary, delayed ticks, multiple deadlines, final exercise without final rest.
