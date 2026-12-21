@@ -1,0 +1,106 @@
+package dev.saviola.personalworkout.domain
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class WorkoutEngineTest {
+    private var time = 100L
+    private val timed = ProgramEntry("a", "builtin:squat", WorkMode.Timed, 2, 1, 1)
+    private val manual = timed.copy(id = "b", mode = WorkMode.Repetitions, target = 10)
+    private fun program(entries: List<ProgramEntry>, prep: Int = 1, rounds: Int = 1) =
+        WorkoutProgram(ProgramDetails("p", "Routine", prep, rounds, 0, 0), entries)
+    private fun engine(vararg entries: ProgramEntry, prep: Int = 1, rounds: Int = 1) =
+        WorkoutEngine(ExecutionPlan(program(entries.toList(), prep, rounds))) { time }
+    private fun WorkoutEngine.send(action: PlayerAction = PlayerAction.Tick, delay: Long = 0,
+        revision: Long = state.revision): List<PlayerEffect> {
+        time += delay
+        return dispatch(action, revision)
+    }
+
+    @Test fun planCopiesEntriesAndRejectsEmptyOrOversizedPlans() {
+        val source = mutableListOf(timed.copy(sets = 2), manual)
+        val plan = ExecutionPlan(program(source, rounds = 2))
+        source.clear()
+        assertEquals(listOf("a", "a", "b", "a", "a", "b"), plan.sets.map { it.entry.id })
+        assertEquals(listOf(1, 2, 1, 1, 2, 1), plan.sets.map { it.number })
+        assertEquals(listOf(1, 1, 1, 2, 2, 2), plan.sets.map { it.round })
+        assertThrows(IllegalArgumentException::class.java) { engine() }
+        assertThrows(IllegalArgumentException::class.java) { engine(timed.copy(sets = 100), manual, rounds = 100) }
+    }
+
+    @Test fun exactBoundariesAndStaleSkipDoNotTouchFollowingStep() {
+        val engine = engine(timed, manual)
+        engine.send(delay = 999)
+        assertEquals(1L, engine.remainingMillis)
+        engine.send(PlayerAction.Skip, delay = 1)
+        assertEquals(Phase.TimedWork, engine.state.phase)
+        val steps = engine.send(delay = 2000).filterIsInstance<PlayerEffect.Step>()
+        assertEquals(2000L, steps.single().elapsedMillis)
+        assertEquals(StepStatus.Completed, steps.single().status)
+        assertEquals(Phase.Rest, engine.state.phase)
+        engine.send(delay = 1000)
+        assertEquals(Phase.RepWork, engine.state.phase)
+        assertNull(engine.remainingMillis)
+        assertTrue(engine.send(delay = 60000).isEmpty())
+        assertTrue(engine.send(PlayerAction.Confirm(-1, null)).isEmpty())
+        assertTrue(engine.send(PlayerAction.Confirm(6, Double.NaN)).isEmpty())
+        val effects = engine.send(PlayerAction.Confirm(6, 3.5))
+        val result = effects.filterIsInstance<PlayerEffect.Step>().single()
+        assertEquals(6, result.actualReps)
+        assertEquals(3.5, result.actualWeightKg!!, 0.0)
+        assertEquals(60000L, result.elapsedMillis)
+        assertEquals(PlayerEffect.Finished(SessionStatus.Completed), effects.last())
+        assertTrue(engine.send(PlayerAction.Confirm(6, null)).isEmpty())
+    }
+
+    @Test fun delayedTickCrossesRoundsWithoutFinalRestOrCueBurst() {
+        val engine = engine(timed.copy(sets = 2, restSeconds = 0), manual, prep = 0, rounds = 2)
+        val first = engine.send(delay = 9000)
+        assertEquals(2, first.filterIsInstance<PlayerEffect.Step>().size)
+        assertEquals(listOf(PlayerEffect.Cue(Phase.RepWork)), first.filterIsInstance<PlayerEffect.Cue>())
+        assertEquals(5000L, engine.state.elapsedMillis)
+        val revision = engine.state.revision
+        val skipped = engine.send(PlayerAction.Skip).filterIsInstance<PlayerEffect.Step>().single()
+        assertEquals(StepStatus.Skipped, skipped.status)
+        assertNull(skipped.actualReps)
+        assertNull(skipped.actualWeightKg)
+        engine.send(PlayerAction.Skip, revision = revision)
+        assertEquals(Phase.Rest, engine.state.phase)
+        engine.send(PlayerAction.Skip)
+        assertEquals(2, engine.plan.sets[engine.state.index].round)
+        engine.send(delay = 8000)
+        engine.send(PlayerAction.Skip)
+        assertEquals(Phase.Completed, engine.state.phase)
+    }
+
+    @Test fun pauseAndResumeExcludeDelayInEveryActivePhase() {
+        val engine = engine(timed, manual)
+        for (phase in listOf(Phase.Preparation, Phase.TimedWork, Phase.Rest, Phase.RepWork)) {
+            assertEquals(phase, engine.state.phase)
+            engine.send(PlayerAction.Pause, delay = 150)
+            val paused = engine.state
+            engine.send(PlayerAction.Pause, delay = 10000)
+            engine.send(PlayerAction.Skip)
+            engine.send(PlayerAction.Confirm(8, null))
+            assertEquals(paused, engine.state)
+            engine.send(PlayerAction.Resume, delay = 9000)
+            assertEquals(150L, engine.state.elapsedMillis)
+            assertFalse(engine.state.paused)
+            val steps = engine.send(PlayerAction.Skip, delay = 50).filterIsInstance<PlayerEffect.Step>()
+            if (phase == Phase.TimedWork || phase == Phase.RepWork) assertEquals(200L, steps.single().elapsedMillis)
+        }
+    }
+
+    @Test fun cancellationAndLongTimedSessionFinalizeOnce() {
+        val paused = engine(manual)
+        paused.send(PlayerAction.Pause)
+        assertEquals(listOf(PlayerEffect.Finished(SessionStatus.Cancelled)), paused.send(PlayerAction.Cancel))
+        assertTrue(paused.send(PlayerAction.Resume).isEmpty())
+        val engine = engine(timed.copy(sets = 100, target = 86400), rounds = 100)
+        val effects = engine.send(delay = 1_000_000_000_000)
+        assertEquals(10000, effects.filterIsInstance<PlayerEffect.Step>().size)
+        assertEquals(PlayerEffect.Finished(SessionStatus.Completed), effects.last())
+        assertTrue(effects.none { it is PlayerEffect.Cue })
+        assertTrue(engine.send(PlayerAction.Cancel).isEmpty())
+    }
+}
