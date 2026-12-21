@@ -289,6 +289,22 @@ class NavigationTest {
     }
 
     @Test
+    @Config(qualifiers = "uk")
+    fun findsWallPushUpByUkrainianNameAndEquipment() {
+        waitFor("Вправи")
+        ui.onNodeWithText("Вправи").performClick()
+        waitFor("Будь-яке спорядження")
+        ui.onNodeWithText("Будь-яке спорядження").performClick()
+        ui.onNodeWithText("Стіна").performClick()
+        ui.onNodeWithText("Пошук вправ").performTextInput("віджимання")
+        ui.onNodeWithText("Віджимання").assertDoesNotExist()
+        ui.onNodeWithText("Віджимання від стіни").performClick()
+        ui.onNodeWithText(ui.activity.getString(R.string.wall_push_up_cue)).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("На час").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("На повторення").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun equipmentAndNameFilterOpenLocalExerciseDetails() {
         waitFor("Exercises")
         ui.onNodeWithText("Exercises").performClick()

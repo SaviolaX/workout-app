@@ -6,6 +6,8 @@ Each checkbox is one commit boundary, including any corresponding tests, documen
 
 Work in order unless explicitly agreed otherwise. An item is complete only when its stated acceptance criteria and relevant [testing gates](docs/TESTING.md) pass. Record actual checks, device/API if relevant, and limitations beneath the task. If blocked, add a BLOCKED note and leave it unchecked. No placeholder functionality counts as complete.
 
+Owner-approved quota exception: when the next task exceeds the admitted size, keep it unchecked and note the mode needed to resume. A later task may run if it fits the current quota, its prerequisites are complete, and finishing the deferred task will not invalidate it. Return to the earliest deferred task as soon as it fits.
+
 ## M0 — Environment and foundation
 
 - [x] **M0.1 — Inspect WSL and establish a reproducible toolchain.** Inventory OS, architecture, storage, Git, Java, network and Windows interoperability; choose compatible stable JDK/AGP/Gradle/Kotlin/SDK versions using official sources. Install missing Linux-side tools with permission where needed; record exact versions, paths, commands, checks and manual Windows steps. Verify JDK, SDK tools and platform packages. Set Git identity locally if user supplies it.
@@ -97,6 +99,7 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
   - `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.calendarUsesRecordedDayAcrossYearBoundaryAndOpensEachSession'` passed on Robolectric API 30. Verified two sessions on December 31 local time (January 1 UTC), session details and Back across recreation, January navigation, an empty day, and returning to the marked day.
   - `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed. No emulator/phone run at this gate.
 - [ ] **M2.4 — Progress statistics.** Per-exercise history and trends; sessions, duration, actual sets/reps, optional recorded weight; distinguish targets from confirmed results; handle no data. Verify calculations with fixtures.
+  - Deferred for quota: resume when the monitor admits LARGE (`NORMAL`); a full quota reset is not required.
 - [ ] **M2.5 — Local backup and restore.** Versioned user-selected export/import including programs, custom media and history; validate data, size and paths, preview and confirm replace behavior, transactional or rollback-capable import. No network. Test invalid archives, unsupported versions, backup round trip and restore failure.
 - [ ] **M2.6 — Personal use acceptance.** Regression test full app on emulator and physical device, permission denial, offline use, backup round trip, accessibility and migrations. Document APK install/update and data preservation.
 
@@ -105,6 +108,8 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.
 
 - [ ] **M3.1 — Expanded exercise catalog.** Grow toward 100 reviewed exercise definitions with documented asset provenance; verify search and catalog integrity.
+  - [x] **M3.1a — Four home exercises and catalog integrity.** Added wall push-ups, plank shoulder taps, marching in place and standing side leg raises with original English/Ukrainian cues and the existing neutral image. Independent of M2.4: only adds definitions to the existing ID namespace.
+    - `./gradlew --offline -q :app:testDebugUnitTest --tests '*CatalogTest' --tests '*NavigationTest.findsWallPushUpByUkrainianNameAndEquipment'` passed. All 20 IDs are unique and resolve matching localized resource keys; the new exercises support time and reps. Ukrainian wall-filter search opens the new instructions. The first full suite exposed a locale leak in the test; isolated the fixture with a Robolectric locale qualifier. `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. No device run for this subtask.
   - Owner-requested addition ahead of M1.7: Mountain climbers / Скелелаз is the 16th built-in exercise (bodyweight cardio, timed or reps). Verified both resource names and instructions; `./gradlew --offline :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. The existing `mountain-climbers` animation pair remains with the M3.2 samples. M1.7 is still next.
 - [ ] **M3.2 — Animated exercise media.** Introduce local looped animation/video renderer without changing execution logic; support static fallback and lifecycle-aware playback. Verify size, performance and asset rights.
   - Five paired SVG/GIF samples are available for local experiments; see [Exercise media and accessibility](docs/DESIGN.md#exercise-media-and-accessibility). They do not change the M1.3 program constructor scope.
