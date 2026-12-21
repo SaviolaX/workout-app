@@ -4,6 +4,7 @@ kotlin = "2.3.21"
 activity = "1.11.0"
 composeBom = "2025.12.01"
 junit = "4.13.2"
+androidTestRunner = "1.5.0"
 robolectric = "4.16.1"
 appcompat = "1.7.1"
 datastore = "1.1.7"
@@ -13,6 +14,7 @@ ksp = "2.3.6"
 coroutines = "1.10.2"
 
 [libraries]
+android-test-runner = { module = "androidx.test:runner", version.ref = "androidTestRunner" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }

@@ -102,6 +102,8 @@ class NavigationTest {
     }
 
     @Test fun playsMixedProgramAndRetainsPauseOnRecreation() {
+        val manager = ui.activity.getSystemService(android.app.NotificationManager::class.java)
+        org.robolectric.Shadows.shadowOf(manager).setNotificationsEnabled(false)
         waitFor("No saved programs yet.")
         val store = (ui.activity.application as WorkoutApplication).workouts
         val timed = ProgramEntry("one", "builtin:squat", WorkMode.Timed, 3600, 1, 0)
@@ -113,6 +115,7 @@ class NavigationTest {
         waitFor("Start workout")
         ui.onNodeWithText("Start workout").performClick()
         waitFor("Pause")
+        ui.onNodeWithText("Workout notifications are disabled. Use the controls here.").assertExists()
         ui.onNodeWithText("Pause").performScrollTo().performClick()
         ui.activityRule.scenario.recreate()
         waitFor("Paused")

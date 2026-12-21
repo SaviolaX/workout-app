@@ -1,6 +1,14 @@
 package dev.saviola.personalworkout.training
 
 import android.os.SystemClock
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -11,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.saviola.personalworkout.R
@@ -20,8 +27,16 @@ import dev.saviola.personalworkout.domain.*
 import dev.saviola.personalworkout.exercises.ExercisePlaceholder
 import dev.saviola.personalworkout.exercises.catalog
 import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
+import java.util.UUID
 
-internal class TrainingState : ViewModel() {
+internal class TrainingState(private val context: Context) {
+    var sessionId: String? = null
+        private set
+    var cues = CuePreferences()
+    var serviceAttached by mutableStateOf(false)
+    var backgroundUnavailable by mutableStateOf(false)
+    var phaseChanged: ((List<PlayerEffect>) -> Unit)? = null
     var engine by mutableStateOf<WorkoutEngine?>(null)
         private set
     var current by mutableStateOf<PlayerState?>(null)
@@ -34,20 +49,32 @@ internal class TrainingState : ViewModel() {
         val session = WorkoutEngine(ExecutionPlan(program), SystemClock::elapsedRealtime)
         engine = session
         current = session.state
+        sessionId = UUID.randomUUID().toString()
+        backgroundUnavailable = false
+        try {
+            context.startForegroundService(Intent(context, WorkoutService::class.java))
+        } catch (_: IllegalStateException) {
+            backgroundUnavailable = true
+        } catch (_: SecurityException) {
+            backgroundUnavailable = true
+        }
     }
 
     fun fallbackName(id: String) = definitions[id]?.name ?: id
 
     fun dispatch(session: WorkoutEngine, revision: Long, action: PlayerAction) {
         if (engine !== session) return
-        session.dispatch(action, revision)
+        val previous = session.state.revision
+        val effects = session.dispatch(action, revision)
         current = session.state
+        if (previous != session.state.revision) phaseChanged?.invoke(effects)
     }
 
     fun close() {
         if (current?.finished != true) return
         engine = null
         current = null
+        sessionId = null
         definitions = emptyMap()
     }
 }
@@ -61,8 +88,28 @@ internal fun WorkoutPlayer(training: TrainingState) {
     val engine = training.engine ?: return
     val state = training.current ?: return
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(engine, owner, state.finished, state.paused) {
-        if (!state.finished && !state.paused) owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+    val context = LocalContext.current
+    val notifications = context.getSystemService(NotificationManager::class.java)
+    fun notificationsDisabled() = !notifications.areNotificationsEnabled() ||
+        notifications.getNotificationChannel(WORKOUT_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
+    var showDenied by remember { mutableStateOf(notificationsDisabled()) }
+    DisposableEffect(owner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) showDenied = notificationsDisabled()
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    var requested by rememberSaveable { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> showDenied = !granted }
+    LaunchedEffect(engine) {
+        if (!requested && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requested = true
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    LaunchedEffect(engine, owner, state.finished, state.paused, training.serviceAttached) {
+        if (!training.serviceAttached && !state.finished && !state.paused) owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (!engine.state.finished && !engine.state.paused) {
                 training.dispatch(engine, engine.state.revision, PlayerAction.Tick)
                 delay(200)
@@ -86,6 +133,8 @@ internal fun WorkoutPlayer(training: TrainingState) {
             Button(onClick = training::close) { Text(stringResource(R.string.player_done)) }
             return@Column
         }
+        if (training.backgroundUnavailable) Text(stringResource(R.string.foreground_only))
+        if (showDenied) Text(stringResource(R.string.notifications_hidden))
         val sets = engine.plan.sets
         val set = sets[state.index]
         ExercisePlaceholder()

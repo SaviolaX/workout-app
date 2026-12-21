@@ -24,7 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.ViewModelProvider
 import dev.saviola.personalworkout.programs.ProgramEditorState
-import dev.saviola.personalworkout.training.TrainingState
+import dev.saviola.personalworkout.settings.CueOption
 import dev.saviola.personalworkout.designsystem.WorkoutTheme
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity() {
         val settings = (application as WorkoutApplication).appearance
         val checks = (application as WorkoutApplication).updateChecks
         val programEditor = ViewModelProvider(this)[ProgramEditorState::class.java]
-        val training = ViewModelProvider(this)[TrainingState::class.java]
+        val training = (application as WorkoutApplication).training
         lifecycleScope.launch { checks.check(manual = false) }
         setContent {
             var failed by remember { mutableStateOf(false) }
@@ -82,10 +82,19 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.System -> isSystemInDarkTheme()
             }
             WorkoutTheme(dark) {
+                androidx.compose.runtime.SideEffect { training.cues = appearance.cues }
                 WorkoutApp(appearance.theme, language,
                     programs = (application as WorkoutApplication).workouts,
                     editor = programEditor,
                     training = training,
+                    cueControls = {
+                        CueOption(R.string.workout_sound, appearance.cues.sound) { enabled ->
+                            save({ settings.setSound(enabled) }, { failed = true })
+                        }
+                        CueOption(R.string.workout_vibration, appearance.cues.vibration) { enabled ->
+                            save({ settings.setVibration(enabled) }, { failed = true })
+                        }
+                    },
                     updateControls = {
                         val state by checks.state.collectAsStateWithLifecycle()
                         dev.saviola.personalworkout.updates.UpdateControls(state,

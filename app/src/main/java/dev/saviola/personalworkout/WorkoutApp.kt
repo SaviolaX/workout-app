@@ -48,6 +48,7 @@ internal fun WorkoutApp(
     programs: ProgramRepository,
     editor: ProgramEditorState,
     training: TrainingState,
+    cueControls: @Composable () -> Unit,
     updateControls: @Composable () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
@@ -71,7 +72,10 @@ internal fun WorkoutApp(
             Column(Modifier.padding(WorkoutSpacing.screen)) {
                 Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
                 if (destination == Destination.Settings) {
-                    AppearanceControls(theme, language, onTheme, onLanguage, updateControls)
+                    AppearanceControls(theme, language, onTheme, onLanguage) {
+                        cueControls()
+                        updateControls()
+                    }
                 } else if (destination == Destination.Exercises) {
                     ExerciseLibrary(loadExercises)
                 } else if (destination == Destination.Programs) {

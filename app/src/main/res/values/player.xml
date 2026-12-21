@@ -1,4 +1,10 @@
 <resources>
+    <string name="workout_sound">Workout sound cues</string>
+    <string name="workout_vibration">Workout vibration</string>
+    <string name="workout_channel">Active workout</string>
+    <string name="workout_notice">%1$s · %2$s</string>
+    <string name="foreground_only">Background timing is unavailable. Keep the workout on screen.</string>
+    <string name="notifications_hidden">Workout notifications are disabled. Use the controls here.</string>
     <string name="player_start">Start workout</string>
     <string name="player_prepare">Get ready</string>
     <string name="player_rest">Rest</string>

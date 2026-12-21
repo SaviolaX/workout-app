@@ -1,4 +1,10 @@
 <resources>
+    <string name="workout_sound">Звукові сигнали тренування</string>
+    <string name="workout_vibration">Вібрація під час тренування</string>
+    <string name="workout_channel">Активне тренування</string>
+    <string name="workout_notice">%1$s · %2$s</string>
+    <string name="foreground_only">Фоновий таймер недоступний. Залиште тренування на екрані.</string>
+    <string name="notifications_hidden">Сповіщення тренування вимкнено. Керуйте тренуванням на цьому екрані.</string>
     <string name="player_start">Почати тренування</string>
     <string name="player_prepare">Підготуйтеся</string>
     <string name="player_rest">Відпочинок</string>

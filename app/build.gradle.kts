@@ -37,6 +37,7 @@ android {
     defaultConfig {
         applicationId = "dev.saviola.personalworkout"
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
         versionCode = buildCode
         versionName = stableVersion
@@ -77,4 +78,5 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.robolectric)
+    androidTestImplementation(libs.android.test.runner)
 }
