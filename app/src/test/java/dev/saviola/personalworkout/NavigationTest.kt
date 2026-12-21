@@ -227,8 +227,9 @@ class NavigationTest {
         ui.onNodeWithText("Confirmed repetitions: 7").assertExists()
         ui.onNodeWithText("Recorded weight: 2.5 kg").assertExists()
         ui.activityRule.scenario.recreate()
-        waitFor("Back to sessions")
+        waitFor("Completed sets: 1 · Skipped: 1")
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Set skipped"))
+        ui.onNodeWithText("Set skipped").assertIsDisplayed()
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         waitFor("First routine")
         ui.onNodeWithText("Other routine").assertDoesNotExist()
