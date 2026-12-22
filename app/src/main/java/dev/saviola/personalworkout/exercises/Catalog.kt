@@ -45,4 +45,8 @@ internal val catalog = listOf(
     CatalogItem("floor_press", R.string.floor_press, R.string.floor_press_cue, equipment = R.string.dumbbells),
     CatalogItem("bent_over_row", R.string.bent_over_row, R.string.bent_over_row_cue, equipment = R.string.dumbbells),
     CatalogItem("romanian_deadlift", R.string.romanian_deadlift, R.string.romanian_deadlift_cue, equipment = R.string.dumbbells),
+    CatalogItem("single_leg_stand", R.string.single_leg_stand, R.string.single_leg_stand_cue, hold = true),
+    CatalogItem("tandem_stand", R.string.tandem_stand, R.string.tandem_stand_cue, hold = true),
+    CatalogItem("bear_hover", R.string.bear_hover, R.string.bear_hover_cue, R.string.core, hold = true),
+    CatalogItem("bridge_hold", R.string.bridge_hold, R.string.bridge_hold_cue, hold = true),
 )

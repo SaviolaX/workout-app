@@ -69,4 +69,12 @@
     <string name="bent_over_row_cue">Hold a dumbbell in each hand. Soften your knees and hinge at the hips with your back straight. Draw your elbows toward your hips, keeping your torso still, then lower the weights.</string>
     <string name="romanian_deadlift">Dumbbell Romanian deadlift</string>
     <string name="romanian_deadlift_cue">Hold dumbbells in front of your thighs. Keep a slight bend in your knees and move your hips back, sliding the weights close to your legs. Stop while your back is still straight, then bring your hips forward to stand.</string>
+    <string name="single_leg_stand">Single-leg balance hold</string>
+    <string name="single_leg_stand_cue">Stand beside a stable support. Shift your weight onto one foot and lift the other just clear of the floor. Keep your hips level and use the support as needed. Switch legs for the next hold.</string>
+    <string name="tandem_stand">Heel-to-toe balance hold</string>
+    <string name="tandem_stand_cue">Stand beside a stable support. Place one foot directly in front of the other, heel close to toes. Look ahead and hold steady, touching the support if needed. Change the leading foot for the next hold.</string>
+    <string name="bear_hover">Bear plank hold</string>
+    <string name="bear_hover_cue">Start on hands and knees, with hands under shoulders and knees under hips. Tuck your toes and lift both knees just off the floor. Keep your back level and breathe steadily as you hold.</string>
+    <string name="bridge_hold">Glute bridge hold</string>
+    <string name="bridge_hold_cue">Lie on your back with knees bent and feet flat. Press through your feet to raise your hips until shoulders, hips and knees line up. Hold without arching your lower back, then lower gently.</string>
 </resources>

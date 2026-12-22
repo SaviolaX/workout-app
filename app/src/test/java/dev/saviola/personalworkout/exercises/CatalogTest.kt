@@ -13,6 +13,15 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30])
 class CatalogTest {
+    @Test fun balanceAndCoreHoldsUseTimeOnly() {
+        val resources = RuntimeEnvironment.getApplication().resources
+        for (key in listOf("single_leg_stand", "tandem_stand", "bear_hover", "bridge_hold")) {
+            val definition = catalog.single { it.key == key }.definition(resources)
+            assertTrue(key, definition.isStatic && definition.supportsTime)
+            assertFalse(key, definition.supportsReps)
+        }
+    }
+
     @Test fun definitionsHaveUniqueIdsLocalizedTextAndLocaleIndependentMetadata() {
         val context = RuntimeEnvironment.getApplication()
         fun resources(language: String) = context.createConfigurationContext(
