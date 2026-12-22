@@ -77,4 +77,12 @@
     <string name="bear_hover_cue">Start on hands and knees, with hands under shoulders and knees under hips. Tuck your toes and lift both knees just off the floor. Keep your back level and breathe steadily as you hold.</string>
     <string name="bridge_hold">Glute bridge hold</string>
     <string name="bridge_hold_cue">Lie on your back with knees bent and feet flat. Press through your feet to raise your hips until shoulders, hips and knees line up. Hold without arching your lower back, then lower gently.</string>
+    <string name="reverse_lunge">Reverse lunge</string>
+    <string name="reverse_lunge_cue">Step one foot back and bend both knees, keeping the front heel down. Push through the front foot to stand and bring your feet together. Alternate legs; count each return to standing once.</string>
+    <string name="lateral_lunge">Lateral lunge</string>
+    <string name="lateral_lunge_cue">Take a wide step to one side. Sit your hips back and bend the stepping knee while the other leg stays long and both feet stay flat. Push off the bent leg to return. Count each side once.</string>
+    <string name="split_squat">Split squat</string>
+    <string name="split_squat_cue">Stand with one foot forward and the rear heel raised. Keep your feet in place as you bend both knees and lower your hips, then straighten your legs. Change the leading foot for the next set.</string>
+    <string name="single_leg_calf_raise">Single-leg calf raise</string>
+    <string name="single_leg_calf_raise_cue">Stand on one foot beside a stable support. Touch it lightly for balance. Rise onto the ball of your foot and slowly lower your heel. Switch feet for the next set.</string>
 </resources>

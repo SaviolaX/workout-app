@@ -49,4 +49,8 @@ internal val catalog = listOf(
     CatalogItem("tandem_stand", R.string.tandem_stand, R.string.tandem_stand_cue, hold = true),
     CatalogItem("bear_hover", R.string.bear_hover, R.string.bear_hover_cue, R.string.core, hold = true),
     CatalogItem("bridge_hold", R.string.bridge_hold, R.string.bridge_hold_cue, hold = true),
+    CatalogItem("reverse_lunge", R.string.reverse_lunge, R.string.reverse_lunge_cue),
+    CatalogItem("lateral_lunge", R.string.lateral_lunge, R.string.lateral_lunge_cue),
+    CatalogItem("split_squat", R.string.split_squat, R.string.split_squat_cue),
+    CatalogItem("single_leg_calf_raise", R.string.single_leg_calf_raise, R.string.single_leg_calf_raise_cue),
 )
