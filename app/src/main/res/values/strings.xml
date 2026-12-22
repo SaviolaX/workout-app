@@ -17,4 +17,8 @@
     <string name="ukrainian">Ukrainian</string>
     <string name="settings_error">Couldn’t access your appearance settings.</string>
     <string name="retry">Try again</string>
+    <string name="workout_recovery">This workout was interrupted. Resume from the last saved point? Time away has not been counted.</string>
+    <string name="finish_interrupted">Finish as interrupted</string>
+    <string name="player_interrupted">Workout interrupted</string>
+    <string name="session_storage_error">Workout storage is unavailable. Try again to open the last saved state.</string>
 </resources>

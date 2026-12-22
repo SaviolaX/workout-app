@@ -36,6 +36,8 @@
     <string name="jumping_jack">Jumping jack</string>
     <string name="jumping_jack_cue">Start with feet together and arms at your sides. Jump your feet apart while lifting your arms overhead. Return to the start.</string>
     <string name="high_knees">High knees</string>
+    <string name="mountain_climber">Mountain climbers</string>
+    <string name="mountain_climber_cue">Start in a high plank with your hands under your shoulders. Bring one knee toward your chest, extend the leg back and switch sides. Keep your hips level. Count each knee drive as one repetition.</string>
     <string name="high_knees_cue">Stand upright. Alternately lift each knee toward hip height, swinging the opposite arm.</string>
     <string name="curl">Dumbbell curl</string>
     <string name="curl_cue">Stand with a dumbbell in each hand. Keeping elbows beside your ribs, bend them to lift the weights, then lower slowly.</string>
@@ -43,4 +45,12 @@
     <string name="press_cue">Hold dumbbells at shoulder height. Press them overhead without arching your back, then lower to your shoulders.</string>
     <string name="raise">Lateral raise</string>
     <string name="raise_cue">Stand with dumbbells by your sides. With elbows slightly bent, raise your arms out to about shoulder height and lower slowly.</string>
+    <string name="wall_push_up">Wall push-up</string>
+    <string name="wall_push_up_cue">Face a wall and place your palms against it at shoulder height. Step back slightly. Keeping your body straight, bend your elbows to bring your chest toward the wall, then push back.</string>
+    <string name="shoulder_tap">Plank shoulder taps</string>
+    <string name="shoulder_tap_cue">Start in a high plank with your feet apart. Touch the opposite shoulder with one hand, put it back down and change hands. Keep your hips level. Count each tap once.</string>
+    <string name="march_in_place">March in place</string>
+    <string name="march_in_place_cue">Stand upright. Lift one knee to a comfortable height, lower that foot and repeat with the other leg. Swing your arms as you march. Each knee lift counts as one repetition.</string>
+    <string name="side_leg_raise">Standing side leg raise</string>
+    <string name="side_leg_raise_cue">Stand tall and shift your weight onto one leg. With toes facing forward, lift the other leg out to the side without leaning. Lower it and alternate sides. Count each lift once.</string>
 </resources>

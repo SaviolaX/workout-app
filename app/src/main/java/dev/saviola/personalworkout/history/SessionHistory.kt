@@ -1,0 +1,150 @@
+package dev.saviola.personalworkout.history
+
+import android.database.sqlite.SQLiteException
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.designsystem.WorkoutSpacing
+import dev.saviola.personalworkout.domain.*
+import dev.saviola.personalworkout.exercises.catalog
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+@Composable
+internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspend (String) -> SessionRecord?) {
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var date by rememberSaveable { mutableStateOf<String?>(null) }
+    var program by rememberSaveable { mutableStateOf<String?>(null) }
+    var status by rememberSaveable { mutableStateOf<SessionStatus?>(null) }
+    var calendar by rememberSaveable { mutableStateOf(false) }
+    var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var retry by remember { mutableIntStateOf(0) }
+    var rows by remember { mutableStateOf<List<SessionDetails>?>(null) }
+    var record by remember(selected) { mutableStateOf<SessionRecord?>(null) }
+    var failed by remember(selected, retry) { mutableStateOf(false) }
+    val id = selected
+    BackHandler(id != null || calendar) { if (id != null) selected = null else calendar = false }
+    LaunchedEffect(id, retry) {
+        try {
+            if (id == null) rows = log()
+            else { record = load(id); failed = record == null }
+        } catch (_: SQLiteException) { failed = true }
+    }
+    val locale = LocalConfiguration.current.locales[0]
+    val dates = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+    val times = remember(locale) { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale) }
+    fun timestamp(row: SessionDetails): String {
+        val time = Instant.ofEpochMilli(row.startedAtMillis).atZone(ZoneId.of(row.zoneId))
+        return "${dates.format(LocalDate.parse(row.localDate))} · ${times.format(time)}"
+    }
+    val sessions = rows
+    if (id != null) TextButton(onClick = { selected = null }) { Text(stringResource(R.string.back_history)) }
+    when {
+        failed -> {
+            Text(stringResource(R.string.session_storage_error))
+            Button(onClick = { retry++ }) { Text(stringResource(R.string.retry)) }
+        }
+        id != null -> record?.let { SessionView(it, timestamp(it.details)) } ?: CircularProgressIndicator()
+        sessions == null -> CircularProgressIndicator()
+        calendar -> SessionCalendar(sessions, LocalDate.parse(day), { day = it.toString() },
+            { calendar = false }) { row -> HistoryRow(row, timestamp(row)) { selected = row.id } }
+        else -> {
+            val programs = remember(sessions) { sessions.distinctBy { it.programId }.associate { it.programId to it.programName } }
+            val days = remember(sessions) { sessions.map { it.localDate }.distinct().sortedDescending() }
+            val matches = remember(sessions, program, date, status) { sessions.filter {
+                (program == null || program == it.programId) && (date == null || date == it.localDate) &&
+                    (status == null || status == it.status)
+            } }
+            LazyColumn {
+                item {
+                    TextButton(onClick = { date?.let { day = it }; calendar = true }) { Text(stringResource(R.string.workout_calendar)) }
+                }
+                if (sessions.isEmpty()) {
+                    item { Text(stringResource(R.string.no_history)) }
+                    return@LazyColumn
+                }
+                item {
+                    HistoryFilter(R.string.history_dates, days, date, { dates.format(LocalDate.parse(it)) }) { date = it }
+                    HistoryFilter(R.string.history_programs, programs.keys.toList(), program, { programs.getValue(it) }) { program = it }
+                    HistoryFilter(R.string.history_statuses, SessionStatus.entries, status, { stringResource(it.label()) }) { status = it }
+                }
+                if (matches.isEmpty()) item { Text(stringResource(R.string.no_filtered_history)) }
+                items(matches, key = { it.id }) { row ->
+                    HistoryRow(row, timestamp(row)) { selected = row.id }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(row: SessionDetails, timestamp: String, open: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = WorkoutSpacing.screen)) {
+        Text(row.programName, style = MaterialTheme.typography.titleMedium)
+        Text(timestamp)
+        Text(stringResource(row.status.label()))
+    }
+    HorizontalDivider()
+}
+
+private fun SessionStatus.label() = when (this) {
+    SessionStatus.Completed -> R.string.player_complete
+    SessionStatus.Cancelled -> R.string.player_cancelled
+    SessionStatus.Interrupted -> R.string.player_interrupted
+}
+
+@Composable
+private fun <T : Any> HistoryFilter(all: Int, choices: List<T>, selected: T?,
+    label: @Composable (T) -> String, select: (T?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { open = true }) { Text(selected?.let { label(it) } ?: stringResource(all)) }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(all)) }, onClick = { select(null); open = false })
+            choices.forEach { value ->
+                DropdownMenuItem(text = { Text(label(value)) }, onClick = { select(value); open = false })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SessionView(session: SessionRecord, timestamp: String) {
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(locale) { NumberFormat.getNumberInstance(locale) }
+    val completed = remember(session) { session.steps.count { it.status == StepStatus.Completed } }
+    LazyColumn {
+        item {
+            Text(session.details.programName, style = MaterialTheme.typography.titleLarge)
+            Text(timestamp)
+            Text(stringResource(session.details.status.label()))
+            Text(stringResource(R.string.history_counts, completed, session.steps.size - completed))
+        }
+        items(session.steps) { step ->
+            val builtin = catalog.find { it.id == step.exerciseId && it.key == step.exerciseName }
+            HorizontalDivider()
+            Text(builtin?.let { stringResource(it.name) } ?: step.exerciseName, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.history_position, step.round, step.setNumber))
+            Text(stringResource(if (step.status == StepStatus.Completed) R.string.set_completed else R.string.set_skipped))
+            Text(stringResource(if (step.mode == WorkMode.Timed) R.string.history_target_seconds else R.string.history_target_reps, step.target))
+            Text(stringResource(R.string.history_work, number.format(step.elapsedMillis / 1000.0)))
+            Text(step.restElapsedMillis?.let { stringResource(R.string.history_rest, number.format(it / 1000.0)) }
+                ?: stringResource(R.string.rest_not_recorded))
+            step.actualReps?.let { Text(stringResource(R.string.history_reps, it)) }
+            step.actualWeightKg?.let { Text(stringResource(R.string.history_weight, number.format(it))) }
+        }
+    }
+}

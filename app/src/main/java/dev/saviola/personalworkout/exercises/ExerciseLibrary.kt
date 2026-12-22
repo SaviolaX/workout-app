@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -21,7 +22,7 @@ import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 
 @Composable
-internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>) {
+internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save: suspend (ExerciseDefinition?, ExerciseDefinition) -> Unit) {
     var records by remember { mutableStateOf<List<ExerciseDefinition>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -39,24 +40,37 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>) {
     var query by rememberSaveable { mutableStateOf("") }
     var equipment by rememberSaveable { mutableIntStateOf(0) }
     var category by rememberSaveable { mutableIntStateOf(0) }
-    val detail = catalog.find { it.id == selected }
+    val detail = exercises.find { it.id == selected && !it.archived }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    fun refreshed() {
+        editing = false
+        selected = null
+        records = null
+        attempt++
+    }
     BackHandler(enabled = detail != null) { selected = null }
+    if (editing) {
+        CustomExerciseEditor(detail, save, ::refreshed) { editing = false }
+        return
+    }
     if (detail != null) {
-        val record = exercises.first { it.id == detail.id }
+        val builtin = catalog.find { it.id == detail.id }
         Column(Modifier.verticalScroll(rememberScrollState())) {
             TextButton(onClick = { selected = null }) { Text(stringResource(R.string.back_library)) }
-            val name = stringResource(detail.name)
-            val cue = stringResource(detail.cue)
+            val name = builtin?.let { stringResource(it.name) } ?: detail.name
+            val cue = builtin?.let { stringResource(it.cue) } ?: detail.instructions
             Text(name, style = MaterialTheme.typography.titleLarge)
-            ExercisePlaceholder()
+            ExercisePicture(detail.media)
             Text(cue)
-            Text(stringResource(detail.category))
-            Text(stringResource(detail.equipment))
-            if (record.supportsTime) Text(stringResource(R.string.timed))
-            if (record.supportsReps) Text(stringResource(R.string.reps))
+            Text(builtin?.let { stringResource(it.category) } ?: metadataLabel(detail.category))
+            Text(builtin?.let { stringResource(it.equipment) } ?: metadataLabel(detail.equipment))
+            if (detail.supportsTime) Text(stringResource(R.string.timed))
+            if (detail.supportsReps) Text(stringResource(R.string.reps))
+            if (builtin == null) TextButton(onClick = { editing = true }) { Text(stringResource(R.string.edit_item)) }
         }
         return
     }
+    TextButton(onClick = { editing = true }) { Text(stringResource(R.string.create_exercise)) }
     OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_exercises)) },
         singleLine = true, modifier = Modifier.fillMaxWidth())
     Row {
@@ -64,11 +78,18 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>) {
         FilterMenu(R.string.all_categories, catalog.map { it.category }.distinct(), category) { category = it }
     }
     val resources = LocalContext.current.resources
-    val available = exercises.map { it.id }.toSet()
+    val available = exercises.filterNot { it.archived }.map { it.id }.toSet()
     val matches = catalog.filter { it.id in available && (equipment == 0 || it.equipment == equipment) &&
         (category == 0 || it.category == category) && resources.getString(it.name).contains(query.trim(), ignoreCase = true) }
-    if (matches.isEmpty()) Text(stringResource(R.string.no_matches))
+    val custom = exercises.filter { it.id.startsWith("custom:") && !it.archived &&
+        (equipment == 0 || resources.getResourceEntryName(equipment) == it.equipment) &&
+        (category == 0 || resources.getResourceEntryName(category) == it.category) &&
+        it.name.contains(query.trim(), ignoreCase = true) }
+    if (matches.isEmpty() && custom.isEmpty()) Text(stringResource(R.string.no_matches))
     LazyColumn {
+        items(custom, key = { it.id }) { item ->
+            TextButton(onClick = { selected = item.id }, modifier = Modifier.fillMaxWidth()) { Text(item.name) }
+        }
         items(matches, key = { it.id }) { item ->
             TextButton(onClick = { selected = item.id }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(item.name)) }
         }
@@ -76,17 +97,36 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>) {
 }
 
 @Composable
-private fun FilterMenu(all: Int, options: List<Int>, selection: Int, onSelect: (Int) -> Unit) {
+internal fun FilterMenu(all: Int, options: List<Int>, selection: Int, includeAll: Boolean = true, onSelect: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { expanded = true }) { Text(stringResource(if (selection == 0) all else selection)) }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            for (option in listOf(0) + options) {
+            for (option in if (includeAll) listOf(0) + options else options) {
                 DropdownMenuItem(text = { Text(stringResource(if (option == 0) all else option)) },
                     onClick = { onSelect(option); expanded = false })
             }
         }
     }
+}
+
+@Composable
+internal fun metadataLabel(key: String): String {
+    val resources = LocalContext.current.resources
+    val label = catalog.flatMap { listOf(it.category, it.equipment) }.find { resources.getResourceEntryName(it) == key }
+    return label?.let { stringResource(it) } ?: key
+}
+
+@Composable
+internal fun ExercisePicture(key: String?) {
+    val context = LocalContext.current
+    val image by produceState<android.graphics.Bitmap?>(null, key) {
+        value = null
+        if (key != null) value = dev.saviola.personalworkout.data.ExerciseImages(context).read(key)
+    }
+    val bitmap = image
+    if (bitmap == null) ExercisePlaceholder()
+    else Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxWidth().height(128.dp))
 }
 
 @Composable

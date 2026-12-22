@@ -29,7 +29,12 @@ internal val catalog = listOf(
     CatalogItem("push_up", R.string.push_up, R.string.push_up_cue),
     CatalogItem("jumping_jack", R.string.jumping_jack, R.string.jumping_jack_cue, R.string.cardio),
     CatalogItem("high_knees", R.string.high_knees, R.string.high_knees_cue, R.string.cardio),
+    CatalogItem("mountain_climber", R.string.mountain_climber, R.string.mountain_climber_cue, R.string.cardio),
     CatalogItem("curl", R.string.curl, R.string.curl_cue, equipment = R.string.dumbbells),
     CatalogItem("press", R.string.press, R.string.press_cue, equipment = R.string.dumbbells),
     CatalogItem("raise", R.string.raise, R.string.raise_cue, equipment = R.string.dumbbells),
+    CatalogItem("wall_push_up", R.string.wall_push_up, R.string.wall_push_up_cue, equipment = R.string.wall),
+    CatalogItem("shoulder_tap", R.string.shoulder_tap, R.string.shoulder_tap_cue, R.string.core),
+    CatalogItem("march_in_place", R.string.march_in_place, R.string.march_in_place_cue, R.string.cardio),
+    CatalogItem("side_leg_raise", R.string.side_leg_raise, R.string.side_leg_raise_cue),
 )

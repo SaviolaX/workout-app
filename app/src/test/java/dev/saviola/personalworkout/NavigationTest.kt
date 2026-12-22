@@ -7,10 +7,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.test.core.app.ActivityScenario
+import dev.saviola.personalworkout.domain.*
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +44,7 @@ class NavigationTest {
             ui.onNodeWithText(content).assertIsDisplayed()
         }
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("No saved programs yet.")
         ui.onNodeWithText("No saved programs yet.").assertIsDisplayed()
     }
 
@@ -67,6 +74,211 @@ class NavigationTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Test fun savesAndReopensAnEditedProgram() {
+        waitFor("Create program")
+        ui.onNodeWithText("Create program").performClick()
+        ui.onNodeWithText("Program name").performTextInput("Morning")
+        scrollToEditorField("Add exercise")
+        ui.onNodeWithText("Add exercise").performClick()
+        ui.onNodeWithText("Squat").performScrollTo().performClick()
+        scrollToEditorField("Repetitions")
+        ui.onNodeWithText("Repetitions").performClick()
+        scrollToEditorField("Target repetitions")
+        ui.onNodeWithText("Target repetitions").performTextReplacement("12")
+        scrollToEditorField("Save program")
+        ui.onNodeWithText("Save program").performClick()
+        waitFor("Morning")
+        ui.activityRule.scenario.recreate()
+        waitFor("Edit")
+        ui.onNodeWithText("Edit").performClick()
+        waitFor("Program name")
+        scrollToEditorField("Target repetitions")
+        ui.onNodeWithText("12").assertIsDisplayed()
+    }
+
+    private fun scrollToEditorField(label: String) {
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label))
+        ui.onNodeWithText(label).performScrollTo()
+    }
+
+    @Test fun savesRenamesAndArchivesCustomExercise() {
+        waitFor("Exercises")
+        ui.onNodeWithText("Exercises").performClick()
+        waitFor("Create exercise")
+        ui.onNodeWithText("Create exercise").performClick()
+        ui.onNodeWithText("Exercise name").performTextInput("Door press")
+        ui.onNodeWithText("Instructions").performTextInput("Press slowly")
+        ui.onNodeWithText("Save exercise").performScrollTo().performClick()
+        waitFor("Door press")
+        ui.onNodeWithText("Door press").performClick()
+        ui.onNodeWithText("Edit").performScrollTo().performClick()
+        ui.onNodeWithText("Exercise name").performTextReplacement("Wall press")
+        ui.onNodeWithText("Save exercise").performScrollTo().performClick()
+        waitFor("Wall press")
+        ui.activityRule.scenario.recreate()
+        waitFor("Wall press")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        runBlocking {
+            val exercise = store.exercises().single { it.name == "Wall press" }
+            store.saveProgram(WorkoutProgram(ProgramDetails("saved", "Existing program", 0, 1, 0, 0),
+                listOf(ProgramEntry("entry", exercise.id, WorkMode.Repetitions, 4, 1, 0))))
+        }
+        ui.onNodeWithText("Wall press").performClick()
+        ui.onNodeWithText("Edit").performScrollTo().performClick()
+        ui.onNodeWithText("Archive exercise").performScrollTo().performClick()
+        ui.onNode(hasText("Archive exercise") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
+        waitFor("Search exercises")
+        ui.onNodeWithText("Wall press").assertDoesNotExist()
+        ui.onNodeWithText("Programs").performClick()
+        waitFor("Start workout")
+        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Wall press")
+        ui.onNodeWithText("Confirm set").performScrollTo().performClick()
+        waitFor("Workout complete")
+        runBlocking {
+            val step = store.session(store.sessionLog().single().id)!!.steps.single()
+            org.junit.Assert.assertEquals("Wall press", step.exerciseName)
+            org.junit.Assert.assertEquals(4, step.actualReps)
+        }
+    }
+
+    @Test fun playsMixedProgramAndRetainsPauseOnRecreation() {
+        val manager = ui.activity.getSystemService(android.app.NotificationManager::class.java)
+        org.robolectric.Shadows.shadowOf(manager).setNotificationsEnabled(false)
+        waitFor("No saved programs yet.")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val timed = ProgramEntry("one", "builtin:squat", WorkMode.Timed, 3600, 1, 0)
+        runBlocking {
+            store.saveProgram(WorkoutProgram(ProgramDetails("mixed", "Mixed", 0, 1, 0, 0),
+                listOf(timed, timed.copy(id = "two", mode = WorkMode.Repetitions, target = 5))))
+        }
+        ui.activityRule.scenario.recreate()
+        waitFor("Start workout")
+        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Pause")
+        ui.onNodeWithText("Workout notifications are disabled. Use the controls here.").assertExists()
+        ui.onNodeWithText("Pause").performScrollTo().performClick()
+        ui.activityRule.scenario.recreate()
+        waitFor("Paused")
+        ui.onNodeWithText("Resume").performScrollTo().performClick()
+        waitFor("Pause")
+        ui.onNodeWithText("Skip").performScrollTo().performClick()
+        waitFor("Completed repetitions")
+        ui.onNodeWithText("Completed repetitions").performScrollTo().performTextReplacement("4")
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText("Keep training").performClick()
+        ui.onNodeWithText("Confirm set").performScrollTo().performClick()
+        waitFor("Workout complete")
+        ui.onNodeWithText("Workout complete").assertIsDisplayed()
+        runBlocking {
+            val record = store.session(store.sessionLog().single().id)!!
+            org.junit.Assert.assertEquals(listOf(StepStatus.Skipped, StepStatus.Completed), record.steps.map { it.status })
+            org.junit.Assert.assertEquals(4, record.steps.last().actualReps)
+        }
+        ui.onNodeWithText("Back to programs").performClick()
+        waitFor("Start workout")
+        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Pause")
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNode(androidx.compose.ui.test.hasText("Stop workout") and
+            androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
+        waitFor("Workout stopped")
+        ui.onNodeWithText("Back to programs").performClick()
+        ui.onNodeWithText("History").performClick()
+        waitFor("Workout stopped")
+        ui.onNodeWithText("Workout complete").assertExists()
+    }
+
+    @Test
+    fun historyFiltersOriginalDatesAndShowsSnapshotsAfterProgramDeletion() {
+        waitFor("Create program")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val details = SessionDetails("old", "p", "First routine", 0, 10_000, "1969-12-31", "America/Los_Angeles", SessionStatus.Completed)
+        val set = PerformedStep("e", "custom:x", "Original exercise", 1, 1, WorkMode.Repetitions, 10,
+            StepStatus.Completed, 4321, 7, 2.5, 350)
+        runBlocking {
+            val program = WorkoutProgram(ProgramDetails("p", details.programName, 0, 1, 0, 0), emptyList())
+            store.saveProgram(program)
+            store.recordSession(SessionRecord(details, listOf(set, set.copy(setNumber = 2,
+                status = StepStatus.Skipped, actualReps = null, actualWeightKg = null))))
+            store.saveProgram(program.copy(details = program.details.copy(name = "Renamed routine")))
+            store.recordSession(SessionRecord(details.copy(id = "new", programName = "Renamed routine",
+                localDate = "1970-01-01", startedAtMillis = 86_400_000, endedAtMillis = 86_401_000, status = SessionStatus.Cancelled), emptyList()))
+            store.deleteProgram("p")
+            store.recordSession(SessionRecord(details.copy(id = "other", programId = "other", programName = "Other routine"), emptyList()))
+        }
+        ui.onNodeWithText("History").performClick()
+        waitFor("All programs")
+        ui.onNodeWithText("All programs").performClick()
+        ui.onNode(hasText("Renamed routine") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isPopup())).performClick()
+        ui.onNodeWithText("Other routine").assertDoesNotExist()
+        ui.onNodeWithText("All dates").performClick()
+        val locale = ui.activity.resources.configuration.locales[0]
+        val date = java.time.LocalDate.parse(details.localDate).format(java.time.format.DateTimeFormatter
+            .ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale))
+        ui.onNodeWithText(date).performClick()
+        ui.onNodeWithText("All outcomes").performClick()
+        ui.onNodeWithText("Workout stopped").performClick()
+        ui.onNodeWithText("No sessions match these filters.").assertExists()
+        ui.onNodeWithText("Workout stopped").performClick()
+        ui.onNodeWithText("Workout complete").performClick()
+        ui.onNodeWithText("First routine").performClick()
+        waitFor("Completed sets: 1 · Skipped: 1")
+        ui.onNodeWithText("Confirmed repetitions: 7").assertExists()
+        ui.onNodeWithText("Recorded weight: 2.5 kg").assertExists()
+        ui.activityRule.scenario.recreate()
+        waitFor("Completed sets: 1 · Skipped: 1")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Set skipped"))
+        ui.onNodeWithText("Set skipped").assertIsDisplayed()
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("First routine")
+        ui.onNodeWithText("Other routine").assertDoesNotExist()
+    }
+
+    @Test
+    fun calendarUsesRecordedDayAcrossYearBoundaryAndOpensEachSession() {
+        waitFor("Create program")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val day = java.time.LocalDate.of(2023, 12, 31)
+        val start = java.time.Instant.parse("2024-01-01T03:00:00Z").toEpochMilli()
+        val session = SessionDetails("one", "p", "Evening", start, start + 1000, day.toString(),
+            "America/New_York", SessionStatus.Completed)
+        runBlocking {
+            store.recordSession(SessionRecord(session, emptyList()))
+            store.recordSession(SessionRecord(session.copy(id = "two", programName = "Second"), emptyList()))
+        }
+        val locale = ui.activity.resources.configuration.locales[0]
+        fun format(d: java.time.LocalDate, style: java.time.format.FormatStyle) =
+            java.time.format.DateTimeFormatter.ofLocalizedDate(style).withLocale(locale).format(d)
+        ui.onNodeWithText("History").performClick()
+        waitFor("All dates")
+        ui.onNodeWithText("All dates").performClick()
+        ui.onNodeWithText(format(day, java.time.format.FormatStyle.MEDIUM)).performClick()
+        ui.onNodeWithText("Calendar").performClick()
+        waitFor("Next month")
+        val mark = "${format(day, java.time.format.FormatStyle.FULL)}, workouts recorded"
+        ui.onNode(androidx.compose.ui.test.hasContentDescription(mark)).assertIsSelected()
+        val list = ui.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasText("Second"))
+        ui.onNodeWithText("Second").performClick()
+        waitFor("Completed sets: 0 · Skipped: 0")
+        ui.activityRule.scenario.recreate()
+        waitFor("Back to sessions")
+        ui.onNodeWithText("Back to sessions").performClick()
+        waitFor("Next month")
+        list.performScrollToNode(hasText("Evening"))
+        ui.onNodeWithText("Evening").assertExists()
+        list.performScrollToNode(hasText("Next month"))
+        ui.onNodeWithText("Next month").performScrollTo().performClick()
+        ui.onNode(androidx.compose.ui.test.hasContentDescription(format(day.plusDays(1), java.time.format.FormatStyle.FULL))).assertIsSelected()
+        list.performScrollToNode(hasText("No sessions on this date."))
+        list.performScrollToNode(hasText("Previous month"))
+        ui.onNodeWithText("Previous month").performScrollTo().performClick()
+        ui.onNode(androidx.compose.ui.test.hasContentDescription(mark)).performScrollTo().performClick()
+        list.performScrollToNode(hasText("Evening"))
+        ui.onNodeWithText("Evening").assertExists()
+    }
+
     @Test
     fun manualUpdateFailureLeavesWorkoutNavigationAvailable() {
         waitFor("Settings")
@@ -75,6 +287,22 @@ class NavigationTest {
         waitFor("Could not reach the update server. Check your connection and try again.")
         ui.onNodeWithText("Programs").performClick()
         waitFor("No saved programs yet.")
+    }
+
+    @Test
+    @Config(qualifiers = "uk")
+    fun findsWallPushUpByUkrainianNameAndEquipment() {
+        waitFor("Вправи")
+        ui.onNodeWithText("Вправи").performClick()
+        waitFor("Будь-яке спорядження")
+        ui.onNodeWithText("Будь-яке спорядження").performClick()
+        ui.onNodeWithText("Стіна").performClick()
+        ui.onNodeWithText("Пошук вправ").performTextInput("віджимання")
+        ui.onNodeWithText("Віджимання").assertDoesNotExist()
+        ui.onNodeWithText("Віджимання від стіни").performClick()
+        ui.onNodeWithText(ui.activity.getString(R.string.wall_push_up_cue)).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("На час").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("На повторення").performScrollTo().assertIsDisplayed()
     }
 
     @Test

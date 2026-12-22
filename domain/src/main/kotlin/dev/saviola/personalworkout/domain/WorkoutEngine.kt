@@ -1,0 +1,158 @@
+package dev.saviola.personalworkout.domain
+
+import java.util.Collections
+
+data class WorkSet(val entry: ProgramEntry, val round: Int, val number: Int)
+
+class ExecutionPlan(program: WorkoutProgram) {
+    val program = program.details
+    val sets: List<WorkSet>
+
+    init {
+        val entries = program.entries.toList()
+        require(entries.isNotEmpty())
+        WorkoutProgram(program.details, entries) // Revalidate the snapshot before expansion.
+        sets = Collections.unmodifiableList(buildList {
+            for (round in 1..program.details.rounds) {
+                for (entry in entries) {
+                    for (number in 1..entry.sets) add(WorkSet(entry, round, number))
+                }
+            }
+        })
+    }
+}
+
+enum class Phase { Preparation, TimedWork, RepWork, Rest, Completed, Cancelled, Interrupted }
+
+data class PlayerState(
+    val phase: Phase,
+    val index: Int = 0,
+    val elapsedMillis: Long = 0,
+    val paused: Boolean = false,
+    val revision: Long = 0,
+) {
+    val finished get() = phase == Phase.Completed || phase == Phase.Cancelled || phase == Phase.Interrupted
+}
+
+sealed interface PlayerAction {
+    data object Tick : PlayerAction
+    data object Pause : PlayerAction
+    data object Resume : PlayerAction
+    data object Skip : PlayerAction
+    data object Cancel : PlayerAction
+    data object FinishInterrupted : PlayerAction
+    data class Confirm(val reps: Int, val weightKg: Double?) : PlayerAction
+}
+
+sealed interface PlayerEffect {
+    data class Step(val set: WorkSet, val status: StepStatus, val elapsedMillis: Long,
+        val actualReps: Int?, val actualWeightKg: Double?) : PlayerEffect
+    data class Finished(val status: SessionStatus) : PlayerEffect
+    data class RestEnded(val setIndex: Int, val elapsedMillis: Long) : PlayerEffect
+    data class Cue(val phase: Phase) : PlayerEffect
+}
+
+/** One instance per session; its coordinator serializes UI, notification and clock inputs. */
+class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> Long) {
+    private var lastTime = monotonicMillis()
+    var state = PlayerState(if (plan.program.preparationSeconds > 0) Phase.Preparation else workPhase(0))
+        private set
+
+    val remainingMillis: Long? get() = durationMillis()?.minus(state.elapsedMillis)
+
+    fun recover(checkpoint: PlayerState) {
+        require(!checkpoint.finished && checkpoint.index in plan.sets.indices)
+        state = checkpoint.copy(paused = true, revision = checkpoint.revision + 1)
+        lastTime = monotonicMillis()
+    }
+
+    private fun workPhase(index: Int) =
+        if (plan.sets[index].entry.mode == WorkMode.Timed) Phase.TimedWork else Phase.RepWork
+
+    private fun durationMillis(): Long? = when (state.phase) {
+        Phase.Preparation -> plan.program.preparationSeconds * 1000L
+        Phase.TimedWork -> plan.sets[state.index].entry.target * 1000L
+        Phase.Rest -> plan.sets[state.index].entry.restSeconds * 1000L
+        else -> null
+    }
+
+    fun dispatch(action: PlayerAction, revision: Long): List<PlayerEffect> {
+        if (state.finished) return emptyList()
+        val now = monotonicMillis()
+        require(now >= lastTime) { "Monotonic clock moved backwards" }
+        val delta = Math.subtractExact(now, lastTime)
+        lastTime = now
+        val before = state.revision
+        return buildList {
+            if (!state.paused) advance(delta, this)
+            if (revision == state.revision && !state.finished) {
+                when (action) {
+                    PlayerAction.Cancel -> finish(SessionStatus.Cancelled, this)
+                    PlayerAction.FinishInterrupted -> if (state.paused) finish(SessionStatus.Interrupted, this)
+                    PlayerAction.Pause -> if (!state.paused) setPaused(true)
+                    PlayerAction.Resume -> if (state.paused) setPaused(false)
+                    PlayerAction.Skip -> if (!state.paused) next(StepStatus.Skipped, null, this)
+                    is PlayerAction.Confirm -> if (!state.paused && state.phase == Phase.RepWork &&
+                        action.reps >= 0 && (action.weightKg == null || (action.weightKg.isFinite() && action.weightKg >= 0))) {
+                        next(StepStatus.Completed, action, this)
+                    }
+                    PlayerAction.Tick -> Unit
+                }
+            }
+            if (state.revision != before && !state.finished && !state.paused) add(PlayerEffect.Cue(state.phase))
+        }
+    }
+
+    private fun advance(delta: Long, effects: MutableList<PlayerEffect>) {
+        var left = delta
+        while (!state.finished) {
+            val remaining = remainingMillis
+            if (remaining == null || left < remaining) {
+                state = state.copy(elapsedMillis = Math.addExact(state.elapsedMillis, left))
+                return
+            }
+            left -= remaining
+            state = state.copy(elapsedMillis = state.elapsedMillis + remaining)
+            next(StepStatus.Completed, null, effects)
+        }
+    }
+
+    private fun setPaused(paused: Boolean) {
+        state = state.copy(paused = paused, revision = state.revision + 1)
+    }
+
+    private fun enter(phase: Phase, index: Int = state.index) {
+        state = PlayerState(phase, index, revision = state.revision + 1)
+    }
+
+    private fun next(status: StepStatus, actual: PlayerAction.Confirm?, effects: MutableList<PlayerEffect>) {
+        val index = state.index
+        when (state.phase) {
+            Phase.Preparation -> enter(workPhase(index))
+            Phase.Rest -> {
+                effects.add(PlayerEffect.RestEnded(index, state.elapsedMillis))
+                enter(workPhase(index + 1), index + 1)
+            }
+            Phase.TimedWork, Phase.RepWork -> {
+                val set = plan.sets[index]
+                effects.add(PlayerEffect.Step(set, status, state.elapsedMillis, actual?.reps, actual?.weightKg))
+                when {
+                    index == plan.sets.lastIndex -> finish(SessionStatus.Completed, effects)
+                    set.entry.restSeconds > 0 -> enter(Phase.Rest)
+                    else -> enter(workPhase(index + 1), index + 1)
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun finish(status: SessionStatus, effects: MutableList<PlayerEffect>) {
+        if (state.phase == Phase.Rest) effects.add(PlayerEffect.RestEnded(state.index, state.elapsedMillis))
+        enter(when (status) {
+            SessionStatus.Completed -> Phase.Completed
+            SessionStatus.Cancelled -> Phase.Cancelled
+            SessionStatus.Interrupted -> Phase.Interrupted
+        })
+        effects.add(PlayerEffect.Finished(status))
+    }
+}

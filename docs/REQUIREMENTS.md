@@ -38,6 +38,7 @@ M1.1 persistence limits: preparation/rest 0–3600 seconds; sets and rounds 1–
 ## M2 — History and customization
 
 - Personal exercises: create, edit, archive, import local stills and preserve references/history. No camera, contacts or broad file access needed.
+  - Archiving hides an exercise from the library and new selections. Saved entries remain editable and playable. A mode used by a saved entry cannot be disabled until that entry is changed or removed. Names in recorded sessions stay as they were at workout start.
 - History: date/program/status filtering, full per-step record, actual work/rest time, completed/skipped sets/reps and optional entered weight. Editing a program must not rewrite past sessions.
 - Calendar: month navigation and dates with sessions; tapping day lists sessions. Record session instant, originating local date/timezone and duration; show the original local date consistently.
 - Progress: completed workout count, active/work or total elapsed duration clearly labeled, confirmed repetitions/sets, and entered weights by exercise. Never mix incomparable units or imply estimated/target values are actual.

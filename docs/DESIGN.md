@@ -14,6 +14,8 @@ Implemented foundation: the shared Material 3 theme has teal primary colors, sys
 
 Navigation should be predictable; back from active session must not silently stop it. Keep active session reachable and avoid unnecessary decorative elements, marketing, empty badges or repeated titles. Show honest empty/validation/error states. In prototype, unavailable features can be omitted rather than inert buttons; scaffold navigation only where task scope requires it.
 
+History’s calendar groups sessions by the local date recorded at workout start, even after travel. Month and weekday labels and the first day of the week follow the active locale. Marked dates have a dot and a spoken workout indicator. Selecting a date shows every session that day, independently of the history list’s program/outcome filters. Opening the calendar with a date filter starts on that date; returning from a session keeps the selected day.
+
 ## Visual system
 
 Use Material 3 semantic color roles and centrally managed typography, spacing, shapes and iconography. Compose theme provides light/dark/system mode; use a single coherent palette for first version (proposed neutral charcoal/slate with teal accent, subject to owner preference). No arbitrary hard-coded colors or duplicated typography inside screens. Theme customization later should change token values, not copy UI. Ensure phase state uses text/icons as well as color. Prefer clear contrast and large controls (at least standard Android touch-target guidance), readable numeric timer and scaling at larger font sizes. Dynamic color and alternative accents may be added later.
@@ -27,5 +29,7 @@ English default/fallback and Ukrainian (uk) translation from first UI implementa
 ## Exercise media and accessibility
 
 Every built-in exercise uses the same decorative, theme-tinted neutral icon. The localized name and instructions convey the exercise information to all users, including screen-reader users. Exercise-specific illustrations and their technique review are deferred.
+
+For local animation experiments, the owner supplied [five test samples](../design/exercise-media/samples/): `jumping-jack-v2`, `mountain-climbers`, `push-ups`, `reverse-lunges` and `squats`. Each has an animated SVG and a GIF with the same basename. The owner identified ChatGPT Astra 6.3 as the generator and approved publishing the files in this repository. The samples are outside the Android source sets and are not bundled in the APK. Review the movements before using them as exercise guidance.
 
 Training signals should be configurable; visual state changes always supplement audio/vibration. Avoid flashing. Use local bundled cue files with valid rights, short sound signals and appropriate audio focus. Voice cues are optional later and must work offline or degrade to text/sound.

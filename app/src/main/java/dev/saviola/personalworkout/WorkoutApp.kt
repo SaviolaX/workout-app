@@ -23,11 +23,19 @@ import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
+import dev.saviola.personalworkout.domain.ProgramRepository
+import dev.saviola.personalworkout.domain.SessionDetails
+import dev.saviola.personalworkout.domain.SessionRecord
+import dev.saviola.personalworkout.history.SessionHistory
+import dev.saviola.personalworkout.programs.ProgramEditorState
+import dev.saviola.personalworkout.programs.Programs
+import dev.saviola.personalworkout.training.TrainingState
+import dev.saviola.personalworkout.training.WorkoutPlayer
 
-internal enum class Destination(val label: Int, val message: Int? = null) {
-    Programs(R.string.programs, R.string.no_programs),
+internal enum class Destination(val label: Int) {
+    Programs(R.string.programs),
     Exercises(R.string.exercises),
-    History(R.string.history, R.string.no_history),
+    History(R.string.history),
     Settings(R.string.settings);
 
     fun backDestination(): Destination? = if (this == Programs) null else Programs
@@ -40,9 +48,29 @@ internal fun WorkoutApp(
     onTheme: (ThemeMode) -> Unit,
     onLanguage: (Language) -> Unit,
     loadExercises: suspend () -> List<ExerciseDefinition>,
+    saveExercise: suspend (ExerciseDefinition?, ExerciseDefinition) -> Unit,
+    programs: ProgramRepository,
+    sessionLog: suspend () -> List<SessionDetails>,
+    session: suspend (String) -> SessionRecord?,
+    editor: ProgramEditorState,
+    training: TrainingState,
+    cueControls: @Composable () -> Unit,
     updateControls: @Composable () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
+    if (!training.ready) {
+        Column(Modifier.padding(WorkoutSpacing.screen)) {
+            if (training.storageError) {
+                Text(stringResource(R.string.session_storage_error))
+                androidx.compose.material3.Button(onClick = training::restore) { Text(stringResource(R.string.retry)) }
+            } else androidx.compose.material3.CircularProgressIndicator()
+        }
+        return
+    }
+    if (training.engine != null) {
+        androidx.compose.material3.Surface { WorkoutPlayer(training) }
+        return
+    }
     val back = destination.backDestination()
     BackHandler(enabled = back != null) { back?.let { destination = it } }
     Scaffold { insets ->
@@ -59,11 +87,16 @@ internal fun WorkoutApp(
             Column(Modifier.padding(WorkoutSpacing.screen)) {
                 Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
                 if (destination == Destination.Settings) {
-                    AppearanceControls(theme, language, onTheme, onLanguage, updateControls)
+                    AppearanceControls(theme, language, onTheme, onLanguage) {
+                        cueControls()
+                        updateControls()
+                    }
                 } else if (destination == Destination.Exercises) {
-                    ExerciseLibrary(loadExercises)
+                    ExerciseLibrary(loadExercises, saveExercise)
+                } else if (destination == Destination.Programs) {
+                    Programs(programs, loadExercises, editor, training::start)
                 } else {
-                    destination.message?.let { Text(stringResource(it)) }
+                    SessionHistory(sessionLog, session)
                 }
             }
         }

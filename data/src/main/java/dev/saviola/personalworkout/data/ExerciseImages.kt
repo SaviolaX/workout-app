@@ -1,0 +1,65 @@
+package dev.saviola.personalworkout.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+
+/** Only generated filenames are stored in Room. No URI grant is needed after import. */
+class ExerciseImages(private val context: Context) {
+    private val directory get() = File(context.filesDir, "exercise-images")
+    private fun file(key: String) = key.takeIf { filename.matches(it) }?.let { File(directory, it) }
+
+    suspend fun read(key: String): Bitmap? = withContext(Dispatchers.IO) {
+        file(key)?.let { BitmapFactory.decodeFile(it.path) }
+    }
+
+    suspend fun import(uri: Uri): String = withContext(Dispatchers.IO) {
+        if (uri.scheme != "content" || uri.authority == null) throw IOException("Expected picker URI")
+        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (output.size() + count > 8 * 1024 * 1024) throw IOException("Image too large")
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        } ?: throw IOException("Image unavailable")
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        if (options.outMimeType !in setOf("image/png", "image/jpeg") ||
+            options.outWidth !in 1..16384 || options.outHeight !in 1..16384) throw IOException("Invalid image")
+        options.inJustDecodeBounds = false
+        options.inSampleSize = 1
+        while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 1024) options.inSampleSize *= 2
+        val image = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: throw IOException("Invalid image")
+        val target = File(directory, "${UUID.randomUUID()}.png")
+        try {
+            directory.mkdirs()
+            target.outputStream().use {
+                if (!image.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("Image write failed")
+            }
+            target.name
+        } catch (failure: IOException) {
+            target.delete()
+            throw failure
+        } finally {
+            image.recycle()
+        }
+    }
+
+    suspend fun remove(key: String) = withContext(Dispatchers.IO) {
+        file(key)?.delete()
+    }
+
+    private companion object {
+        val filename = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.png")
+    }
+}

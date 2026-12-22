@@ -7,11 +7,15 @@ import android.content.pm.ActivityInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.saviola.personalworkout.WorkoutApplication
 import dev.saviola.personalworkout.BuildConfig
 import dev.saviola.personalworkout.R
@@ -22,7 +26,6 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -45,10 +48,11 @@ class InstallTestApplication : WorkoutApplication() {
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     override val updateChecks by lazy { UpdateChecks(this, 1, { release }) }
     internal var openBody: () -> InputStream = { "abc".byteInputStream() }
+    internal var downloadDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.IO
     override val apkDownload by lazy {
         val installed = ApkIdentity(packageName, 1, setOf("fixture"))
         ApkDownload(File(cacheDir, "updates"), { installed }, { installed.copy(code = 100) },
-            { _, consume -> openBody().use { consume(it, 3) } })
+            { _, consume -> openBody().use { consume(it, 3) } }, downloadDispatcher)
     }
 }
 
@@ -64,9 +68,21 @@ class InstallControlsTest {
     }
 
     private fun waitFor(text: String) =
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil("Text appears: $text", 10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun downloadControlsInEnglish() = exerciseDownloadControls()
+
+    @Test fun immediateFailureLeavesRetryAvailable() {
+        val app = ui.activity.application as InstallTestApplication
+        app.downloadDispatcher = kotlinx.coroutines.Dispatchers.Unconfined
+        app.openBody = { throw IOException("offline fixture") }
+        ui.setContent { InstallControls(app.release, activeWorkout = false) }
+        click(app.getString(R.string.download_update))
+        waitFor(app.getString(R.string.download_failed))
+        app.openBody = { "abc".byteInputStream() }
+        click(app.getString(R.string.retry_download))
+        waitFor(app.getString(R.string.install_update))
+    }
 
     @Test @Config(qualifiers = "uk-night")
     fun downloadControlsInUkrainian() = exerciseDownloadControls()
@@ -80,7 +96,7 @@ class InstallControlsTest {
             object : ByteArrayInputStream("abc".toByteArray()) {
                 override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
                     if (pos == 0) return super.read(buffer, offset, 1)
-                    check(allowRead.await(15, TimeUnit.SECONDS))
+                    allowRead.await()
                     return super.read(buffer, offset, length)
                 }
             }
@@ -92,7 +108,9 @@ class InstallControlsTest {
                 ThemeMode.Light -> false
             }
             WorkoutTheme(dark) {
-                Column { UpdateControls(CheckState(status = status.value, release = app.release), {}, { _, _ -> }) }
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    UpdateControls(CheckState(status = status.value, release = app.release), {}, { _, _ -> })
+                }
             }
         }
         for (theme in ThemeMode.entries) {
@@ -102,19 +120,25 @@ class InstallControlsTest {
             waitFor(app.release.notes)
         }
         ui.runOnIdle { status.value = CheckStatus.Available }
-        click(app.getString(R.string.download_update))
+        fun clickDownloadControl(id: Int) {
+            val label = ui.activity.getString(id)
+            waitFor(label)
+            ui.onNodeWithText(label).performScrollTo().performClick()
+        }
         try {
+            clickDownloadControl(R.string.download_update)
             waitFor(app.getString(R.string.download_progress, 33))
-            click(app.getString(R.string.cancel_download))
+            clickDownloadControl(R.string.cancel_download)
+            waitFor(app.getString(R.string.cancelling_download))
         } finally {
             allowRead.countDown()
         }
         waitFor(app.getString(R.string.download_cancelled))
         app.openBody = { throw IOException("offline fixture") }
-        click(app.getString(R.string.retry_download))
+        clickDownloadControl(R.string.retry_download)
         waitFor(app.getString(R.string.download_failed))
         app.openBody = { "abc".byteInputStream() }
-        click(app.getString(R.string.retry_download))
+        clickDownloadControl(R.string.retry_download)
         waitFor(app.getString(R.string.install_update))
     }
 

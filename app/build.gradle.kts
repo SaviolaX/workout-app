@@ -37,6 +37,7 @@ android {
     defaultConfig {
         applicationId = "dev.saviola.personalworkout"
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
         versionCode = buildCode
         versionName = stableVersion
@@ -59,6 +60,7 @@ androidComponents.onVariants { variant ->
     val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
     val testName = "test${variant.name.replaceFirstChar(Char::uppercaseChar)}UnitTest"
     tasks.withType<Test>().matching { it.name == testName }.configureEach {
+        testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
         inputs.file(manifest)
         doFirst { systemProperty("workout.appManifest", manifest.get().asFile.absolutePath) }
     }
@@ -76,4 +78,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.robolectric)
+    androidTestImplementation(libs.android.test.runner)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test)
 }

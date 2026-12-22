@@ -2,13 +2,15 @@ package dev.saviola.personalworkout.data
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.saviola.personalworkout.domain.*
 
 @Entity(tableName = "exercises", primaryKeys = ["id"])
 internal data class ExerciseRow(@Embedded val exercise: ExerciseDefinition)
 
 @Entity(tableName = "programs", primaryKeys = ["id"])
-internal data class ProgramRow(@Embedded val details: ProgramDetails)
+internal data class ProgramRow(@Embedded val details: ProgramDetails, @ColumnInfo(defaultValue = "0") val position: Long)
 
 @Entity(
     tableName = "entries", primaryKeys = ["id"],
@@ -30,9 +32,34 @@ internal data class SessionRow(@Embedded val details: SessionDetails)
 )
 internal data class StepRow(val sessionId: String, val position: Int, @Embedded val step: PerformedStep)
 
+@Entity(tableName = "active_session", primaryKeys = ["slot"])
+internal data class CheckpointRow(val slot: Int = 1, val sessionId: String, val started: Long, val zone: String,
+    @Embedded(prefix = "program_") val program: ProgramDetails, @Embedded val state: PlayerState)
+
+@Entity(tableName = "active_entries", primaryKeys = ["position"])
+internal data class SnapshotEntry(val position: Int, val name: String, @Embedded val entry: ProgramEntry)
+
+@Entity(tableName = "active_steps", primaryKeys = ["position"])
+internal data class PendingStep(val position: Int, @Embedded val step: PerformedStep)
+
 @Dao
 internal interface WorkoutDao {
+    @Insert suspend fun start(row: CheckpointRow)
+    @Update suspend fun advance(row: CheckpointRow)
+    @Insert suspend fun snapshot(rows: List<SnapshotEntry>)
+    @Insert suspend fun append(rows: List<PendingStep>)
+    @Query("UPDATE active_steps SET restElapsedMillis = :elapsed WHERE position = :position")
+    suspend fun recordRest(position: Int, elapsed: Long): Int
+    @Query("SELECT * FROM active_session WHERE slot = 1") suspend fun checkpoint(): CheckpointRow?
+    @Query("SELECT * FROM active_entries ORDER BY position") suspend fun snapshot(): List<SnapshotEntry>
+    @Query("SELECT * FROM active_steps ORDER BY position") suspend fun pending(): List<PendingStep>
+    @Query("SELECT COUNT(*) FROM active_steps") suspend fun stepCount(): Int
+    @Query("DELETE FROM active_session") suspend fun clearCheckpoint()
+    @Query("DELETE FROM active_entries") suspend fun clearSnapshot()
+    @Query("DELETE FROM active_steps") suspend fun clearPending()
     @Upsert suspend fun putExercise(row: ExerciseRow)
+    @Query("SELECT DISTINCT mode FROM entries WHERE exerciseId = :id")
+    suspend fun usedModes(id: String): List<WorkMode>
     @Query("SELECT * FROM exercises ORDER BY id") suspend fun exercises(): List<ExerciseRow>
     @Query("SELECT * FROM exercises WHERE id = :id") suspend fun exercise(id: String): ExerciseRow?
     @Upsert suspend fun putProgram(row: ProgramRow)
@@ -40,23 +67,38 @@ internal interface WorkoutDao {
     @Query("DELETE FROM entries WHERE programId = :id") suspend fun clearEntries(id: String)
     @Query("DELETE FROM programs WHERE id = :id") suspend fun deleteProgram(id: String)
     @Query("SELECT * FROM programs WHERE id = :id") suspend fun program(id: String): ProgramRow?
-    @Query("SELECT * FROM programs ORDER BY updatedAtMillis DESC, id") suspend fun programs(): List<ProgramRow>
+    @Query("SELECT * FROM programs ORDER BY position, updatedAtMillis DESC, id") suspend fun programs(): List<ProgramRow>
+    @Query("SELECT MIN(position) FROM programs") suspend fun firstPosition(): Long?
+    @Query("UPDATE programs SET position = :position WHERE id = :id") suspend fun setPosition(id: String, position: Long)
     @Query("SELECT * FROM entries WHERE programId = :id ORDER BY position") suspend fun entries(id: String): List<EntryRow>
     @Insert suspend fun insertSession(row: SessionRow)
     @Insert suspend fun insertSteps(rows: List<StepRow>)
     @Query("SELECT * FROM sessions WHERE id = :id") suspend fun session(id: String): SessionRow?
+    @Query("SELECT * FROM sessions ORDER BY startedAtMillis DESC, id") suspend fun log(): List<SessionRow>
     @Query("SELECT * FROM performed_steps WHERE sessionId = :id ORDER BY position") suspend fun steps(id: String): List<StepRow>
 }
 
 @Database(
-    entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class],
-    version = 1, exportSchema = true,
+    entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class,
+        CheckpointRow::class, SnapshotEntry::class, PendingStep::class],
+    version = 4, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)], exportSchema = true,
 )
 internal abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workouts(): WorkoutDao
 
     companion object {
         fun open(context: Context): WorkoutDatabase =
-            Room.databaseBuilder(context.applicationContext, WorkoutDatabase::class.java, "workouts.db").build()
+            Room.databaseBuilder(context.applicationContext, WorkoutDatabase::class.java, "workouts.db")
+                .addMigrations(object : Migration(1, 2) {
+                    override fun migrate(db: SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE programs ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+                        db.query("SELECT id FROM programs ORDER BY updatedAtMillis DESC, id").use { rows ->
+                            val ids = buildList { while (rows.moveToNext()) add(rows.getString(0)) }
+                            ids.forEachIndexed { index, id ->
+                                db.execSQL("UPDATE programs SET position = ? WHERE id = ?", arrayOf(index, id))
+                            }
+                        }
+                    }
+                }).build()
     }
 }

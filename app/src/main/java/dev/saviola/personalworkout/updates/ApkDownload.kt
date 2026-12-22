@@ -11,6 +11,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -31,6 +32,7 @@ internal class ApkDownload(
     private val installed: () -> ApkIdentity,
     private val inspect: (File) -> ApkIdentity?,
     private val read: (String, (InputStream, Long) -> Unit) -> Unit = ::readReleaseBody,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val lock = Mutex()
 
@@ -46,7 +48,7 @@ internal class ApkDownload(
         }
     }
 
-    suspend fun download(release: Release, progress: (Long) -> Unit = {}): File = withContext(Dispatchers.IO) {
+    suspend fun download(release: Release, progress: (Long) -> Unit = {}): File = withContext(dispatcher) {
         lock.withLock {
             if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Update cache unavailable")
             val partial = File(directory, "pending.apk")

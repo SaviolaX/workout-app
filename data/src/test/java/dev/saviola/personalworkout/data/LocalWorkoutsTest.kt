@@ -25,6 +25,90 @@ class LocalWorkoutsTest {
 
     @After fun close() = db.close()
 
+    @Test fun archivedEntriesRemainEditableButCannotBeAddedAndUsedModesCannotBeRemoved() = runBlocking {
+        store.saveExercise(exercise)
+        store.saveProgram(program)
+        val archived = exercise.copy(name = "New name", archived = true)
+        store.saveExercise(archived)
+        assertEquals(listOf(archived), store.loadBundledCatalog(emptyList()))
+        assertTrue(runCatching { store.saveExercise(archived.copy(supportsTime = true, supportsReps = false)) }
+            .exceptionOrNull() is IllegalArgumentException)
+        val edited = program.copy(entries = listOf(first.copy(target = 3)))
+        store.saveProgram(edited)
+        assertTrue(runCatching { store.saveProgram(program) }.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(edited, store.program("p"))
+        assertEquals(archived, store.exercises().single())
+    }
+
+    @Test fun checkpointAndStepsSurviveReopenAndFinalizeTogetherOnce() = runBlocking {
+        val initial = PlayerState(Phase.RepWork)
+        val names = mapOf(exercise.id to exercise.name)
+        store.startWorkout(ActiveWorkout("s", program, names, initial), 0, java.time.ZoneId.of("UTC"))
+        val step = PerformedStep(first.id, exercise.id, exercise.name, 1, 1, first.mode, first.target,
+            StepStatus.Completed, 700, 5, 2.5)
+        val rest = PlayerState(Phase.Rest, revision = 1)
+        repeat(2) { store.checkpoint("s", rest, listOf(step), null, 1000) }
+        db.close()
+        db = WorkoutDatabase.open(context)
+        store = LocalWorkouts(db)
+        assertEquals(ActiveWorkout("s", program, names, rest), store.activeWorkout())
+        val end = PlayerState(Phase.Interrupted, revision = 3)
+        // Duplicate set identity makes insertion into immutable history fail after staging.
+        assertTrue(runCatching {
+            store.checkpoint("s", end, listOf(step), SessionStatus.Interrupted, 2000)
+        }.isFailure)
+        assertNull(store.session("s"))
+        assertEquals(rest, store.activeWorkout()!!.state)
+        repeat(2) { store.checkpoint("s", end, emptyList(), SessionStatus.Interrupted, 3000,
+            listOf(PlayerEffect.RestEnded(0, 100))) }
+        assertNull(store.activeWorkout())
+        assertEquals(SessionStatus.Interrupted, store.sessionLog().single().status)
+        assertEquals(listOf(step.copy(restElapsedMillis = 100)), store.session("s")!!.steps)
+    }
+
+    private fun legacyDatabase(version: Int, seed: (android.database.sqlite.SQLiteDatabase) -> Unit) {
+        db.close()
+        val schema = javaClass.getResource("/dev.saviola.personalworkout.data.WorkoutDatabase/$version.json")!!.readText()
+        val entities = org.json.JSONObject(schema).getJSONObject("database").getJSONArray("entities")
+        context.openOrCreateDatabase("workouts.db", 0, null).use { legacy ->
+            for (index in 0 until entities.length()) {
+                val entity = entities.getJSONObject(index)
+                val table = entity.getString("tableName")
+                fun create(sql: String) = legacy.execSQL(sql.replace("\${TABLE_NAME}", table))
+                create(entity.getString("createSql"))
+                val indices = entity.optJSONArray("indices") ?: continue
+                for (i in 0 until indices.length()) create(indices.getJSONObject(i).getString("createSql"))
+            }
+            seed(legacy)
+            legacy.version = version
+        }
+        db = WorkoutDatabase.open(context)
+        store = LocalWorkouts(db)
+    }
+
+    @Test fun oldStepsKeepTheirSnapshotsWithoutInventingRest() = runBlocking {
+        legacyDatabase(3) { legacy ->
+            legacy.execSQL("INSERT INTO sessions VALUES ('s','p','Old program',0,16000,'1970-01-01','UTC','Completed',1)")
+            legacy.execSQL("INSERT INTO performed_steps VALUES ('s',0,'e','custom:x','Old name',1,1,'Repetitions',10,'Completed',1200,8,5.0)")
+        }
+        val session = store.session("s")!!
+        assertEquals("Old program", session.details.programName)
+        assertEquals(PerformedStep("e", "custom:x", "Old name", 1, 1, WorkMode.Repetitions, 10,
+            StepStatus.Completed, 1200, 8, 5.0, null), session.steps.single())
+    }
+
+    @Test fun versionOneProgramsKeepTheirOrderAndCanBeMovedAfterUpgrade() = runBlocking<Unit> {
+        legacyDatabase(1) { it.execSQL("INSERT INTO programs VALUES ('a','A',10,1,1,1),('b','B',8,2,1,2)") }
+        assertEquals(listOf("b", "a"), store.programs().map { it.id })
+        val older = store.program("a")!!
+        store.saveProgram(older.copy(details = older.details.copy(name = "Edited", updatedAtMillis = 3)))
+        assertEquals(listOf("b", "a"), store.programs().map { it.id })
+        store.moveProgram("a", -1)
+        db.close()
+        db = WorkoutDatabase.open(context)
+        assertEquals(listOf("Edited", "B"), LocalWorkouts(db).programs().map { it.name })
+    }
+
     @Test fun reorderSurvivesReopenAndInvalidReplacementRollsBack() = runBlocking<Unit> {
         store.saveExercise(exercise)
         store.saveProgram(program)

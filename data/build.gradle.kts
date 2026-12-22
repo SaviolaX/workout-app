@@ -14,6 +14,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions.unitTests.isIncludeAndroidResources = true
+    sourceSets["test"].resources.srcDir("schemas")
 }
 kotlin { jvmToolchain(17) }
 room { schemaDirectory("$projectDir/schemas") }

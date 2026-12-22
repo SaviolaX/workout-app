@@ -1,10 +1,14 @@
 # Releases and application updates
 
-Status: [0.3.1](https://github.com/SaviolaX/workout-app/releases/tag/v0.3.1) adds verified APK downloads and Android install confirmation. To upgrade from 0.2.0, install `workout.apk` over the existing app. Starting with the next release, use `workout-<version>.apk` for manual downloads. The identical `workout.apk` remains available for installed update clients; the checksum file covers both names. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+Status: [0.4.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.4.0) is published. From 0.3.1, check for the update in Settings. For a manual upgrade, install `workout-0.4.0.apk` over the existing app. The identical `workout.apk` remains available for installed update clients; the checksum file covers both names. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
 
 ## Branches and authorization
 
-**0.3.1 (code 5)** is the first published version with the install action. The 0.3.0 workflow built and signed the APK but stopped before creating a release. Its tag remains unchanged. A subsequent higher-code, same-signer release is needed to exercise the complete in-app flow.
+Candidate 0.5.0 (code 7) updates 0.4.0 in place. Proposed release notes: create and edit offline programs, run timed or repetition workouts with background controls and interruption recovery, manage personal exercises with local images, and browse recorded sessions by date or calendar. The bilingual built-in catalog now includes 20 exercises. Older history keeps its recorded values; previous versions did not measure per-set rest.
+
+Candidate verification: release guard fixtures, debug assembly, JVM tests, debug/release lint and a signed release build passed. `aapt2 dump badging` and `apksigner verify --print-certs` confirmed the stable package, code 7 and existing release signer. On an isolated API 30 emulator, installed the checksum-verified published 0.4.0, selected dark appearance and installed the signed candidate with `adb install -r`. First-install time and the dark selection were retained; cold launch, custom exercise library and History calendar entry passed. This was a manual candidate upgrade, not a live stable-channel download. No candidate installation on the owner’s phone.
+
+**0.3.1 (code 5)** is the first published version with the install action. The 0.3.0 workflow built and signed the APK but stopped before creating a release. Its tag remains unchanged. See [M0.16](../PLAN.md) for the device verification record.
 
 Follow the [agent workflow](../AGENTS.md). Work on develop; main receives only owner-authorized release PRs. In this single-maintainer repository the owner can review their own PR diff and merge after required CI succeeds. GitHub requires the PR and check, but zero approving reviews from other accounts. Direct pushes, force pushes and deletion remain blocked, with no bypass actors. The owner must approve the specific scope, commit and version; development approval does not count.
 
@@ -45,7 +49,7 @@ Before first dispatch, configure a GitHub **release** environment restricted to 
 
 After the authorized stable tag exists, select **Publish approved Android release → Run workflow → main**, enter the exact tag and reviewed notes, then approve the environment deployment after checking the commit. A tag push alone never publishes. The workflow requires the tag to match the dispatched main commit; if main has advanced, stop and confirm scope. It rejects a non-increasing code or unreadable previous stable metadata. It verifies the signed APK, downloads and compares the draft assets before making them public, then repeats verification. If a run stops after creating the draft, inspect its assets before taking further action; never delete or overwrite a release automatically. The user downloads `workout.apk` from the published release, not the CI debug artifact.
 
-## Update and test procedure (planned)
+## Update and test procedure
 
 Use only trusted HTTPS endpoints and validated redirect targets. Skip prereleases/drafts, validate lengths, hashes, package name, trusted certificates and strictly increasing code. Keep bounded downloads in private storage; discard invalid/obsolete files. Offline, throttled and interrupted checks leave workouts usable; honor server retry times. Startup checks respect preferences and never interrupt workouts. Installation is user-initiated through Android confirmation; request unknown-source permission only when necessary. No forced updates.
 
