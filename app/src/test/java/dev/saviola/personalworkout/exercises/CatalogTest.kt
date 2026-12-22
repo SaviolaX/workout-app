@@ -32,7 +32,9 @@ class CatalogTest {
             }
         }
         val newExercises = mapOf("wall_push_up" to R.string.wall, "shoulder_tap" to R.string.bodyweight,
-            "march_in_place" to R.string.bodyweight, "side_leg_raise" to R.string.bodyweight)
+            "march_in_place" to R.string.bodyweight, "side_leg_raise" to R.string.bodyweight,
+            "goblet_squat" to R.string.dumbbells, "floor_press" to R.string.dumbbells,
+            "bent_over_row" to R.string.dumbbells, "romanian_deadlift" to R.string.dumbbells)
         for ((key, equipment) in newExercises) {
             val item = catalog.single { it.id == "builtin:$key" }
             assertEquals(equipment, item.equipment)

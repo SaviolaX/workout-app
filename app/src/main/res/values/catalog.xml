@@ -61,4 +61,12 @@
     <string name="crunch_cue">Lie on your back with knees bent and feet flat. Cross your arms over your chest. Lift your shoulder blades just off the floor, keeping your neck relaxed, then lower slowly.</string>
     <string name="butt_kicks">Butt kicks</string>
     <string name="butt_kicks_cue">Jog lightly in place, bending one knee at a time to lift your heel toward your buttocks. Stay upright and land softly. Count each heel lift once.</string>
+    <string name="goblet_squat">Goblet squat</string>
+    <string name="goblet_squat_cue">Hold one dumbbell close to your chest with both hands. Keep your heels down as you sit back and bend your knees, then push through both feet to stand.</string>
+    <string name="floor_press">Dumbbell floor press</string>
+    <string name="floor_press_cue">Lie on your back with knees bent and feet flat. Hold a dumbbell in each hand above your chest. Lower until your upper arms gently touch the floor, keeping your wrists above your elbows, then press up.</string>
+    <string name="bent_over_row">Bent-over dumbbell row</string>
+    <string name="bent_over_row_cue">Hold a dumbbell in each hand. Soften your knees and hinge at the hips with your back straight. Draw your elbows toward your hips, keeping your torso still, then lower the weights.</string>
+    <string name="romanian_deadlift">Dumbbell Romanian deadlift</string>
+    <string name="romanian_deadlift_cue">Hold dumbbells in front of your thighs. Keep a slight bend in your knees and move your hips back, sliding the weights close to your legs. Stop while your back is still straight, then bring your hips forward to stand.</string>
 </resources>
