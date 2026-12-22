@@ -48,10 +48,11 @@ class InstallTestApplication : WorkoutApplication() {
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     override val updateChecks by lazy { UpdateChecks(this, 1, { release }) }
     internal var openBody: () -> InputStream = { "abc".byteInputStream() }
+    internal var downloadDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.IO
     override val apkDownload by lazy {
         val installed = ApkIdentity(packageName, 1, setOf("fixture"))
         ApkDownload(File(cacheDir, "updates"), { installed }, { installed.copy(code = 100) },
-            { _, consume -> openBody().use { consume(it, 3) } })
+            { _, consume -> openBody().use { consume(it, 3) } }, downloadDispatcher)
     }
 }
 
@@ -70,6 +71,18 @@ class InstallControlsTest {
         ui.waitUntil("Text appears: $text", 10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun downloadControlsInEnglish() = exerciseDownloadControls()
+
+    @Test fun immediateFailureLeavesRetryAvailable() {
+        val app = ui.activity.application as InstallTestApplication
+        app.downloadDispatcher = kotlinx.coroutines.Dispatchers.Unconfined
+        app.openBody = { throw IOException("offline fixture") }
+        ui.setContent { InstallControls(app.release, activeWorkout = false) }
+        click(app.getString(R.string.download_update))
+        waitFor(app.getString(R.string.download_failed))
+        app.openBody = { "abc".byteInputStream() }
+        click(app.getString(R.string.retry_download))
+        waitFor(app.getString(R.string.install_update))
+    }
 
     @Test @Config(qualifiers = "uk-night")
     fun downloadControlsInUkrainian() = exerciseDownloadControls()

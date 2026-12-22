@@ -102,7 +102,7 @@ private fun DownloadControls(release: Release, onVerified: () -> Unit) {
             message = 0
             percent = 0
             cancelling = false
-            job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val download = scope.launch(start = CoroutineStart.LAZY) {
                 try {
                     application.apkDownload.download(release) { bytes ->
                         percent = (100 * bytes / release.size).toInt()
@@ -117,6 +117,9 @@ private fun DownloadControls(release: Release, onVerified: () -> Unit) {
                     job = null
                 }
             }
+            // An immediate failure can clear job before launch returns. Publish the handle first.
+            job = download
+            download.start()
         }) { Text(stringResource(if (message == 0) R.string.download_update else R.string.retry_download)) }
         if (message != 0) Text(stringResource(message))
     }

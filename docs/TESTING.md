@@ -12,6 +12,8 @@ Status: `:app:testDebugUnitTest` checks the merged debug manifest for Internet p
 
 `InstallControlsTest` holds a fixture stream at one of three bytes, checks the percentage, scrolls to Cancel and waits for the cancelling UI before releasing the reader. It then retries offline and verifies that Install becomes available after success. English and Ukrainian runs also render installed/latest versions and notes in system, light and dark themes. A timeout names the missing text in the Gradle test log.
 
+`immediateFailureLeavesRetryAvailable` uses an unconfined fixture dispatcher to force a download failure before the click handler returns. The controls must show the failure and accept a successful retry without a stale active job.
+
 `./gradlew :app:testDebugUnitTest` also runs a Compose navigation smoke test on Robolectric API 30, opening each destination and using Back. This local Android simulation does not replace emulator/phone acceptance.
 
 The settings regression test selects dark mode and Ukrainian, recreates the Activity, then closes and launches it without saved Activity state. It verifies the selected controls and localized content at both boundaries. Verify actual system language integration and rendered contrast on devices.
