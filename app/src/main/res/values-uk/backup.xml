@@ -1,0 +1,14 @@
+<resources>
+    <string name="workout_backup">Резервна копія тренувань</string>
+    <string name="export_backup">Зберегти локальну копію</string>
+    <string name="open_backup">Відновити з файлу</string>
+    <string name="backup_working">Обробка резервної копії…</string>
+    <string name="backup_preview">Замінити дані тренувань?</string>
+    <string name="backup_replace_details">У цьому файлі:\nПрограм: %1$d\nВласних вправ: %2$d\nТренувань: %3$d\nЗображень: %4$d\n\nВідновлення замінить усі збережені програми, власні вправи, зображення та історію тренувань. Налаштування збережуться.</string>
+    <string name="replace_data">Замінити дані тренувань</string>
+    <string name="backup_exported">Резервну копію збережено.</string>
+    <string name="backup_restored">Дані тренувань відновлено.</string>
+    <string name="backup_export_error">Не вдалося зберегти повну копію. Перевірте місце збереження й обсяг вільної пам’яті та спробуйте ще раз.</string>
+    <string name="backup_read_error">Не вдалося прочитати копію. Виберіть доступний файл резервної копії тренувань підтримуваної версії.</string>
+    <string name="backup_restore_error">Не вдалося замінити дані. Перевірте вільне місце й завершіть активне тренування перед повторною спробою.</string>
+</resources>

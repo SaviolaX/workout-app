@@ -58,6 +58,7 @@ internal fun WorkoutApp(
     training: TrainingState,
     cueControls: @Composable () -> Unit,
     updateControls: @Composable () -> Unit,
+    backupControls: @Composable () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
     if (!training.ready) {
@@ -92,6 +93,7 @@ internal fun WorkoutApp(
                     AppearanceControls(theme, language, onTheme, onLanguage) {
                         cueControls()
                         updateControls()
+                        backupControls()
                     }
                 } else if (destination == Destination.Exercises) {
                     ExerciseLibrary(loadExercises, saveExercise)

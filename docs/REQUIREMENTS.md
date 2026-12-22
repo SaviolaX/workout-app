@@ -1,6 +1,6 @@
 # Product requirements
 
-This specification covers both shipped and planned behavior. Version 0.5.0 includes the workout prototype, personal exercises, history and calendar. Progress statistics are available on develop; local backup/restore is planned. See [PLAN](../PLAN.md) for individual acceptance checks and remaining tasks.
+This specification covers both shipped and planned behavior. Version 0.5.0 includes the workout prototype, personal exercises, history and calendar. Progress statistics and local workout backup/restore are available on develop. See [PLAN](../PLAN.md) for individual acceptance checks and remaining tasks.
 
 ## Scope
 

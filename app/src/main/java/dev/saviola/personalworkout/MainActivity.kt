@@ -23,8 +23,13 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.saviola.personalworkout.data.WorkoutBackups
 import dev.saviola.personalworkout.programs.ProgramEditorState
 import dev.saviola.personalworkout.settings.CueOption
+import dev.saviola.personalworkout.settings.BackupControls
+import dev.saviola.personalworkout.settings.BackupState
 import dev.saviola.personalworkout.designsystem.WorkoutTheme
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
@@ -50,6 +55,12 @@ class MainActivity : AppCompatActivity() {
         val settings = (application as WorkoutApplication).appearance
         val checks = (application as WorkoutApplication).updateChecks
         val programEditor = ViewModelProvider(this)[ProgramEditorState::class.java]
+        val app = application as WorkoutApplication
+        val backupState = ViewModelProvider(this, viewModelFactory {
+            initializer {
+                BackupState(WorkoutBackups(app, app.workouts, catalog.map { it.definition(app.resources) }), app.contentResolver)
+            }
+        })[BackupState::class.java]
         val training = (application as WorkoutApplication).training
         lifecycleScope.launch { checks.check(manual = false) }
         setContent {
@@ -105,6 +116,7 @@ class MainActivity : AppCompatActivity() {
                             onCheck = { lifecycleScope.launch { checks.check(manual = true) } },
                             configure = { auto, days -> lifecycleScope.launch { checks.configure(auto, days) } })
                     },
+                    backupControls = { BackupControls(backupState) { programEditor.draft = null } },
                     loadExercises = {
                         (application as WorkoutApplication).workouts.loadBundledCatalog(catalog.map { it.definition(resources) })
                     },

@@ -56,6 +56,12 @@ Every cold recovery starts paused, including after reboot or force-stop. No cloc
 
 History filters session headers by the original local date, program ID and outcome, and reads performed steps by session ID only when opening details. Names, set positions, targets and actuals come from the recorded snapshots; deleted programs remain filterable. New steps store observed rest following that set, excluding pauses. The engine reports when rest ends (including skip, cancel or interruption), and the checkpoint transaction updates the corresponding staged step before finalization. Room’s 3 → 4 migration adds nullable rest milliseconds to staged and historical steps; old missing measurements remain unknown.
 
+### Local workout backups
+
+Settings uses the system document picker in local-only mode. The ZIP contains `records.bin` (PWBK magic, format version 1, length-prefixed UTF-8 fields and ordered records) and the referenced private PNGs. Built-in definitions come from the installed catalog; historical exercise snapshots remain independent. App preferences and active checkpoints are outside this format.
+
+Preview checks archive paths, CRCs, sizes, image decoding, field types, IDs and references without changing user data. Limits are 33 MiB on disk, 32 MiB expanded, 8 MiB per image or record stream, 1024 images and 100,000 records including entries and steps. Confirmation uses the validated preview rather than reopening the document. Images receive fresh private filenames before a single Room transaction replaces workout data. Failed replacement removes the new files; old images are removed only after commit. An active checkpoint prevents replacement.
+
 ## Workout execution
 
 `ExecutionPlan` snapshots ordered sets in the domain module. Each `WorkoutEngine` accepts a monotonic millisecond clock and revision-tagged actions; a tick reconciles elapsed time before an action may affect its displayed phase. It returns step, cue and terminal effects and has no platform dependencies, scheduler or storage. App-scoped `TrainingState` retains the engine and supplies `SystemClock.elapsedRealtime`. The installer receives workout activity from the same holder.

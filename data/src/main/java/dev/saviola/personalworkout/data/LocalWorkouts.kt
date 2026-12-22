@@ -78,11 +78,34 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
 
     suspend fun sessionLog() = dao.log().map { it.details }
 
-    suspend fun progress(): WorkoutProgress {
-        val records = db.withTransaction {
-            val steps = dao.allSteps().groupBy({ it.sessionId }, { it.step })
-            dao.log().map { SessionRecord(it.details, steps[it.details.id].orEmpty()) }
+    internal suspend fun backupRecords() = db.withTransaction {
+        BackupRecords(exercises().filter { it.id.startsWith("custom:") },
+            programs().map { requireNotNull(program(it.id)) }, historicalRecords())
+    }
+
+    internal suspend fun replaceRecords(records: BackupRecords, bundled: List<ExerciseDefinition>): List<String> =
+        db.withTransaction {
+            require(dao.checkpoint() == null) { "Workout in progress" }
+            val previousMedia = exercises().filter { it.id.startsWith("custom:") }.mapNotNull { it.media }
+            dao.clearPrograms()
+            dao.clearHistory()
+            dao.clearCustomExercises()
+            for (exercise in bundled + records.exercises) dao.putExercise(ExerciseRow(exercise))
+            records.programs.forEachIndexed { index, program ->
+                dao.putProgram(ProgramRow(program.details, index.toLong()))
+                dao.insertEntries(program.entries.mapIndexed { position, entry -> EntryRow(program.details.id, position, entry) })
+            }
+            for (session in records.sessions) recordSession(session)
+            previousMedia
         }
+
+    private suspend fun historicalRecords(): List<SessionRecord> {
+        val steps = dao.allSteps().groupBy({ it.sessionId }, { it.step })
+        return dao.log().map { SessionRecord(it.details, steps[it.details.id].orEmpty()) }
+    }
+
+    suspend fun progress(): WorkoutProgress {
+        val records = db.withTransaction { historicalRecords() }
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { calculateProgress(records) }
     }
 

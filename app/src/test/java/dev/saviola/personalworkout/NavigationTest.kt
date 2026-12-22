@@ -306,6 +306,47 @@ class NavigationTest {
     }
 
     @Test
+    fun settingsBacksUpAndRequiresConfirmationBeforeReplacingWorkouts() {
+        waitFor("Create program")
+        val app = ui.activity.application as WorkoutApplication
+        val uri = android.net.Uri.parse("content://picker/workout-backup.zip")
+        val bytes = java.io.ByteArrayOutputStream()
+        val resolver = org.robolectric.Shadows.shadowOf(app.contentResolver)
+        resolver.registerOutputStream(uri, bytes)
+        resolver.registerInputStreamSupplier(uri) { bytes.toByteArray().inputStream() }
+        val record = SessionRecord(SessionDetails("one", "old", "Old program", 0, 5000,
+            "1970-01-01", "UTC", SessionStatus.Completed), emptyList())
+        runBlocking { app.workouts.recordSession(record) }
+        fun choose(button: String, action: String) {
+            ui.onNodeWithText(button).performScrollTo().performClick()
+            ui.runOnIdle {
+                val activity = org.robolectric.Shadows.shadowOf(ui.activity)
+                val request = activity.nextStartedActivityForResult.intent
+                org.junit.Assert.assertEquals(action, request.action)
+                org.junit.Assert.assertTrue(request.getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY, false))
+                activity.receiveResult(request, android.app.Activity.RESULT_OK, android.content.Intent().setData(uri))
+            }
+        }
+        ui.onNodeWithText("Settings").performClick()
+        choose("Export local backup", android.content.Intent.ACTION_CREATE_DOCUMENT)
+        waitFor("Backup saved.")
+        runBlocking { app.workouts.recordSession(record.copy(details = record.details.copy(id = "two"))) }
+        choose("Restore from file", android.content.Intent.ACTION_OPEN_DOCUMENT)
+        waitFor("Replace workout data?")
+        ui.onNodeWithText("Sessions: 1\n", substring = true).assertExists()
+        ui.onNodeWithText("Cancel").performClick()
+        org.junit.Assert.assertEquals(2, runBlocking { app.workouts.sessionLog().size })
+        choose("Restore from file", android.content.Intent.ACTION_OPEN_DOCUMENT)
+        waitFor("Replace workout data?")
+        ui.activityRule.scenario.recreate()
+        waitFor("Replace workout data?")
+        ui.onNodeWithText("Sessions: 1\n", substring = true).assertExists()
+        ui.onNodeWithText("Replace workout data").performClick()
+        waitFor("Workout data restored.")
+        org.junit.Assert.assertEquals(listOf(record.details), runBlocking { app.workouts.sessionLog() })
+    }
+
+    @Test
     fun manualUpdateFailureLeavesWorkoutNavigationAvailable() {
         waitFor("Settings")
         ui.onNodeWithText("Settings").performClick()

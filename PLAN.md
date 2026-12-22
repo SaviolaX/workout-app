@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. Next: **M2.5 — Local backup and restore**.
+Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. Next: **M2.6 — Personal use acceptance**.
 
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 
@@ -101,7 +101,9 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 - [x] **M2.4 — Progress statistics.** Per-exercise history and trends; sessions, duration, actual sets/reps, optional recorded weight; distinguish targets from confirmed results; handle no data. Verify calculations with fixtures.
   - History → Progress shows recorded work across all sessions and a completed-set chart per exercise. `./gradlew --offline -q :domain:test --tests '*ProgressTest'` and `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.progressShowsRecordedExerciseResultsAndReturnsFromSession'` passed. Fixtures cover partial sessions, skipped sets, missing and zero values, mixed modes and renamed exercises. Robolectric API 30 verified empty history, saved results and navigation across recreation.
   - `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed with the documented `ANDROID_HOME` (the first UI test invocation lacked it). No emulator or phone run.
-- [ ] **M2.5 — Local backup and restore.** Versioned user-selected export/import including programs, custom media and history; validate data, size and paths, preview and confirm replace behavior, transactional or rollback-capable import. No network. Test invalid archives, unsupported versions, backup round trip and restore failure.
+- [x] **M2.5 — Local backup and restore.** Versioned user-selected export/import including programs, custom media and history; validate data, size and paths, preview and confirm replace behavior, transactional or rollback-capable import. No network. Test invalid archives, unsupported versions, backup round trip and restore failure.
+  - `./gradlew --offline -q :data:testDebugUnitTest --tests '*WorkoutBackupsTest'` passed: empty/populated archives, archived exercise and PNG, program order, immutable history, invalid inputs, checkpoint protection and rollback on a late insert failure.
+  - `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.settingsBacksUpAndRequiresConfirmationBeforeReplacingWorkouts'` passed on Robolectric API 30. Full-suite execution exposed a cached application reference; after wiring backup dependencies explicitly, `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed. No emulator/phone run; real picker and restore acceptance remain in M2.6.
 - [ ] **M2.6 — Personal use acceptance.** Regression test full app on emulator and physical device, permission denial, offline use, backup round trip, accessibility and migrations. Document APK install/update and data preservation.
 
 ## M3 — Optional visual and convenience upgrades (deferred)
