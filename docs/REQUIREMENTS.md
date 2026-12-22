@@ -49,6 +49,8 @@ M1.1 persistence limits: preparation/rest 0–3600 seconds; sets and rounds 1–
 
 Animated local media, larger catalog (~100), offline voice prompts, accent customization, advanced workout structures and richer reports. Design for these extensions now without building them prematurely.
 
+**Idea under discussion, not scheduled: offline program sharing.** A user could paste a shared program code or AI-generated JSON, preview it and save a new editable program. This would import one program rather than restore a backup. The proposal matches built-in exercises by stable ID across languages, carries text descriptions for custom exercises, and lets the recipient resolve missing exercises without overwriting local ones. The interchange format and media support have not been decided.
+
 ## Nonfunctional acceptance
 
 - Fully functional offline; internet permitted only for the optional updater. No workout data may be sent. Startup checks are non-blocking, interval-limited and disableable. Manual checks, release notes, progress, cancellations and retries belong in Settings. Updates are always optional and must preserve local data.

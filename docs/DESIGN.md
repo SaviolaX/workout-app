@@ -26,6 +26,8 @@ Settings shows the installed version, manual check and persisted automatic check
 
 English default/fallback and Ukrainian (uk) translation from first UI implementation. Use Android string/plural resources and locale-aware formatting. Keep user-created names, notes and IDs unchanged. Natural Ukrainian translations, not transliteration; avoid assembling translated strings via concatenation. Provide language selection using the supported Android locale mechanism, with compatible fallback as needed; allow follow-system, English or Ukrainian. Test both languages and text expansion. Use local date/time formatting and clearly labeled kg, seconds, repetitions. Icons/media must not require baked-in English text.
 
+For built-in exercise names, prefer the term used for the same movement in contemporary Ukrainian coaching or physical therapy sources. Check the movement description: similar names can refer to different exercises. If no established Ukrainian term can be found, render the English name in Ukrainian letters. This review changes display labels, not stable exercise IDs or user-entered names.
+
 ## Exercise media and accessibility
 
 Every built-in exercise uses the same decorative, theme-tinted neutral icon. The localized name and instructions convey the exercise information to all users, including screen-reader users. Exercise-specific illustrations and their technique review are deferred.
