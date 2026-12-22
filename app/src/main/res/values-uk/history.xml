@@ -21,4 +21,13 @@
     <string name="rest_not_recorded">Час відпочинку не записано</string>
     <string name="history_reps">Підтверджено повторень: %1$d</string>
     <string name="history_weight">Записана вага: %1$s кг</string>
+    <string name="workout_progress">Прогрес</string>
+    <string name="back_progress">Назад до прогресу</string>
+    <string name="progress_workouts">Завершено тренувань: %1$d</string>
+    <string name="progress_work">Час виконання вправ за всі тренування: %1$s с</string>
+    <string name="no_exercise_progress">Ще немає записаних підходів.</string>
+    <string name="progress_trend">Виконані підходи за тренуваннями, від найновішого</string>
+    <string name="progress_session">%1$s · %2$s</string>
+    <string name="progress_sets">Виконано підходів: %1$d</string>
+    <string name="progress_weight">Найбільша записана вага: %1$s кг</string>
 </resources>

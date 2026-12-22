@@ -236,6 +236,32 @@ class NavigationTest {
     }
 
     @Test
+    fun progressShowsRecordedExerciseResultsAndReturnsFromSession() {
+        waitFor("Create program")
+        ui.onNodeWithText("History").performClick()
+        waitFor("Progress")
+        ui.onNodeWithText("Progress").performClick()
+        waitFor("No recorded exercise sets yet.")
+        ui.onNodeWithText("Back to sessions").performClick()
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val details = SessionDetails("s", "p", "Workout", 0, 5000, "1970-01-01", "UTC", SessionStatus.Completed)
+        val step = PerformedStep("e", "custom:x", "Test exercise", 1, 1, WorkMode.Repetitions,
+            10, StepStatus.Completed, 3210, 7, 2.5)
+        runBlocking { store.recordSession(SessionRecord(details, listOf(step))) }
+        ui.onNodeWithText("Progress").performClick()
+        waitFor("Completed workouts: 1")
+        ui.onNodeWithText("Test exercise").performClick()
+        waitFor("Completed sets: 1")
+        ui.onNodeWithText("Confirmed repetitions: 7").assertExists()
+        ui.onNodeWithText("Heaviest recorded weight: 2.5 kg").assertExists()
+        ui.onNodeWithText(" · Workout", substring = true).performClick()
+        waitFor("Completed sets: 1 · Skipped: 0")
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithText("Back to sessions").performClick()
+        waitFor("Completed sets: 1")
+    }
+
+    @Test
     fun calendarUsesRecordedDayAcrossYearBoundaryAndOpensEachSession() {
         waitFor("Create program")
         val store = (ui.activity.application as WorkoutApplication).workouts

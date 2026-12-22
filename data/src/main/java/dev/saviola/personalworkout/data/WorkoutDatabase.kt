@@ -76,6 +76,7 @@ internal interface WorkoutDao {
     @Query("SELECT * FROM sessions WHERE id = :id") suspend fun session(id: String): SessionRow?
     @Query("SELECT * FROM sessions ORDER BY startedAtMillis DESC, id") suspend fun log(): List<SessionRow>
     @Query("SELECT * FROM performed_steps WHERE sessionId = :id ORDER BY position") suspend fun steps(id: String): List<StepRow>
+    @Query("SELECT * FROM performed_steps ORDER BY sessionId, position") suspend fun allSteps(): List<StepRow>
 }
 
 @Database(

@@ -26,6 +26,7 @@ import dev.saviola.personalworkout.domain.ThemeMode
 import dev.saviola.personalworkout.domain.ProgramRepository
 import dev.saviola.personalworkout.domain.SessionDetails
 import dev.saviola.personalworkout.domain.SessionRecord
+import dev.saviola.personalworkout.domain.WorkoutProgress
 import dev.saviola.personalworkout.history.SessionHistory
 import dev.saviola.personalworkout.programs.ProgramEditorState
 import dev.saviola.personalworkout.programs.Programs
@@ -52,6 +53,7 @@ internal fun WorkoutApp(
     programs: ProgramRepository,
     sessionLog: suspend () -> List<SessionDetails>,
     session: suspend (String) -> SessionRecord?,
+    progress: suspend () -> WorkoutProgress,
     editor: ProgramEditorState,
     training: TrainingState,
     cueControls: @Composable () -> Unit,
@@ -96,7 +98,7 @@ internal fun WorkoutApp(
                 } else if (destination == Destination.Programs) {
                     Programs(programs, loadExercises, editor, training::start)
                 } else {
-                    SessionHistory(sessionLog, session)
+                    SessionHistory(sessionLog, session, progress)
                 }
             }
         }

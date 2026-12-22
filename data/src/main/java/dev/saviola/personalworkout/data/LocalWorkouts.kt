@@ -78,6 +78,14 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
 
     suspend fun sessionLog() = dao.log().map { it.details }
 
+    suspend fun progress(): WorkoutProgress {
+        val records = db.withTransaction {
+            val steps = dao.allSteps().groupBy({ it.sessionId }, { it.step })
+            dao.log().map { SessionRecord(it.details, steps[it.details.id].orEmpty()) }
+        }
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { calculateProgress(records) }
+    }
+
     suspend fun startWorkout(active: ActiveWorkout, started: Long, zone: ZoneId) = db.withTransaction {
         dao.start(CheckpointRow(sessionId = active.id, started = started, zone = zone.id,
             program = active.program.details, state = active.state))

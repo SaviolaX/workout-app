@@ -24,19 +24,29 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspend (String) -> SessionRecord?) {
+internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspend (String) -> SessionRecord?,
+    loadProgress: suspend () -> WorkoutProgress) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var date by rememberSaveable { mutableStateOf<String?>(null) }
     var program by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf<SessionStatus?>(null) }
     var calendar by rememberSaveable { mutableStateOf(false) }
+    var progress by rememberSaveable { mutableStateOf(false) }
+    var exercise by rememberSaveable { mutableStateOf<String?>(null) }
     var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var retry by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf<List<SessionDetails>?>(null) }
     var record by remember(selected) { mutableStateOf<SessionRecord?>(null) }
     var failed by remember(selected, retry) { mutableStateOf(false) }
     val id = selected
-    BackHandler(id != null || calendar) { if (id != null) selected = null else calendar = false }
+    BackHandler(id != null || calendar || progress) {
+        when {
+            id != null -> selected = null
+            progress && exercise != null -> exercise = null
+            progress -> progress = false
+            else -> calendar = false
+        }
+    }
     LaunchedEffect(id, retry) {
         try {
             if (id == null) rows = log()
@@ -58,6 +68,7 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
             Button(onClick = { retry++ }) { Text(stringResource(R.string.retry)) }
         }
         id != null -> record?.let { SessionView(it, timestamp(it.details)) } ?: CircularProgressIndicator()
+        progress -> ProgressView(loadProgress, exercise, { exercise = it }, { progress = false }, ::timestamp) { selected = it }
         sessions == null -> CircularProgressIndicator()
         calendar -> SessionCalendar(sessions, LocalDate.parse(day), { day = it.toString() },
             { calendar = false }) { row -> HistoryRow(row, timestamp(row)) { selected = row.id } }
@@ -70,7 +81,10 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
             } }
             LazyColumn {
                 item {
-                    TextButton(onClick = { date?.let { day = it }; calendar = true }) { Text(stringResource(R.string.workout_calendar)) }
+                    Row {
+                        TextButton(onClick = { date?.let { day = it }; calendar = true }) { Text(stringResource(R.string.workout_calendar)) }
+                        TextButton(onClick = { progress = true }) { Text(stringResource(R.string.workout_progress)) }
+                    }
                 }
                 if (sessions.isEmpty()) {
                     item { Text(stringResource(R.string.no_history)) }
