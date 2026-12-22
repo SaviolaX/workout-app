@@ -4,9 +4,9 @@ A personal, offline-first Android workout assistant for creating custom workout 
 
 Built with Kotlin and Jetpack Compose. No advertisements, accounts, backend, analytics or required internet connection during use.
 
-**Status:** [Version 0.4.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.4.0) includes optional in-app updates and an offline bilingual library of 15 searchable exercises. The development build also supports creating programs and running timed or repetition-based workouts with screen-off timing, sound, vibration and notification controls. Interrupted workouts can resume from a saved checkpoint. A local log shows each session’s date and outcome.
+**Latest stable release: [0.5.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.5.0).** Update from Settings or download [workout-0.5.0.apk](https://github.com/SaviolaX/workout-app/releases/download/v0.5.0/workout-0.5.0.apk).
 
-The development build also lets you create personal exercises with local JPEG or PNG images. Archived exercises remain usable in existing programs. History can be filtered by date, program and outcome; each session shows recorded set results.
+Build programs from 20 English/Ukrainian exercises or create personal exercises with local images. Run workouts with screen-off timing, cues and notification controls, and resume interrupted sessions. Browse the calendar or filter history by date, program and outcome to see recorded set results.
 
 ## Project documents
 

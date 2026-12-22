@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: M0, M1 and M2.1–M2.3 are complete. Next: **M2.4 — Progress statistics**.
+Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. Next: **M2.4 — Progress statistics**.
 
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 

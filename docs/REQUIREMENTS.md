@@ -1,6 +1,6 @@
 # Product requirements
 
-Status: target specification, not implemented. Task order and completion are tracked in [PLAN](../PLAN.md). Proposed defaults may be refined with the owner; do not silently promote optional ideas to mandatory scope.
+This specification covers both shipped and planned behavior. Version 0.5.0 includes the workout prototype, personal exercises, history and calendar. Progress statistics and local backup/restore are planned. See [PLAN](../PLAN.md) for individual acceptance checks and remaining tasks.
 
 ## Scope
 

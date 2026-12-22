@@ -1,14 +1,20 @@
 # Releases and application updates
 
-Status: [0.4.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.4.0) is published. From 0.3.1, check for the update in Settings. For a manual upgrade, install `workout-0.4.0.apk` over the existing app. The identical `workout.apk` remains available for installed update clients; the checksum file covers both names. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+Latest stable release: [0.5.0 (code 7)](https://github.com/SaviolaX/workout-app/releases/tag/v0.5.0). In a signed release build from 0.3.1 onward, check for updates in Settings, download the update and confirm installation. For a manual upgrade, install [workout-0.5.0.apk](https://github.com/SaviolaX/workout-app/releases/download/v0.5.0/workout-0.5.0.apk) over the existing release. The in-app updater uses the identical `workout.apk`; `workout.apk.sha256` covers both filenames.
 
-## Branches and authorization
+## 0.5.0 release record
 
-Candidate 0.5.0 (code 7) updates 0.4.0 in place. Proposed release notes: create and edit offline programs, run timed or repetition workouts with background controls and interruption recovery, manage personal exercises with local images, and browse recorded sessions by date or calendar. The bilingual built-in catalog now includes 20 exercises. Older history keeps its recorded values; previous versions did not measure per-set rest.
+[PR #6](https://github.com/SaviolaX/workout-app/pull/6) shipped offline program editing, background workout controls and recovery, personal exercises with local images, and session history with filters and a calendar. The bilingual catalog contains 20 built-in exercises. For older sessions, history leaves unmeasured rest times unknown.
+
+The [publication workflow](https://github.com/SaviolaX/workout-app/actions/runs/51025452651) succeeded for tag `v0.5.0` at `271d339`. Both published APKs passed `sha256sum -c` and `cmp`. `release.json` matched the downloaded bytes (10,024,876; SHA-256 `fc80a693af63ad4491f6da04326769e56a15092f5a4db7d24cca58a1876647a8`). `aapt2` confirmed `dev.saviola.personalworkout`, version 0.5.0/code 7; `apksigner` verified the release signer documented below.
 
 Candidate verification: release guard fixtures, debug assembly, JVM tests, debug/release lint and a signed release build passed. `aapt2 dump badging` and `apksigner verify --print-certs` confirmed the stable package, code 7 and existing release signer. On an isolated API 30 emulator, installed the checksum-verified published 0.4.0, selected dark appearance and installed the signed candidate with `adb install -r`. First-install time and the dark selection were retained; cold launch, custom exercise library and History calendar entry passed. This was a manual candidate upgrade, not a live stable-channel download. No candidate installation on the owner’s phone.
 
 **0.3.1 (code 5)** is the first published version with the install action. The 0.3.0 workflow built and signed the APK but stopped before creating a release. Its tag remains unchanged. See [M0.16](../PLAN.md) for the device verification record.
+
+## Branches and authorization
+
+Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
 
 Follow the [agent workflow](../AGENTS.md). Work on develop; main receives only owner-authorized release PRs. In this single-maintainer repository the owner can review their own PR diff and merge after required CI succeeds. GitHub requires the PR and check, but zero approving reviews from other accounts. Direct pushes, force pushes and deletion remain blocked, with no bypass actors. The owner must approve the specific scope, commit and version; development approval does not count.
 
