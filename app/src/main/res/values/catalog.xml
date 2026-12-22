@@ -85,4 +85,12 @@
     <string name="split_squat_cue">Stand with one foot forward and the rear heel raised. Keep your feet in place as you bend both knees and lower your hips, then straighten your legs. Change the leading foot for the next set.</string>
     <string name="single_leg_calf_raise">Single-leg calf raise</string>
     <string name="single_leg_calf_raise_cue">Stand on one foot beside a stable support. Touch it lightly for balance. Rise onto the ball of your foot and slowly lower your heel. Switch feet for the next set.</string>
+    <string name="step_jack">Step jack</string>
+    <string name="step_jack_cue">Start with feet together. Step one foot out to the side as you sweep your arms up. Bring the foot back and lower your arms. Alternate sides without jumping. Count each step out once.</string>
+    <string name="step_touch">Side step and touch</string>
+    <string name="step_touch_cue">Step to the right and tap your left toes beside your right foot. Repeat to the left. Keep your knees soft and count each tap once.</string>
+    <string name="heel_dig">Alternating heel dig</string>
+    <string name="heel_dig_cue">Stand upright, then tap one heel on the floor just in front of you with toes lifted. Bring the foot back under your hips and switch sides. Count each heel tap once.</string>
+    <string name="standing_cross_crunch">Standing cross-body crunch</string>
+    <string name="standing_cross_crunch_cue">Stand tall with arms bent. Lift one knee and turn your chest gently toward it, bringing the opposite elbow closer without pulling on your neck. Lower and alternate sides. Count each knee lift once.</string>
 </resources>
