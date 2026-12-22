@@ -37,4 +37,8 @@ internal val catalog = listOf(
     CatalogItem("shoulder_tap", R.string.shoulder_tap, R.string.shoulder_tap_cue, R.string.core),
     CatalogItem("march_in_place", R.string.march_in_place, R.string.march_in_place_cue, R.string.cardio),
     CatalogItem("side_leg_raise", R.string.side_leg_raise, R.string.side_leg_raise_cue),
+    CatalogItem("knee_push_up", R.string.knee_push_up, R.string.knee_push_up_cue),
+    CatalogItem("sumo_squat", R.string.sumo_squat, R.string.sumo_squat_cue),
+    CatalogItem("crunch", R.string.crunch, R.string.crunch_cue, R.string.core),
+    CatalogItem("butt_kicks", R.string.butt_kicks, R.string.butt_kicks_cue, R.string.cardio),
 )

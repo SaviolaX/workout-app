@@ -53,4 +53,12 @@
     <string name="march_in_place_cue">Stand upright. Lift one knee to a comfortable height, lower that foot and repeat with the other leg. Swing your arms as you march. Each knee lift counts as one repetition.</string>
     <string name="side_leg_raise">Standing side leg raise</string>
     <string name="side_leg_raise_cue">Stand tall and shift your weight onto one leg. With toes facing forward, lift the other leg out to the side without leaning. Lower it and alternate sides. Count each lift once.</string>
+    <string name="knee_push_up">Knee push-up</string>
+    <string name="knee_push_up_cue">Start on your hands and knees. Move your knees back until your shoulders, hips and knees form a straight line. Bend your elbows to lower your chest, then press back up.</string>
+    <string name="sumo_squat">Sumo squat</string>
+    <string name="sumo_squat_cue">Stand with feet wider than your shoulders and toes turned slightly out. Bend your hips and knees, keeping your knees in line with your toes. Press through both feet to stand.</string>
+    <string name="crunch">Crunch</string>
+    <string name="crunch_cue">Lie on your back with knees bent and feet flat. Cross your arms over your chest. Lift your shoulder blades just off the floor, keeping your neck relaxed, then lower slowly.</string>
+    <string name="butt_kicks">Butt kicks</string>
+    <string name="butt_kicks_cue">Jog lightly in place, bending one knee at a time to lift your heel toward your buttocks. Stay upright and land softly. Count each heel lift once.</string>
 </resources>

@@ -306,6 +306,24 @@ class NavigationTest {
     }
 
     @Test
+    @Config(qualifiers = "uk")
+    fun findsFourNewHomeExercisesByLocalizedName() {
+        waitFor("Вправи")
+        ui.onNodeWithText("Вправи").performClick()
+        waitFor("Пошук вправ")
+        val searches = mapOf(
+            "з колін" to R.string.knee_push_up,
+            "сумо" to R.string.sumo_squat,
+            "скручу" to R.string.crunch,
+            "до сідниць" to R.string.butt_kicks,
+        )
+        for ((query, name) in searches) {
+            ui.onNodeWithText("Пошук вправ").performTextReplacement(query)
+            ui.onNodeWithText(ui.activity.getString(name)).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun equipmentAndNameFilterOpenLocalExerciseDetails() {
         waitFor("Exercises")
         ui.onNodeWithText("Exercises").performClick()
