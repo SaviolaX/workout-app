@@ -93,4 +93,12 @@
     <string name="heel_dig_cue">Stand upright, then tap one heel on the floor just in front of you with toes lifted. Bring the foot back under your hips and switch sides. Count each heel tap once.</string>
     <string name="standing_cross_crunch">Standing cross-body crunch</string>
     <string name="standing_cross_crunch_cue">Stand tall with arms bent. Lift one knee and turn your chest gently toward it, bringing the opposite elbow closer without pulling on your neck. Lower and alternate sides. Count each knee lift once.</string>
+    <string name="clamshell">Clamshell</string>
+    <string name="clamshell_cue">Lie on your side with knees bent and feet together. Keep your pelvis still as you lift the top knee, then lower it. Switch sides for the next set.</string>
+    <string name="side_lying_leg_lift">Side-lying leg lift</string>
+    <string name="side_lying_leg_lift_cue">Lie on your side and bend your bottom leg for balance. Keep your top leg straight and toes facing forward. Lift and lower it without rolling your hips back. Change sides for the next set.</string>
+    <string name="quadruped_hip_extension">Bent-knee kickback</string>
+    <string name="quadruped_hip_extension_cue">Start on hands and knees. Keep one knee bent as you lift that thigh behind you, stopping before your lower back arches. Lower the knee under your hip. Switch legs for the next set.</string>
+    <string name="quadruped_hip_abduction">Bent-knee side lift</string>
+    <string name="quadruped_hip_abduction_cue">Start on hands and knees with your back level. Keep one knee bent and lift it out to the side without turning your torso. Lower with control and switch legs for the next set.</string>
 </resources>
