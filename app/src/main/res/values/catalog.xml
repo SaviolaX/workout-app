@@ -1,4 +1,7 @@
 <resources>
+    <string name="library_result_count">Results: %1$d</string>
+    <string name="reset_library_filters">Clear search and filters</string>
+    <string name="exercise_card_metadata">%1$s · %2$s</string>
     <string name="library_error">Couldn’t open the exercise library.</string>
     <string name="all_categories">All categories</string>
     <string name="search_exercises">Search exercises</string>

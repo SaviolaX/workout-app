@@ -1,4 +1,7 @@
 <resources>
+    <string name="library_result_count">Знайдено: %1$d</string>
+    <string name="reset_library_filters">Очистити пошук і фільтри</string>
+    <string name="exercise_card_metadata">%1$s · %2$s</string>
     <string name="library_error">Не вдалося відкрити бібліотеку вправ.</string>
     <string name="all_categories">Усі категорії</string>
     <string name="search_exercises">Пошук вправ</string>

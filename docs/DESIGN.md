@@ -22,6 +22,8 @@ History → Progress covers all recorded sessions independently of the list filt
 
 Use the owner's clickable browser prototype as a visual reference for layout, navigation and control placement in native Compose screens. Its demo programs, settings, repetition timing and completion rules do not define Android behavior; the requirements and workout engine remain authoritative.
 
+The exercise library adapts Pulse's search-first layout and card grid to the native catalog. Cards wrap long names and show category and equipment; the grid adapts to available width. Search and filters show a result count, with a reset action when nothing matches.
+
 Use Material 3 semantic color roles and centrally managed typography, spacing, shapes and iconography. Compose theme provides light/dark/system mode; use a single coherent palette for first version (proposed neutral charcoal/slate with teal accent, subject to owner preference). No arbitrary hard-coded colors or duplicated typography inside screens. Theme customization later should change token values, not copy UI. Ensure phase state uses text/icons as well as color. Prefer clear contrast and large controls (at least standard Android touch-target guidance), readable numeric timer and scaling at larger font sizes. Dynamic color and alternative accents may be added later.
 
 ## Localization

@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. M2 acceptance and the Ukrainian naming review are complete on develop. Current priorities: apply the owner's exercise names and adapt the native interface from the Pulse prototype.
+Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. M2 acceptance, the owner's bilingual exercise names and the first Pulse screen (exercise library) are complete on develop. Current priority: continue the native interface adaptation.
 
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 
@@ -113,7 +113,9 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 
 - [x] **Names — Apply the owner's bilingual exercise name table.** Both locales reflect all 44 rows; the library and program picker offer 43 movements. Both reverse-lunge IDs remain usable in saved workouts and history.
   - `./gradlew --offline -q :app:testDebugUnitTest --tests '*CatalogTest' --tests '*NavigationTest'` passed, including Ukrainian search and running a saved mixed workout with both lunge IDs through recreation and history persistence. `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. No device test.
-- [ ] **Interface — Adapt the first native screen from Pulse.** Agree on the first screen and its acceptance criteria with the owner. Use the prototype for layout, navigation and controls as described in [Design](docs/DESIGN.md#visual-system).
+- [x] **Interface — Adapt the exercise library from Pulse.** Responsive exercise cards with category/equipment, localized search and filters, visible result count and an empty-state reset. Cards open existing details; custom exercise creation remains available.
+  - `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. Covered Ukrainian long-name search, empty-state reset to all 43 movements, combined filtering, details and custom exercise editing. No connected device available for visual acceptance.
+- [ ] **Interface follow-up — Programs.** Adapt saved program cards and their start/edit actions from the Pulse reference. Preserve the empty state and program management actions; verify both languages and opening the editor and player. A separate dashboard with daily goals would require a product decision.
 
 ## M3 — Optional visual and convenience upgrades (deferred)
 

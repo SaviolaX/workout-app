@@ -394,6 +394,10 @@ class NavigationTest {
             ui.onNodeWithText("Пошук вправ").performTextReplacement(query)
             ui.onNodeWithText(ui.activity.getString(name)).performScrollTo().assertIsDisplayed()
         }
+        ui.onNodeWithText("Пошук вправ").performTextReplacement("неіснуюча вправа")
+        ui.onNodeWithText("Знайдено: 0").assertIsDisplayed()
+        ui.onNodeWithText("Очистити пошук і фільтри").performClick()
+        ui.onNodeWithText("Знайдено: 43").assertIsDisplayed()
     }
 
     @Test
