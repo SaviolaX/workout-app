@@ -66,7 +66,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
     fun close() { editor.close(); error = 0 }
     val draft = editor.draft
     BackHandler(enabled = draft != null) { if (!busy) close() }
-    if (error != 0) {
+    if (error != 0 && error != R.string.invalid_program) {
         Text(stringResource(error), color = MaterialTheme.colorScheme.error)
         if (error == R.string.program_error) Action(R.string.retry) { error = 0; refresh++ }
     }
@@ -87,7 +87,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         return
     }
     if (draft != null) {
-        ProgramEditor(draft, exercises, change = { editor.draft = it; error = 0 }, save = { save(draft) }, cancel = ::close)
+        ProgramEditor(draft, exercises, invalid = error == R.string.invalid_program, change = { editor.draft = it; error = 0 }, save = { save(draft) }, cancel = ::close)
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {

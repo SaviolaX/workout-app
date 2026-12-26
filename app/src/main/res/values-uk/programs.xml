@@ -1,4 +1,7 @@
 <resources>
+    <string name="program_settings">Параметри програми</string>
+    <string name="editor_exercises">Вправи: %1$d</string>
+    <string name="editor_entry_title">%1$d. %2$s</string>
     <string name="save_program_prompt">Зберегти програму?</string>
     <string name="dont_save">Не зберігати</string>
     <string name="save">Зберегти</string>

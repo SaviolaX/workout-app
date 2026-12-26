@@ -140,6 +140,8 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 
 - [x] **Programs navigation — Offer Save or Don’t save.** Both choices return to the list for a valid draft; Save uses the existing editor validation. Verified both actions on the Ukrainian API 30 emulator. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.homeClosesUntouchedProgramAndOffersToSaveChanges'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed, including saving after visiting History and reopening the list across recreation. No phone run.
 
+- [x] **Program editor — Group settings and keep Add and Save reachable.** Numbered cards group each exercise’s tracking mode, target, sets and rest with reorder controls. API 30 Ukrainian emulator at 130% font: `OfflineEditorTest#saveReorderAndReopenMixedProgram` created a mixed program, moved the timed set first, saved and reopened the editor with the edited 17-rep target intact. Submitting an unnamed program showed validation with both footer actions visible. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed. No phone run.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.

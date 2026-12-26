@@ -1,4 +1,7 @@
 <resources>
+    <string name="program_settings">Program settings</string>
+    <string name="editor_exercises">Exercises: %1$d</string>
+    <string name="editor_entry_title">%1$d. %2$s</string>
     <string name="save_program_prompt">Save program?</string>
     <string name="dont_save">Don’t save</string>
     <string name="save">Save</string>

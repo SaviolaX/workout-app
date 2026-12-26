@@ -75,22 +75,28 @@ class OfflineEditorTest {
         val name = "QA-${UUID.randomUUID()}"
         startupControl(R.string.create_program).performClick()
         editorControl(R.string.program_name).performTextReplacement(name)
-        editorControl(R.string.add_exercise).performClick()
+        ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
         ui.onNodeWithText(label(R.string.squat)).performScrollTo().performClick()
         editorControl(R.string.reps).performClick()
-        editorControl(R.string.add_exercise).performClick()
+        editorControl(R.string.rep_target).performTextReplacement("17")
+        ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
         ui.onNodeWithText(label(R.string.plank)).performScrollTo().performClick()
         val up = hasText(label(R.string.move_up)) and isEnabled()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(up)
         ui.onNode(up).performScrollTo().performClick()
-        editorControl(R.string.save_program).performClick()
+        ui.onNodeWithText(label(R.string.save_program)).assertIsDisplayed().performClick()
         ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
         try {
             ui.activityRule.scenario.recreate()
             ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, name)).performClick()
+            ui.onNodeWithText(label(R.string.edit_item)).performClick()
+            editorControl(R.string.rep_target)
+            ui.onNodeWithText("17").assertIsDisplayed()
             runBlocking {
                 val program = store.program(store.programs().single { it.name == name }.id)!!
                 assertEquals(listOf("builtin:plank", "builtin:squat"), program.entries.map { it.exerciseId })
+                assertEquals(17, program.entries.last().target)
                 assertEquals(listOf(WorkMode.Timed, WorkMode.Repetitions), program.entries.map { it.mode })
             }
         } finally {
