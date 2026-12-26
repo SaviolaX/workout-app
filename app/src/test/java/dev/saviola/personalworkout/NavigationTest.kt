@@ -383,6 +383,19 @@ class NavigationTest {
     }
 
     @Test
+    @Config(qualifiers = "uk-w360dp-h640dp")
+    fun adjacentExerciseCardsShareTheirTopAndBottomEdges() {
+        waitFor("Вправи")
+        ui.onNodeWithText("Вправи").performClick()
+        waitFor("Знайдено: 43")
+        val squat = ui.onNodeWithText("Присідання").fetchSemanticsNode().boundsInRoot
+        val lunge = ui.onNodeWithText("Зворотні випади").fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue(squat.right < lunge.left)
+        org.junit.Assert.assertEquals(squat.top, lunge.top, 0f)
+        org.junit.Assert.assertEquals(squat.bottom, lunge.bottom, 0f)
+    }
+
+    @Test
     @Config(qualifiers = "uk")
     fun findsWallPushUpByUkrainianNameAndEquipment() {
         waitFor("Вправи")

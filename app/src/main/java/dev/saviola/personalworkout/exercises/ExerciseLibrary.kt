@@ -4,7 +4,8 @@ import android.database.sqlite.SQLiteException
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -78,52 +79,57 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
         (equipment == 0 || resources.getResourceEntryName(equipment) == it.equipment) &&
         (category == 0 || resources.getResourceEntryName(category) == it.category) &&
         it.name.contains(query.trim(), ignoreCase = true) }
-    val resultCount = matches.size + custom.size
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(160.dp),
-        horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
-        verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column {
-                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_exercises)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-                FlowRow {
-                    FilterMenu(R.string.all_equipment, catalog.map { it.equipment }.distinct(), equipment) { equipment = it }
-                    FilterMenu(R.string.all_categories, catalog.map { it.category }.distinct(), category) { category = it }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                    Text(stringResource(R.string.library_result_count, resultCount),
-                        modifier = Modifier.align(androidx.compose.ui.Alignment.CenterVertically),
-                        style = MaterialTheme.typography.labelLarge)
-                    TextButton(onClick = { editing = true }) { Text(stringResource(R.string.create_exercise)) }
-                }
-                if (resultCount == 0) {
-                    Text(stringResource(R.string.no_matches))
-                    if (query.isNotEmpty() || equipment != 0 || category != 0) {
-                        TextButton(onClick = { query = ""; equipment = 0; category = 0 }) {
-                            Text(stringResource(R.string.reset_library_filters))
-                        }
+    val cards = custom.map { ExerciseTile(it.id, it.name, metadataLabel(it.category), metadataLabel(it.equipment)) } +
+        matches.map { ExerciseTile(it.id, stringResource(it.name), stringResource(it.category), stringResource(it.equipment)) }
+    ExerciseGrid(cards, onOpen = { selected = it }) {
+        Column {
+            OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_exercises)) },
+                singleLine = true, modifier = Modifier.fillMaxWidth())
+            FlowRow {
+                FilterMenu(R.string.all_equipment, catalog.map { it.equipment }.distinct(), equipment) { equipment = it }
+                FilterMenu(R.string.all_categories, catalog.map { it.category }.distinct(), category) { category = it }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                Text(stringResource(R.string.library_result_count, cards.size),
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.CenterVertically),
+                    style = MaterialTheme.typography.labelLarge)
+                TextButton(onClick = { editing = true }) { Text(stringResource(R.string.create_exercise)) }
+            }
+            if (cards.isEmpty()) {
+                Text(stringResource(R.string.no_matches))
+                if (query.isNotEmpty() || equipment != 0 || category != 0) {
+                    TextButton(onClick = { query = ""; equipment = 0; category = 0 }) {
+                        Text(stringResource(R.string.reset_library_filters))
                     }
                 }
             }
         }
-        items(custom, key = { it.id }) { item ->
-            ExerciseCard(item.name, metadataLabel(item.category), metadataLabel(item.equipment)) { selected = item.id }
-        }
-        items(matches, key = { it.id }) { item ->
-            ExerciseCard(stringResource(item.name), stringResource(item.category), stringResource(item.equipment)) { selected = item.id }
-        }
     }
 }
 
+private data class ExerciseTile(val id: String, val name: String, val category: String, val equipment: String)
+
 @Composable
-private fun ExerciseCard(name: String, category: String, equipment: String, open: () -> Unit) {
-    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-            Text(name, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.exercise_card_metadata, category, equipment),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, header: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = WorkoutSpacing.optionGap
+        val columns = ((maxWidth + gap) / (160.dp + gap)).toInt().coerceAtLeast(1)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(gap)) {
+            item(key = "header") { header() }
+            items(cards.chunked(columns), key = { it.first().id }) { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (card in row) {
+                        OutlinedCard(onClick = { onOpen(card.id) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(gap)) {
+                                Text(card.name, style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.exercise_card_metadata, card.category, card.equipment),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }
