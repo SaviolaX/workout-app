@@ -134,6 +134,8 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 
 - [x] **Primary navigation — Pulse bottom bar.** Four icon-only destinations and a prominent central create/resume-draft action. On the 720×1280 API 30 emulator at 130% font, all five labeled accessibility controls were visible together and tappable in Ukrainian and English; the former top tabs clipped Settings. `OfflineEditorTest` passed both device tests. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed, including draft return, Back and player flows. No phone or spoken TalkBack check.
 
+- [x] **Active workout — Emphasize the current target and rest preview.** Timed work, manual reps and rest show their own target card; actions precede secondary set details and adapt to larger text. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.playsMixedProgramAndRetainsPauseOnRecreation'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. Ukrainian API 30 emulator at 130% font: verified a multiline exercise name and timer, pause/resume, skip to rest with the next exercise, skip to reps, dismiss stop, enter six reps and confirm completion, then confirm stop in another run. No phone run.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.

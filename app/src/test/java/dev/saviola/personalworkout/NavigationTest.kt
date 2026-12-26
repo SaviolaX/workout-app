@@ -185,10 +185,10 @@ class NavigationTest {
         org.robolectric.Shadows.shadowOf(manager).setNotificationsEnabled(false)
         waitFor("No saved programs yet.")
         val store = (ui.activity.application as WorkoutApplication).workouts
-        val timed = ProgramEntry("one", "builtin:lunge", WorkMode.Timed, 3600, 1, 0)
+        val timed = ProgramEntry("one", "builtin:lunge", WorkMode.Timed, 3600, 1, 300)
         runBlocking {
             store.saveProgram(WorkoutProgram(ProgramDetails("mixed", "Mixed", 0, 1, 0, 0),
-                listOf(timed, timed.copy(id = "two", exerciseId = "builtin:reverse_lunge", mode = WorkMode.Repetitions, target = 5))))
+                listOf(timed, timed.copy(id = "two", exerciseId = "builtin:squat", mode = WorkMode.Repetitions, target = 5))))
         }
         ui.activityRule.scenario.recreate()
         waitFor("Start workout")
@@ -201,6 +201,9 @@ class NavigationTest {
         ui.onNodeWithText("Resume").performScrollTo().performClick()
         waitFor("Pause")
         ui.onNodeWithText("Skip").performScrollTo().performClick()
+        waitFor("Rest")
+        ui.onNodeWithText(ui.activity.getString(R.string.player_next, ui.activity.getString(R.string.squat))).assertExists()
+        ui.onNodeWithText("Skip").performScrollTo().performClick()
         waitFor("Completed repetitions")
         ui.onNodeWithText("Completed repetitions").performScrollTo().performTextReplacement("4")
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
@@ -210,7 +213,7 @@ class NavigationTest {
         ui.onNodeWithText("Workout complete").assertIsDisplayed()
         runBlocking {
             val record = store.session(store.sessionLog().single().id)!!
-            org.junit.Assert.assertEquals(listOf("builtin:lunge", "builtin:reverse_lunge"), record.steps.map { it.exerciseId })
+            org.junit.Assert.assertEquals(listOf("builtin:lunge", "builtin:squat"), record.steps.map { it.exerciseId })
             org.junit.Assert.assertEquals(listOf(StepStatus.Skipped, StepStatus.Completed), record.steps.map { it.status })
             org.junit.Assert.assertEquals(4, record.steps.last().actualReps)
         }

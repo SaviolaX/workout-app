@@ -67,9 +67,11 @@ internal fun WorkoutPlayer(training: TrainingState) {
     var stopping by rememberSaveable { mutableStateOf(false) }
     BackHandler { if (state.finished) training.close() else stopping = true }
     fun send(action: PlayerAction) = training.dispatch(engine, state.revision, action)
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(WorkoutSpacing.screen)) {
+    val scroll = key(state.phase, state.index) { rememberScrollState() }
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(WorkoutSpacing.screen),
+        verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
         Text(engine.plan.program.name, style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(when (state.phase) {
+        val phaseLabel = stringResource(when (state.phase) {
             Phase.Preparation -> R.string.player_prepare
             Phase.TimedWork -> R.string.timed
             Phase.RepWork -> R.string.reps
@@ -77,7 +79,9 @@ internal fun WorkoutPlayer(training: TrainingState) {
             Phase.Completed -> R.string.player_complete
             Phase.Cancelled -> R.string.player_cancelled
             Phase.Interrupted -> R.string.player_interrupted
-        }), style = MaterialTheme.typography.headlineMedium)
+        })
+        val activePhase = state.phase == Phase.TimedWork || state.phase == Phase.RepWork || state.phase == Phase.Rest
+        if (!activePhase || training.recovering) Text(phaseLabel, style = MaterialTheme.typography.headlineMedium)
         if (state.finished) {
             Button(onClick = training::close) { Text(stringResource(R.string.player_done)) }
             return@Column
@@ -93,20 +97,26 @@ internal fun WorkoutPlayer(training: TrainingState) {
         val sets = engine.plan.sets
         val set = sets[state.index]
         val remaining = engine.remainingMillis
-        val exerciseName = name(set.entry.exerciseId, training)
+        val next = sets.getOrNull(state.index + 1)
+        val nextName = next?.let { name(it.entry.exerciseId, training) }
         if (state.phase == Phase.Preparation && remaining != null) {
-            PreparationCountdown(remaining, engine.plan.program.preparationSeconds, exerciseName)
+            PreparationCountdown(remaining, engine.plan.program.preparationSeconds, name(set.entry.exerciseId, training))
         } else {
-            ExercisePicture(training.image(set.entry.exerciseId))
-            Text(exerciseName, style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.player_progress, state.index + 1, sets.size))
-            Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets))
-            Text(if (remaining == null) stringResource(R.string.player_target, set.entry.target)
-                else stringResource(R.string.player_seconds, (remaining + 999) / 1000), style = MaterialTheme.typography.displayMedium)
-            val next = sets.getOrNull(state.index + 1)
-            if (next != null) Text(stringResource(R.string.player_next, name(next.entry.exerciseId, training)))
+            val resting = state.phase == Phase.Rest
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                color = if (resting) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
+                Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    Text(phaseLabel, style = MaterialTheme.typography.labelLarge)
+                    if (!resting) Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.headlineSmall)
+                    Text(if (remaining == null) stringResource(R.string.player_target, set.entry.target)
+                        else stringResource(R.string.player_seconds, (remaining + 999) / 1000),
+                        style = MaterialTheme.typography.displayMedium)
+                    if (resting && nextName != null) Text(stringResource(R.string.player_next, nextName),
+                        style = MaterialTheme.typography.titleLarge)
+                }
+            }
         }
-        if (state.paused) Text(stringResource(R.string.player_paused))
+        if (state.paused) Text(stringResource(R.string.player_paused), style = MaterialTheme.typography.titleMedium)
         if (state.phase == Phase.RepWork) {
             var reps by rememberSaveable(state.index) { mutableStateOf(set.entry.target.toString()) }
             var weight by rememberSaveable(state.index) { mutableStateOf("") }
@@ -118,13 +128,22 @@ internal fun WorkoutPlayer(training: TrainingState) {
                 (weight.isBlank() || (kg != null && kg.isFinite() && kg >= 0)),
                 onClick = { count?.let { send(PlayerAction.Confirm(it, kg)) } }) { Text(stringResource(R.string.confirm_set)) }
         }
-        Row {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             Button(onClick = { send(if (state.paused) PlayerAction.Resume else PlayerAction.Pause) }) {
                 Text(stringResource(if (state.paused) R.string.player_resume else R.string.player_pause))
             }
             TextButton(enabled = !state.paused, onClick = { send(PlayerAction.Skip) }) { Text(stringResource(R.string.player_skip)) }
+            TextButton(onClick = { stopping = true }) { Text(stringResource(R.string.player_stop)) }
         }
-        TextButton(onClick = { stopping = true }) { Text(stringResource(R.string.player_stop)) }
+        if (activePhase) {
+            HorizontalDivider()
+            Text(stringResource(R.string.player_progress, state.index + 1, sets.size))
+            Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets))
+            if (state.phase != Phase.Rest) {
+                ExercisePicture(training.image(set.entry.exerciseId))
+                if (nextName != null) Text(stringResource(R.string.player_next, nextName), style = MaterialTheme.typography.titleMedium)
+            }
+        }
     }
     if (stopping && !state.finished) AlertDialog(onDismissRequest = { stopping = false },
         title = { Text(stringResource(R.string.confirm_stop)) },
