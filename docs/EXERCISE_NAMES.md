@@ -1,5 +1,7 @@
 # Ukrainian catalog names
 
+The owner's bilingual table supersedes the label choices in the historical review below. Current labels are in the [English](../app/src/main/res/values/catalog.xml) and [Ukrainian](../app/src/main/res/values-uk/catalog.xml) resources. The library and program picker show 43 movements: new reverse-lunge selections use `builtin:lunge`; `builtin:reverse_lunge` remains readable for existing workouts and backups.
+
 Review of the 44 built-in IDs on 2026-12-26. The [Ukrainian resources](../app/src/main/res/values-uk/catalog.xml) contain the display labels. The IDs below omit `builtin:`. Sources are terminology references, not sources of artwork or training prescriptions. Where a source shows a related variation, the app's own cue determines the equipment, direction and position in the label.
 
 | IDs reviewed | Decision and movement check | Ukrainian references |

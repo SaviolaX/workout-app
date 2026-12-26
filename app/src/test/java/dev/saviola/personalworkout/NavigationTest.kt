@@ -147,10 +147,10 @@ class NavigationTest {
         org.robolectric.Shadows.shadowOf(manager).setNotificationsEnabled(false)
         waitFor("No saved programs yet.")
         val store = (ui.activity.application as WorkoutApplication).workouts
-        val timed = ProgramEntry("one", "builtin:squat", WorkMode.Timed, 3600, 1, 0)
+        val timed = ProgramEntry("one", "builtin:lunge", WorkMode.Timed, 3600, 1, 0)
         runBlocking {
             store.saveProgram(WorkoutProgram(ProgramDetails("mixed", "Mixed", 0, 1, 0, 0),
-                listOf(timed, timed.copy(id = "two", mode = WorkMode.Repetitions, target = 5))))
+                listOf(timed, timed.copy(id = "two", exerciseId = "builtin:reverse_lunge", mode = WorkMode.Repetitions, target = 5))))
         }
         ui.activityRule.scenario.recreate()
         waitFor("Start workout")
@@ -172,6 +172,7 @@ class NavigationTest {
         ui.onNodeWithText("Workout complete").assertIsDisplayed()
         runBlocking {
             val record = store.session(store.sessionLog().single().id)!!
+            org.junit.Assert.assertEquals(listOf("builtin:lunge", "builtin:reverse_lunge"), record.steps.map { it.exerciseId })
             org.junit.Assert.assertEquals(listOf(StepStatus.Skipped, StepStatus.Completed), record.steps.map { it.status })
             org.junit.Assert.assertEquals(4, record.steps.last().actualReps)
         }
@@ -382,10 +383,11 @@ class NavigationTest {
             "з колін" to R.string.knee_push_up,
             "сумо" to R.string.sumo_squat,
             "скручу" to R.string.crunch,
-            "до сідниць" to R.string.butt_kicks,
-            "птах-собака" to R.string.bird_dog,
-            "мертвий жук" to R.string.dead_bug,
-            "мах зігнутою" to R.string.quadruped_hip_extension,
+            "закиданням" to R.string.butt_kicks,
+            "берд-дог" to R.string.bird_dog,
+            "дед-баг" to R.string.dead_bug,
+            "махи зігнутою" to R.string.quadruped_hip_extension,
+            "зворотні" to R.string.lunge,
             "степ-тач" to R.string.step_touch,
         )
         for ((query, name) in searches) {
@@ -402,12 +404,12 @@ class NavigationTest {
         ui.onNodeWithText("All equipment").performClick()
         ui.onNodeWithText("Dumbbells").performClick()
         ui.onNodeWithText("Search exercises").performTextInput("curl")
-        ui.onNodeWithText("Dumbbell curl").performClick()
+        ui.onNodeWithText("Dumbbell Biceps Curl").performClick()
         ui.onNodeWithText("Repetitions").performScrollTo().assertIsDisplayed()
         val instructions = ui.activity.getString(R.string.curl_cue)
         ui.onNodeWithText(instructions).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Back to exercises").performScrollTo().performClick()
-        ui.onNodeWithText("Dumbbell curl").assertIsDisplayed()
+        ui.onNodeWithText("Dumbbell Biceps Curl").assertIsDisplayed()
         ui.onNodeWithText("Squat").assertDoesNotExist()
     }
 }

@@ -79,7 +79,7 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
     }
     val resources = LocalContext.current.resources
     val available = exercises.filterNot { it.archived }.map { it.id }.toSet()
-    val matches = catalog.filter { it.id in available && (equipment == 0 || it.equipment == equipment) &&
+    val matches = catalog.filter { it.id != LEGACY_REVERSE_LUNGE_ID && it.id in available && (equipment == 0 || it.equipment == equipment) &&
         (category == 0 || it.category == category) && resources.getString(it.name).contains(query.trim(), ignoreCase = true) }
     val custom = exercises.filter { it.id.startsWith("custom:") && !it.archived &&
         (equipment == 0 || resources.getResourceEntryName(equipment) == it.equipment) &&

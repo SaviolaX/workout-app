@@ -16,6 +16,9 @@ internal data class CatalogItem(
     )
 }
 
+// Keep this ID resolvable for saved programs, history, checkpoints and backups.
+internal const val LEGACY_REVERSE_LUNGE_ID = "builtin:reverse_lunge"
+
 internal val catalog = listOf(
     CatalogItem("squat", R.string.squat, R.string.squat_cue),
     CatalogItem("lunge", R.string.lunge, R.string.lunge_cue),

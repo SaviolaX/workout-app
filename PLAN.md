@@ -111,7 +111,8 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 
 ## Current priorities
 
-- [ ] **Names — Apply the owner's Ukrainian name table to existing built-in exercises.** Show one reverse-lunge entry for rows 2 and 33; verify Ukrainian search and that saved programs and history using either existing ID still resolve.
+- [x] **Names — Apply the owner's bilingual exercise name table.** Both locales reflect all 44 rows; the library and program picker offer 43 movements. Both reverse-lunge IDs remain usable in saved workouts and history.
+  - `./gradlew --offline -q :app:testDebugUnitTest --tests '*CatalogTest' --tests '*NavigationTest'` passed, including Ukrainian search and running a saved mixed workout with both lunge IDs through recreation and history persistence. `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. No device test.
 - [ ] **Interface — Adapt the first native screen from Pulse.** Agree on the first screen and its acceptance criteria with the owner. Use the prototype for layout, navigation and controls as described in [Design](docs/DESIGN.md#visual-system).
 
 ## M3 — Optional visual and convenience upgrades (deferred)

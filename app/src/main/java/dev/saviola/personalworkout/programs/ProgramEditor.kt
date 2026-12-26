@@ -11,6 +11,7 @@ import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.domain.WorkMode
 import dev.saviola.personalworkout.exercises.catalog
+import dev.saviola.personalworkout.exercises.LEGACY_REVERSE_LUNGE_ID
 
 @Composable
 private fun Field(label: Int, value: String, change: (String) -> Unit) {
@@ -79,7 +80,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
             Box {
                 Action(R.string.add_exercise) { picking = true }
                 DropdownMenu(picking, onDismissRequest = { picking = false }) {
-                    exercises.filterNot { it.archived }.forEach { exercise ->
+                    exercises.filterNot { it.archived || it.id == LEGACY_REVERSE_LUNGE_ID }.forEach { exercise ->
                         DropdownMenuItem(text = { Text(exerciseName(exercise)) }, onClick = {
                             val entry = if (exercise.supportsTime) EntryDraft(exercise.id)
                                 else EntryDraft(exercise.id, mode = WorkMode.Repetitions, target = "10")
