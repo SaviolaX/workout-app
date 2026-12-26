@@ -69,7 +69,13 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
     ExerciseGrid(cards, onOpen = { selected = it }) {
         Column {
             OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_exercises)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth())
+                trailingIcon = if (query.isEmpty()) null else {
+                    {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(painterResource(R.drawable.clear_query), stringResource(R.string.clear_exercise_search))
+                        }
+                    }
+                }, singleLine = true, modifier = Modifier.fillMaxWidth())
             FlowRow {
                 FilterMenu(R.string.all_equipment, catalog.map { it.equipment }.distinct(), equipment) { equipment = it }
                 FilterMenu(R.string.all_categories, catalog.map { it.category }.distinct(), category) { category = it }

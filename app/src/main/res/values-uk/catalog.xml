@@ -5,6 +5,7 @@
     <string name="exercise_card_metadata">%1$s · %2$s</string>
     <string name="library_error">Не вдалося відкрити бібліотеку вправ.</string>
     <string name="all_categories">Усі категорії</string>
+    <string name="clear_exercise_search">Очистити пошук</string>
     <string name="search_exercises">Пошук вправ</string>
     <string name="all_equipment">Будь-яке спорядження</string>
     <string name="bodyweight">Без спорядження</string>

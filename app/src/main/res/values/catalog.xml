@@ -5,6 +5,7 @@
     <string name="exercise_card_metadata">%1$s · %2$s</string>
     <string name="library_error">Couldn’t open the exercise library.</string>
     <string name="all_categories">All categories</string>
+    <string name="clear_exercise_search">Clear search</string>
     <string name="search_exercises">Search exercises</string>
     <string name="all_equipment">All equipment</string>
     <string name="bodyweight">No equipment</string>

@@ -458,6 +458,18 @@ class NavigationTest {
         waitFor("All equipment")
         ui.onNodeWithText("All equipment").performClick()
         ui.onNodeWithText("Dumbbells").performClick()
+        ui.onNodeWithText("All categories").performClick()
+        ui.onNodeWithText("Strength").performClick()
+        val clear = ui.onNodeWithContentDescription("Clear search")
+        clear.assertDoesNotExist()
+        for (query in listOf("curl", "absent exercise")) {
+            ui.onNodeWithText("Search exercises").performTextInput(query)
+            clear.performClick()
+            clear.assertDoesNotExist()
+            ui.onNodeWithText("Dumbbells").assertExists()
+            ui.onNodeWithText("Strength").assertExists()
+            ui.onNodeWithText("Dumbbell Biceps Curl").assertExists()
+        }
         ui.onNodeWithText("Search exercises").performTextInput("curl")
         ui.onNodeWithText("Dumbbell Biceps Curl").performClick()
         ui.onNodeWithText("Repetitions").performScrollTo().assertIsDisplayed()
