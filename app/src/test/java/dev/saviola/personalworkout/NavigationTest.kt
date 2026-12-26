@@ -87,7 +87,7 @@ class NavigationTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    @Test fun homeClosesUntouchedProgramAndConfirmsBeforeDiscardingChanges() {
+    @Test fun homeClosesUntouchedProgramAndOffersToSaveChanges() {
         waitFor("No saved programs yet.")
         tapNavigation("Create program")
         waitFor("Program name")
@@ -98,13 +98,17 @@ class NavigationTest {
         tapNavigation("Create program")
         ui.onNodeWithText("Program name").performTextInput("Unfinished")
         tapNavigation("Programs")
-        ui.onNode(hasText("Cancel") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
-        ui.onNodeWithText("Unfinished").assertExists()
-        tapNavigation("Programs")
-        ui.onNodeWithText("Discard").performClick()
+        ui.onNodeWithText("Save program?").assertIsDisplayed()
+        ui.onNodeWithText("Don’t save").performClick()
         waitFor("No saved programs yet.")
         tapNavigation("Create program")
-        waitFor("Program name")
+        ui.onNodeWithText("Program name").performTextInput("Save from Home")
+        tapNavigation("History")
+        tapNavigation("Programs")
+        ui.onNodeWithText("Save").performClick()
+        waitFor("Start workout")
+        ui.activityRule.scenario.recreate()
+        waitFor("Save from Home")
         ui.onNodeWithText("Unfinished").assertDoesNotExist()
     }
 

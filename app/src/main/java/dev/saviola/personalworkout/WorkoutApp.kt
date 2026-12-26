@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.NavigationBar
@@ -82,24 +80,15 @@ internal fun WorkoutApp(
         androidx.compose.material3.Surface { WorkoutPlayer(training) }
         return
     }
-    var confirmDiscard by rememberSaveable(editor.draft?.id) { mutableStateOf(false) }
-    fun openPrograms() {
-        editor.close()
-        destination = Destination.Programs
-    }
+    var askToSave by rememberSaveable(editor.draft?.id) { mutableStateOf(false) }
     fun navigate(target: Destination) {
-        if (target != Destination.Programs) destination = target
-        else if (editor.hasUnsavedChanges) confirmDiscard = true
-        else openPrograms()
+        if (target == Destination.Programs) {
+            if (editor.hasUnsavedChanges) askToSave = true else editor.close()
+        }
+        destination = target
     }
     val back = destination.backDestination()
     BackHandler(enabled = back != null) { back?.let(::navigate) }
-    if (confirmDiscard && editor.hasUnsavedChanges) {
-        AlertDialog(onDismissRequest = { confirmDiscard = false },
-            title = { Text(stringResource(R.string.discard_program_changes)) },
-            confirmButton = { TextButton(onClick = { confirmDiscard = false; openPrograms() }) { Text(stringResource(R.string.discard_changes)) } },
-            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.cancel_edit)) } })
-    }
     Scaffold(bottomBar = {
         NavigationBar {
             DestinationItem(Destination.Programs, destination.takeIf { editor.draft == null }, ::navigate)
@@ -127,7 +116,7 @@ internal fun WorkoutApp(
             } else if (destination == Destination.Exercises) {
                 ExerciseLibrary(loadExercises, saveExercise)
             } else if (destination == Destination.Programs) {
-                Programs(programs, loadExercises, editor, training::start)
+                Programs(programs, loadExercises, editor, askToSave, { askToSave = false }, training::start)
             } else {
                 SessionHistory(sessionLog, session, progress)
             }

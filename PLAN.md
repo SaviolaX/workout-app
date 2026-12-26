@@ -138,6 +138,8 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 
 - [x] **Programs navigation — Return Home from Create.** Home closes an untouched editor and confirms before discarding changed fields. Verified Create → Home and both discard-dialog choices on the Ukrainian API 30 emulator. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` (including the new Home regression) and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. No phone run.
 
+- [x] **Programs navigation — Offer Save or Don’t save.** Both choices return to the list for a valid draft; Save uses the existing editor validation. Verified both actions on the Ukrainian API 30 emulator. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.homeClosesUntouchedProgramAndOffersToSaveChanges'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed, including saving after visiting History and reopening the list across recreation. No phone run.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.

@@ -1,6 +1,7 @@
 <resources>
-    <string name="discard_program_changes">Discard unsaved program changes?</string>
-    <string name="discard_changes">Discard</string>
+    <string name="save_program_prompt">Save program?</string>
+    <string name="dont_save">Don’t save</string>
+    <string name="save">Save</string>
     <string name="program_actions">Actions for “%1$s”</string>
     <string name="create_program">Create program</string>
     <string name="program_name">Program name</string>

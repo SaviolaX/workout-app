@@ -13,7 +13,7 @@ Implemented foundation: the shared Material 3 theme has teal primary colors, sys
 - History: inline calendar above the newest-first workout list, with a separate progress view.
 - Settings: language, light/dark/system, cues and backup once available.
 
-The fixed bottom bar uses icons only: Programs, Exercises, a prominent central Create program button, History and Settings. Each control has a localized accessibility name; the active destination has a selection indicator. Create reopens the current draft after visiting another section. Tapping Programs returns to the saved list: an untouched editor closes immediately; a changed draft requires confirmation before discarding. Only Save writes a program. The workout player stays full-screen.
+The fixed bottom bar uses icons only: Programs, Exercises, a prominent central Create program button, History and Settings. Each control has a localized accessibility name; the active destination has a selection indicator. Create reopens the current draft after visiting another section. Tapping Programs returns to the saved list: an untouched editor closes immediately; a changed draft offers Save or Don’t save. Save uses the editor’s validation and returns to the list on success. The workout player stays full-screen.
 
 Navigation should be predictable; back from active session must not silently stop it. Keep active session reachable and avoid unnecessary decorative elements, marketing, empty badges or repeated titles. Show honest empty/validation/error states. In prototype, unavailable features can be omitted rather than inert buttons; scaffold navigation only where task scope requires it.
 

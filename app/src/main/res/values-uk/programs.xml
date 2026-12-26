@@ -1,6 +1,7 @@
 <resources>
-    <string name="discard_program_changes">Відкинути незбережені зміни в програмі?</string>
-    <string name="discard_changes">Відкинути</string>
+    <string name="save_program_prompt">Зберегти програму?</string>
+    <string name="dont_save">Не зберігати</string>
+    <string name="save">Зберегти</string>
     <string name="program_actions">Дії з програмою «%1$s»</string>
     <string name="create_program">Створити програму</string>
     <string name="program_name">Назва програми</string>

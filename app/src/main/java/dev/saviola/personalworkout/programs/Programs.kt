@@ -35,7 +35,8 @@ internal class ProgramEditorState : ViewModel() {
 
 @Composable
 internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -> List<ExerciseDefinition>,
-    editor: ProgramEditorState, start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
+    editor: ProgramEditorState, askToSave: Boolean, dismissSavePrompt: () -> Unit,
+    start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
     var programs by remember { mutableStateOf<List<ProgramDetails>?>(null) }
     var exercises by remember { mutableStateOf(emptyList<ExerciseDefinition>()) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -69,17 +70,24 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         Text(stringResource(error), color = MaterialTheme.colorScheme.error)
         if (error == R.string.program_error) Action(R.string.retry) { error = 0; refresh++ }
     }
+    fun save(value: ProgramDraft) {
+        val program = value.validated()
+        if (program == null) error = R.string.invalid_program
+        else perform { repository.saveProgram(program); close() }
+    }
+    if (draft != null && askToSave && !busy) {
+        AlertDialog(onDismissRequest = dismissSavePrompt,
+            title = { Text(stringResource(R.string.save_program_prompt)) },
+            confirmButton = { Action(R.string.save) { dismissSavePrompt(); save(draft) } },
+            dismissButton = { Action(R.string.dont_save) { dismissSavePrompt(); close() } })
+    }
     val saved = programs
     if (busy || saved == null) {
         if (error == 0) CircularProgressIndicator()
         return
     }
     if (draft != null) {
-        ProgramEditor(draft, exercises, change = { editor.draft = it; error = 0 }, save = {
-            val program = draft.validated()
-            if (program == null) error = R.string.invalid_program
-            else perform { repository.saveProgram(program); close() }
-        }, cancel = ::close)
+        ProgramEditor(draft, exercises, change = { editor.draft = it; error = 0 }, save = { save(draft) }, cancel = ::close)
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
