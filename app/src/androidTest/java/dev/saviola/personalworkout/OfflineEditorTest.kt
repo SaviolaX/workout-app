@@ -29,14 +29,18 @@ class OfflineEditorTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    private fun startupControl(id: Int): SemanticsNodeInteraction {
+        // The persisted app locale can take effect after the Activity starts.
+        ui.waitUntil(10_000) { ui.onAllNodesWithText(label(id)).fetchSemanticsNodes().isNotEmpty() }
+        return ui.onNodeWithText(label(id))
+    }
+
     @Test fun languageAndThemeSurviveRecreation() {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         val settings = (ui.activity.application as WorkoutApplication).appearance
         val original = runBlocking { settings.appearance.first() }
         try {
-            val tab = label(R.string.settings)
-            waitForText(tab)
-            ui.onNodeWithText(tab).performClick()
+            startupControl(R.string.settings).performScrollTo().performClick()
             for (theme in listOf(R.string.light, R.string.system_theme, R.string.dark)) {
                 val control = ui.onNodeWithText(label(theme)).performScrollTo()
                 control.performClick()
@@ -68,9 +72,7 @@ class OfflineEditorTest {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         val store = (ui.activity.application as WorkoutApplication).workouts
         val name = "QA-${UUID.randomUUID()}"
-        val create = label(R.string.create_program)
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(create).fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithText(create).performClick()
+        startupControl(R.string.create_program).performClick()
         editorControl(R.string.program_name).performTextReplacement(name)
         editorControl(R.string.add_exercise).performClick()
         ui.onNodeWithText(label(R.string.squat)).performScrollTo().performClick()

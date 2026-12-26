@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. Next: **M2.6 — Personal use acceptance**.
+Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. M2 acceptance is complete on develop. Next: **M3.1h — Review Ukrainian exercise names before adding more entries**.
 
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 
@@ -104,7 +104,10 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 - [x] **M2.5 — Local backup and restore.** Versioned user-selected export/import including programs, custom media and history; validate data, size and paths, preview and confirm replace behavior, transactional or rollback-capable import. No network. Test invalid archives, unsupported versions, backup round trip and restore failure.
   - `./gradlew --offline -q :data:testDebugUnitTest --tests '*WorkoutBackupsTest'` passed: empty/populated archives, archived exercise and PNG, program order, immutable history, invalid inputs, checkpoint protection and rollback on a late insert failure.
   - `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.settingsBacksUpAndRequiresConfirmationBeforeReplacingWorkouts'` passed on Robolectric API 30. Full-suite execution exposed a cached application reference; after wiring backup dependencies explicitly, `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed. No emulator/phone run; real picker and restore acceptance remain in M2.6.
-- [ ] **M2.6 — Personal use acceptance.** Regression test full app on emulator and physical device, permission denial, offline use, backup round trip, accessibility and migrations. Document APK install/update and data preservation.
+- [x] **M2.6 — Personal use acceptance.** Regression test full app on emulator and physical device, permission denial, offline use, backup round trip, accessibility and migrations. Document APK install/update and data preservation.
+  - On 2026-12-26, on API 30 emulator and Xiaomi Mi 9T, `OfflineEditorTest`, offline `OfflineWorkoutTest#timedRepsAndCancellation` and both cold recovery paths passed. Emulator `BackgroundWorkoutTest` passed. With notifications denied via `POST_NOTIFICATION=ignore`, both editor cases and timed/reps/cancel passed on both devices. Used 1.5× font on emulator, original font on phone; editor test scrolls to Settings and resolves startup labels after locale restoration. Restored network, font and notification access. API 33+ notification dialog not exercised.
+  - Disposable installs on both devices: exported and confirmed restore using Android's file picker (owner operated phone). After stopping each app, database integrity and foreign keys passed; both retained two completed sessions, one cancelled, a 2000 ms step and six reps at 2.5 kg. Separate debug upgrade: installed v0.4.0, seeded a database from the tracked v1 schema, then used `adb install -r` for current develop. Both launched with the seeded program visible, schema v4, original historical name/status and clean integrity checks. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
+  - The owner reported no issues after the requested phone readability and controls check. TalkBack use was not separately confirmed; no spoken-label result is claimed.
 
 ## M3 — Optional visual and convenience upgrades (deferred)
 
