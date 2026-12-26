@@ -115,7 +115,9 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
   - `./gradlew --offline -q :app:testDebugUnitTest --tests '*CatalogTest' --tests '*NavigationTest'` passed, including Ukrainian search and running a saved mixed workout with both lunge IDs through recreation and history persistence. `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. No device test.
 - [x] **Interface — Adapt the exercise library from Pulse.** Responsive exercise cards with category/equipment, localized search and filters, visible result count and an empty-state reset. Cards open existing details; custom exercise creation remains available.
   - `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. Covered Ukrainian long-name search, empty-state reset to all 43 movements, combined filtering, details and custom exercise editing. No connected device available for visual acceptance.
-- [ ] **Interface follow-up — Programs.** Adapt saved program cards and their start/edit actions from the Pulse reference. Preserve the empty state and program management actions; verify both languages and opening the editor and player. A separate dashboard with daily goals would require a product decision.
+- [x] **Interface follow-up — Programs.** Saved programs use cards with a full-width Start action and wrapping management controls. The empty list offers program creation.
+  - `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. Verified opening the editor from a Ukrainian card, editing and starting a workout in English. No device run.
+- [ ] **Interface acceptance — Exercises and Programs.** Compare the native screens to Pulse on a phone or emulator, including long Ukrainian names, large text, dark mode, filtering, editing and starting a workout. Use the findings to guide subsequent screens.
 
 ## M3 — Optional visual and convenience upgrades (deferred)
 

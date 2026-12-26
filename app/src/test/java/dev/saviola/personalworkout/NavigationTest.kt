@@ -101,6 +101,24 @@ class NavigationTest {
         ui.onNodeWithText(label).performScrollTo()
     }
 
+    @Test
+    @Config(qualifiers = "uk")
+    fun ukrainianProgramCardOpensEditor() {
+        waitFor(ui.activity.getString(R.string.no_programs))
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val name = "Ранкове тренування на все тіло"
+        runBlocking {
+            store.saveProgram(WorkoutProgram(ProgramDetails("morning", name, 0, 1, 0, 0),
+                listOf(ProgramEntry("first", "builtin:squat", WorkMode.Repetitions, 8, 1, 0))))
+        }
+        ui.activityRule.scenario.recreate()
+        waitFor(name)
+        ui.onNodeWithText(ui.activity.getString(R.string.player_start)).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText(ui.activity.getString(R.string.edit_item)).performScrollTo().performClick()
+        waitFor(ui.activity.getString(R.string.program_name))
+        ui.onNodeWithText(name).assertIsDisplayed()
+    }
+
     @Test fun savesRenamesAndArchivesCustomExercise() {
         waitFor("Exercises")
         ui.onNodeWithText("Exercises").performClick()

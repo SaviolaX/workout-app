@@ -2,14 +2,16 @@ package dev.saviola.personalworkout.programs
 
 import android.database.sqlite.SQLiteException
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.*
 import kotlinx.coroutines.launch
 
@@ -66,31 +68,35 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         }, cancel = ::close)
         return
     }
-    Action(R.string.create_program) { editor.draft = ProgramDraft() }
-    if (saved.isEmpty()) Text(stringResource(R.string.no_programs))
-    LazyColumn {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+        item {
+            if (saved.isEmpty()) Text(stringResource(R.string.no_programs))
+            FilledTonalButton(onClick = { editor.draft = ProgramDraft() }) { Text(stringResource(R.string.create_program)) }
+        }
         itemsIndexed(saved, key = { _, program -> program.id }) { index, details ->
             val copyName = stringResource(R.string.copy_name, details.name)
-            Text(details.name, style = MaterialTheme.typography.titleMedium)
-            Button(onClick = {
-                perform {
-                    repository.program(details.id)?.let {
-                        if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
+            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    Text(details.name, style = MaterialTheme.typography.titleLarge)
+                    Button(onClick = {
+                        perform {
+                            repository.program(details.id)?.let {
+                                if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
+                            }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.player_start)) }
+                    FlowRow {
+                        Action(R.string.edit_item) {
+                            perform { editor.draft = repository.program(details.id)?.let(::ProgramDraft) }
+                        }
+                        Action(R.string.duplicate_program_item) {
+                            perform { editor.draft = repository.program(details.id)?.let { ProgramDraft(it).duplicate(copyName) } }
+                        }
+                        Action(R.string.remove_item) { deleting = details }
+                        Action(R.string.move_up, index > 0) { perform { repository.moveProgram(details.id, -1) } }
+                        Action(R.string.move_down, index < saved.lastIndex) { perform { repository.moveProgram(details.id, 1) } }
                     }
                 }
-            }) { Text(stringResource(R.string.player_start)) }
-            Row {
-                Action(R.string.edit_item) {
-                    perform { editor.draft = repository.program(details.id)?.let(::ProgramDraft) }
-                }
-                Action(R.string.duplicate_program_item) {
-                    perform { editor.draft = repository.program(details.id)?.let { ProgramDraft(it).duplicate(copyName) } }
-                }
-                Action(R.string.remove_item) { deleting = details }
-            }
-            Row {
-                Action(R.string.move_up, index > 0) { perform { repository.moveProgram(details.id, -1) } }
-                Action(R.string.move_down, index < saved.lastIndex) { perform { repository.moveProgram(details.id, 1) } }
             }
         }
     }
