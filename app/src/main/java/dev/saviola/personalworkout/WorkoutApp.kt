@@ -1,22 +1,28 @@
 package dev.saviola.personalworkout
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import dev.saviola.personalworkout.programs.ProgramDraft
 import dev.saviola.personalworkout.settings.AppearanceControls
 import dev.saviola.personalworkout.exercises.ExerciseLibrary
 import dev.saviola.personalworkout.domain.ExerciseDefinition
@@ -33,11 +39,11 @@ import dev.saviola.personalworkout.programs.Programs
 import dev.saviola.personalworkout.training.TrainingState
 import dev.saviola.personalworkout.training.WorkoutPlayer
 
-internal enum class Destination(val label: Int) {
-    Programs(R.string.programs),
-    Exercises(R.string.exercises),
-    History(R.string.history),
-    Settings(R.string.settings);
+internal enum class Destination(val label: Int, val icon: Int) {
+    Programs(R.string.programs, R.drawable.nav_home),
+    Exercises(R.string.exercises, R.drawable.nav_exercises),
+    History(R.string.history, R.drawable.nav_history),
+    Settings(R.string.settings, R.drawable.nav_settings);
 
     fun backDestination(): Destination? = if (this == Programs) null else Programs
 }
@@ -76,33 +82,47 @@ internal fun WorkoutApp(
     }
     val back = destination.backDestination()
     BackHandler(enabled = back != null) { back?.let { destination = it } }
-    Scaffold { insets ->
-        Column(Modifier.fillMaxSize().padding(insets)) {
-            ScrollableTabRow(selectedTabIndex = destination.ordinal, edgePadding = 0.dp) {
-                Destination.entries.forEach { tab ->
-                    Tab(
-                        selected = destination == tab,
-                        onClick = { destination = tab },
-                        text = { Text(stringResource(tab.label)) },
-                    )
+    Scaffold(bottomBar = {
+        NavigationBar {
+            val navigate: (Destination) -> Unit = { destination = it }
+            DestinationItem(Destination.Programs, destination, navigate)
+            DestinationItem(Destination.Exercises, destination, navigate)
+            Box(Modifier.weight(1f).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
+                FilledIconButton(onClick = {
+                    if (editor.draft == null) editor.draft = ProgramDraft()
+                    destination = Destination.Programs
+                }) {
+                    Icon(painterResource(R.drawable.nav_create), stringResource(R.string.create_program))
                 }
             }
-            Column(Modifier.padding(WorkoutSpacing.screen)) {
-                Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
-                if (destination == Destination.Settings) {
-                    AppearanceControls(theme, language, onTheme, onLanguage) {
-                        cueControls()
-                        updateControls()
-                        backupControls()
-                    }
-                } else if (destination == Destination.Exercises) {
-                    ExerciseLibrary(loadExercises, saveExercise)
-                } else if (destination == Destination.Programs) {
-                    Programs(programs, loadExercises, editor, training::start)
-                } else {
-                    SessionHistory(sessionLog, session, progress)
+            DestinationItem(Destination.History, destination, navigate)
+            DestinationItem(Destination.Settings, destination, navigate)
+        }
+    }) { insets ->
+        Column(Modifier.fillMaxSize().padding(insets).padding(WorkoutSpacing.screen)) {
+            Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
+            if (destination == Destination.Settings) {
+                AppearanceControls(theme, language, onTheme, onLanguage) {
+                    cueControls()
+                    updateControls()
+                    backupControls()
                 }
+            } else if (destination == Destination.Exercises) {
+                ExerciseLibrary(loadExercises, saveExercise)
+            } else if (destination == Destination.Programs) {
+                Programs(programs, loadExercises, editor, training::start)
+            } else {
+                SessionHistory(sessionLog, session, progress)
             }
         }
     }
+}
+
+@Composable
+private fun RowScope.DestinationItem(tab: Destination, selected: Destination, navigate: (Destination) -> Unit) {
+    NavigationBarItem(
+        selected = selected == tab,
+        onClick = { navigate(tab) },
+        icon = { Icon(painterResource(tab.icon), stringResource(tab.label)) },
+    )
 }

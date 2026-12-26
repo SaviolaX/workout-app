@@ -13,6 +13,8 @@ Implemented foundation: the shared Material 3 theme has teal primary colors, sys
 - History: inline calendar above the newest-first workout list, with a separate progress view.
 - Settings: language, light/dark/system, cues and backup once available.
 
+The fixed bottom bar uses icons only: Programs, Exercises, a prominent central Create program button, History and Settings. Each control has a localized accessibility name; the active destination has a selection indicator. Create opens the existing draft if present. The workout player stays full-screen.
+
 Navigation should be predictable; back from active session must not silently stop it. Keep active session reachable and avoid unnecessary decorative elements, marketing, empty badges or repeated titles. Show honest empty/validation/error states. In prototype, unavailable features can be omitted rather than inert buttons; scaffold navigation only where task scope requires it.
 
 History’s calendar groups sessions by the local date recorded at workout start, even after travel. Month and weekday labels and the first day of the week follow the active locale. Marked dates have a dot and a spoken workout indicator. History opens on the current month even when empty. Selecting a day filters the list alongside program and outcome; choosing All dates restores the full date range. Returning from a session preserves the filters and list position.

@@ -40,7 +40,8 @@ class OfflineEditorTest {
         val settings = (ui.activity.application as WorkoutApplication).appearance
         val original = runBlocking { settings.appearance.first() }
         try {
-            startupControl(R.string.settings).performScrollTo().performClick()
+            ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription(label(R.string.settings)).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithContentDescription(label(R.string.settings)).performClick()
             for (theme in listOf(R.string.light, R.string.system_theme, R.string.dark)) {
                 val control = ui.onNodeWithText(label(theme)).performScrollTo()
                 control.performClick()

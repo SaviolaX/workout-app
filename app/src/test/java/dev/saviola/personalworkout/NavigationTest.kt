@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
@@ -41,7 +42,7 @@ class NavigationTest {
             "History" to "Next month",
             "Settings" to "Appearance",
         )) {
-            ui.onNodeWithText(tab).performClick()
+            tapNavigation(tab)
             waitFor(content)
             ui.onNodeWithText(content).assertIsDisplayed()
             if (tab == "History") scrollHistoryTo("No recorded workouts yet.")
@@ -53,8 +54,7 @@ class NavigationTest {
 
     @Test
     fun ukrainianAndDarkModeAreRestoredOnRecreation() {
-        waitFor("Settings")
-        ui.onNodeWithText("Settings").performClick()
+        tapNavigation("Settings")
         ui.onNodeWithText("Dark").performClick()
         ui.onNodeWithText("Ukrainian").performScrollTo().performClick()
         waitFor("Оформлення")
@@ -66,8 +66,7 @@ class NavigationTest {
         // Drop the pre-33 in-memory locale, then launch without saved Activity state.
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitFor("Налаштування")
-            ui.onNodeWithText("Налаштування").performClick()
+            tapNavigation("Налаштування")
             ui.onNodeWithText("Темна").assertIsSelected()
             ui.onNodeWithText("Українська").assertIsSelected()
         }
@@ -79,14 +78,22 @@ class NavigationTest {
         ui.onNodeWithText(text).performScrollTo().assertIsDisplayed()
     }
 
+    private fun tapNavigation(description: String) {
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithContentDescription(description).assertIsDisplayed().performClick()
+    }
+
     private fun waitFor(text: String) {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun savesAndReopensAnEditedProgram() {
         waitFor("Create program")
-        ui.onNodeWithText("Create program").performClick()
+        tapNavigation("Create program")
         ui.onNodeWithText("Program name").performTextInput("Morning")
+        tapNavigation("History")
+        tapNavigation("Create program")
+        waitFor("Morning")
         scrollToEditorField("Add exercise")
         ui.onNodeWithText("Add exercise").performClick()
         ui.onNodeWithText("Squat").performScrollTo().performClick()
@@ -134,8 +141,7 @@ class NavigationTest {
     }
 
     @Test fun savesRenamesAndArchivesCustomExercise() {
-        waitFor("Exercises")
-        ui.onNodeWithText("Exercises").performClick()
+        tapNavigation("Exercises")
         waitFor("Create exercise")
         ui.onNodeWithText("Create exercise").performClick()
         ui.onNodeWithText("Exercise name").performTextInput("Door press")
@@ -161,7 +167,7 @@ class NavigationTest {
         ui.onNode(hasText("Archive exercise") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
         waitFor("Search exercises")
         ui.onNodeWithText("Wall press").assertDoesNotExist()
-        ui.onNodeWithText("Programs").performClick()
+        tapNavigation("Programs")
         waitFor("Start workout")
         ui.onNodeWithText("Start workout").performClick()
         waitFor("Wall press")
@@ -217,7 +223,7 @@ class NavigationTest {
             androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
         waitFor("Workout stopped")
         ui.onNodeWithText("Back to programs").performClick()
-        ui.onNodeWithText("History").performClick()
+        tapNavigation("History")
         waitFor("Next month")
         scrollHistoryTo("Workout stopped")
         scrollHistoryTo("Workout complete")
@@ -241,7 +247,7 @@ class NavigationTest {
             store.deleteProgram("p")
             store.recordSession(SessionRecord(details.copy(id = "other", programId = "other", programName = "Other routine"), emptyList()))
         }
-        ui.onNodeWithText("History").performClick()
+        tapNavigation("History")
         waitFor("Next month")
         scrollHistoryTo("All programs")
         ui.onNodeWithText("All programs").performClick()
@@ -274,7 +280,7 @@ class NavigationTest {
     @Test
     fun progressShowsRecordedExerciseResultsAndReturnsFromSession() {
         waitFor("Create program")
-        ui.onNodeWithText("History").performClick()
+        tapNavigation("History")
         waitFor("Next month")
         scrollHistoryTo("Progress")
         ui.onNodeWithText("Progress").performClick()
@@ -313,7 +319,7 @@ class NavigationTest {
         val locale = ui.activity.resources.configuration.locales[0]
         fun format(d: java.time.LocalDate, style: java.time.format.FormatStyle) =
             java.time.format.DateTimeFormatter.ofLocalizedDate(style).withLocale(locale).format(d)
-        ui.onNodeWithText("History").performClick()
+        tapNavigation("History")
         waitFor("Next month")
         scrollHistoryTo("All dates")
         ui.onNodeWithText("All dates").performClick()
@@ -366,7 +372,7 @@ class NavigationTest {
                 activity.receiveResult(request, android.app.Activity.RESULT_OK, android.content.Intent().setData(uri))
             }
         }
-        ui.onNodeWithText("Settings").performClick()
+        tapNavigation("Settings")
         choose("Export local backup", android.content.Intent.ACTION_CREATE_DOCUMENT)
         waitFor("Backup saved.")
         runBlocking { app.workouts.recordSession(record.copy(details = record.details.copy(id = "two"))) }
@@ -387,19 +393,17 @@ class NavigationTest {
 
     @Test
     fun manualUpdateFailureLeavesWorkoutNavigationAvailable() {
-        waitFor("Settings")
-        ui.onNodeWithText("Settings").performClick()
+        tapNavigation("Settings")
         ui.onNodeWithText("Check for updates").performScrollTo().performClick()
         waitFor("Could not reach the update server. Check your connection and try again.")
-        ui.onNodeWithText("Programs").performClick()
+        tapNavigation("Programs")
         waitFor("No saved programs yet.")
     }
 
     @Test
     @Config(qualifiers = "uk-w360dp-h640dp")
     fun adjacentExerciseCardsShareTheirTopAndBottomEdges() {
-        waitFor("Вправи")
-        ui.onNodeWithText("Вправи").performClick()
+        tapNavigation("Вправи")
         waitFor("Знайдено: 43")
         val squat = ui.onNodeWithText("Присідання").fetchSemanticsNode().boundsInRoot
         val lunge = ui.onNodeWithText("Зворотні випади").fetchSemanticsNode().boundsInRoot
@@ -411,8 +415,7 @@ class NavigationTest {
     @Test
     @Config(qualifiers = "uk")
     fun findsWallPushUpByUkrainianNameAndEquipment() {
-        waitFor("Вправи")
-        ui.onNodeWithText("Вправи").performClick()
+        tapNavigation("Вправи")
         waitFor("Будь-яке спорядження")
         ui.onNodeWithText("Будь-яке спорядження").performClick()
         ui.onNodeWithText("Стіна").performClick()
@@ -427,8 +430,7 @@ class NavigationTest {
     @Test
     @Config(qualifiers = "uk")
     fun findsHomeExercisesByUkrainianName() {
-        waitFor("Вправи")
-        ui.onNodeWithText("Вправи").performClick()
+        tapNavigation("Вправи")
         waitFor("Пошук вправ")
         val searches = mapOf(
             "з колін" to R.string.knee_push_up,
@@ -453,8 +455,7 @@ class NavigationTest {
 
     @Test
     fun equipmentAndNameFilterOpenLocalExerciseDetails() {
-        waitFor("Exercises")
-        ui.onNodeWithText("Exercises").performClick()
+        tapNavigation("Exercises")
         waitFor("All equipment")
         ui.onNodeWithText("All equipment").performClick()
         ui.onNodeWithText("Dumbbells").performClick()
