@@ -374,7 +374,7 @@ class NavigationTest {
 
     @Test
     @Config(qualifiers = "uk")
-    fun findsFourNewHomeExercisesByLocalizedName() {
+    fun findsHomeExercisesByUkrainianName() {
         waitFor("Вправи")
         ui.onNodeWithText("Вправи").performClick()
         waitFor("Пошук вправ")
@@ -383,6 +383,10 @@ class NavigationTest {
             "сумо" to R.string.sumo_squat,
             "скручу" to R.string.crunch,
             "до сідниць" to R.string.butt_kicks,
+            "птах-собака" to R.string.bird_dog,
+            "мертвий жук" to R.string.dead_bug,
+            "мах зігнутою" to R.string.quadruped_hip_extension,
+            "степ-тач" to R.string.step_touch,
         )
         for ((query, name) in searches) {
             ui.onNodeWithText("Пошук вправ").performTextReplacement(query)
