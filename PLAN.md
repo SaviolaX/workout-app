@@ -144,6 +144,8 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 
 - [x] **Programs landing — One create action.** The empty list points to the central + button; saved cards start immediately with the workout action. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.savesAndReopensAnEditedProgram'` passed from an empty list through creation, saving, reopening and starting. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` and both `OfflineEditorTest` cases on the API 30 emulator passed. No phone run.
 
+- [x] **Program editor — Explain a missing name at the field.** Saving with an empty or whitespace-only name shows just the inline error until the name is corrected. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.blankProgramNameShowsAnInlineErrorUntilCorrected'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed, including validation of other fields after correction. Verified the Ukrainian message appearing and clearing on the API 30 emulator at 130% font. No phone run.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.

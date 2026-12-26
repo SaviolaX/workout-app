@@ -17,8 +17,9 @@ import dev.saviola.personalworkout.exercises.catalog
 import dev.saviola.personalworkout.exercises.LEGACY_REVERSE_LUNGE_ID
 
 @Composable
-private fun Field(label: Int, value: String, change: (String) -> Unit) {
+private fun Field(label: Int, value: String, error: String? = null, change: (String) -> Unit) {
     OutlinedTextField(value, change, label = { Text(stringResource(label)) }, singleLine = true,
+        isError = error != null, supportingText = error?.let { { Text(it) } },
         modifier = Modifier.fillMaxWidth())
 }
 
@@ -48,13 +49,15 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
     invalid: Boolean, change: (ProgramDraft) -> Unit, save: () -> Unit, cancel: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
+    val missingName = invalid && draft.name.isBlank()
     LaunchedEffect(invalid) { if (invalid) list.scrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-            if (invalid) item { Text(stringResource(R.string.invalid_program), color = MaterialTheme.colorScheme.error) }
+            if (invalid && !missingName) item { Text(stringResource(R.string.invalid_program), color = MaterialTheme.colorScheme.error) }
             item {
                 EditorCard(stringResource(R.string.program_settings)) {
-                    Field(R.string.program_name, draft.name) { change(draft.copy(name = it)) }
+                    val nameError = if (missingName) stringResource(R.string.program_name_required) else null
+                    Field(R.string.program_name, draft.name, nameError) { change(draft.copy(name = it)) }
                     Field(R.string.preparation, draft.preparation) { change(draft.copy(preparation = it)) }
                     Text(stringResource(R.string.preparation_hint), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)

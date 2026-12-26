@@ -30,5 +30,6 @@
     <string name="delete_program">Delete “%1$s”?</string>
     <string name="empty_draft">You can save an empty draft. Add an exercise before training.</string>
     <string name="program_error">Could not access local programs.</string>
-    <string name="invalid_program">Enter a name. Preparation and rest: 0–3600 seconds; sets and rounds: 1–100; seconds or reps: 1–86400; weight: a non-negative number. Maximum 10000 work sets across all rounds.</string>
+    <string name="program_name_required">Enter a program name.</string>
+    <string name="invalid_program">Preparation and rest: 0–3600 seconds; sets and rounds: 1–100; seconds or reps: 1–86400; weight: a non-negative number. Maximum 10000 work sets across all rounds.</string>
 </resources>

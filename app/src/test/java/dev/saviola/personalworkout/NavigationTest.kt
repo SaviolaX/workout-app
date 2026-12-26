@@ -112,6 +112,27 @@ class NavigationTest {
         ui.onNodeWithText("Unfinished").assertDoesNotExist()
     }
 
+    @Test fun blankProgramNameShowsAnInlineErrorUntilCorrected() {
+        tapNavigation("Create program")
+        waitFor("Program name")
+        val name = ui.onNodeWithText("Program name")
+        val message = ui.onNodeWithText("Enter a program name.")
+        message.assertDoesNotExist()
+        name.performTextReplacement("   ")
+        ui.onNodeWithText("Save program").performClick()
+        message.assertIsDisplayed()
+        val rules = ui.onNodeWithText(ui.activity.getString(R.string.invalid_program))
+        rules.assertDoesNotExist()
+        scrollToEditorField("Rounds")
+        ui.onNodeWithText("Rounds").performTextReplacement("0")
+        scrollToEditorField("Program name")
+        message.assertIsDisplayed()
+        name.performTextReplacement("Morning")
+        message.assertDoesNotExist()
+        ui.onNodeWithText("Save program").performClick()
+        rules.assertIsDisplayed()
+    }
+
     @Test fun savesAndReopensAnEditedProgram() {
         waitFor("No saved programs yet.")
         tapNavigation("Create program")

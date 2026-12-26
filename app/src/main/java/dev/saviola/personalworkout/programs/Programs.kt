@@ -87,7 +87,10 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         return
     }
     if (draft != null) {
-        ProgramEditor(draft, exercises, invalid = error == R.string.invalid_program, change = { editor.draft = it; error = 0 }, save = { save(draft) }, cancel = ::close)
+        ProgramEditor(draft, exercises, invalid = error == R.string.invalid_program, change = { updated ->
+            editor.draft = updated
+            if (error != R.string.invalid_program || draft.name.isNotBlank() || updated.name.isNotBlank()) error = 0
+        }, save = { save(draft) }, cancel = ::close)
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
