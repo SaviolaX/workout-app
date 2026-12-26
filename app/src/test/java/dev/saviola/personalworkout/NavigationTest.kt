@@ -87,6 +87,27 @@ class NavigationTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Test fun homeClosesUntouchedProgramAndConfirmsBeforeDiscardingChanges() {
+        waitFor("No saved programs yet.")
+        tapNavigation("Create program")
+        waitFor("Program name")
+        tapNavigation("Programs")
+        waitFor("No saved programs yet.")
+        ui.onNodeWithText("Program name").assertDoesNotExist()
+
+        tapNavigation("Create program")
+        ui.onNodeWithText("Program name").performTextInput("Unfinished")
+        tapNavigation("Programs")
+        ui.onNode(hasText("Cancel") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
+        ui.onNodeWithText("Unfinished").assertExists()
+        tapNavigation("Programs")
+        ui.onNodeWithText("Discard").performClick()
+        waitFor("No saved programs yet.")
+        tapNavigation("Create program")
+        waitFor("Program name")
+        ui.onNodeWithText("Unfinished").assertDoesNotExist()
+    }
+
     @Test fun savesAndReopensAnEditedProgram() {
         waitFor("Create program")
         tapNavigation("Create program")

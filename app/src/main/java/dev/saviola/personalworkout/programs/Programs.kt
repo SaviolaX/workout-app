@@ -19,6 +19,18 @@ import kotlinx.coroutines.launch
 
 internal class ProgramEditorState : ViewModel() {
     var draft by mutableStateOf<ProgramDraft?>(null)
+    private var original: ProgramDraft? = null
+    val hasUnsavedChanges get() = draft != null && draft != original
+
+    fun open(value: ProgramDraft) {
+        original = value
+        draft = value
+    }
+
+    fun close() {
+        draft = null
+        original = null
+    }
 }
 
 @Composable
@@ -28,7 +40,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
     var exercises by remember { mutableStateOf(emptyList<ExerciseDefinition>()) }
     var refresh by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableIntStateOf(0) }
+    var error by remember(editor.draft?.id) { mutableIntStateOf(0) }
     var deleting by remember { mutableStateOf<ProgramDetails?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(refresh) {
@@ -50,7 +62,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             finally { busy = false }
         }
     }
-    fun close() { editor.draft = null; error = 0 }
+    fun close() { editor.close(); error = 0 }
     val draft = editor.draft
     BackHandler(enabled = draft != null) { if (!busy) close() }
     if (error != 0) {
@@ -73,7 +85,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
     LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
         item {
             if (saved.isEmpty()) Text(stringResource(R.string.no_programs))
-            FilledTonalButton(onClick = { editor.draft = ProgramDraft() }) { Text(stringResource(R.string.create_program)) }
+            FilledTonalButton(onClick = { editor.open(ProgramDraft()) }) { Text(stringResource(R.string.create_program)) }
         }
         itemsIndexed(saved, key = { _, program -> program.id }) { index, details ->
             val copyName = stringResource(R.string.copy_name, details.name)
@@ -90,10 +102,10 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                                 fun select(action: () -> Unit) { expanded = false; action() }
                                 DropdownMenuItem(text = { Text(stringResource(R.string.edit_item)) }, onClick = {
-                                    select { perform { editor.draft = repository.program(details.id)?.let(::ProgramDraft) } }
+                                    select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it)) } } }
                                 })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.duplicate_program_item)) }, onClick = {
-                                    select { perform { editor.draft = repository.program(details.id)?.let { ProgramDraft(it).duplicate(copyName) } } }
+                                    select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it).duplicate(copyName)) } } }
                                 })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, enabled = index > 0,
                                     onClick = { select { perform { repository.moveProgram(details.id, -1) } } })

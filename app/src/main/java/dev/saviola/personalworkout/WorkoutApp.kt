@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.NavigationBar
@@ -80,23 +82,38 @@ internal fun WorkoutApp(
         androidx.compose.material3.Surface { WorkoutPlayer(training) }
         return
     }
+    var confirmDiscard by rememberSaveable(editor.draft?.id) { mutableStateOf(false) }
+    fun openPrograms() {
+        editor.close()
+        destination = Destination.Programs
+    }
+    fun navigate(target: Destination) {
+        if (target != Destination.Programs) destination = target
+        else if (editor.hasUnsavedChanges) confirmDiscard = true
+        else openPrograms()
+    }
     val back = destination.backDestination()
-    BackHandler(enabled = back != null) { back?.let { destination = it } }
+    BackHandler(enabled = back != null) { back?.let(::navigate) }
+    if (confirmDiscard && editor.hasUnsavedChanges) {
+        AlertDialog(onDismissRequest = { confirmDiscard = false },
+            title = { Text(stringResource(R.string.discard_program_changes)) },
+            confirmButton = { TextButton(onClick = { confirmDiscard = false; openPrograms() }) { Text(stringResource(R.string.discard_changes)) } },
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(R.string.cancel_edit)) } })
+    }
     Scaffold(bottomBar = {
         NavigationBar {
-            val navigate: (Destination) -> Unit = { destination = it }
-            DestinationItem(Destination.Programs, destination, navigate)
-            DestinationItem(Destination.Exercises, destination, navigate)
+            DestinationItem(Destination.Programs, destination.takeIf { editor.draft == null }, ::navigate)
+            DestinationItem(Destination.Exercises, destination, ::navigate)
             Box(Modifier.weight(1f).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
                 FilledIconButton(onClick = {
-                    if (editor.draft == null) editor.draft = ProgramDraft()
+                    if (editor.draft == null) editor.open(ProgramDraft())
                     destination = Destination.Programs
                 }) {
                     Icon(painterResource(R.drawable.nav_create), stringResource(R.string.create_program))
                 }
             }
-            DestinationItem(Destination.History, destination, navigate)
-            DestinationItem(Destination.Settings, destination, navigate)
+            DestinationItem(Destination.History, destination, ::navigate)
+            DestinationItem(Destination.Settings, destination, ::navigate)
         }
     }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(WorkoutSpacing.screen)) {
@@ -119,7 +136,7 @@ internal fun WorkoutApp(
 }
 
 @Composable
-private fun RowScope.DestinationItem(tab: Destination, selected: Destination, navigate: (Destination) -> Unit) {
+private fun RowScope.DestinationItem(tab: Destination, selected: Destination?, navigate: (Destination) -> Unit) {
     NavigationBarItem(
         selected = selected == tab,
         onClick = { navigate(tab) },

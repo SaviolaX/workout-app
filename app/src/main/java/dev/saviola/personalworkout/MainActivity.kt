@@ -122,7 +122,7 @@ class MainActivity : AppCompatActivity() {
                             onCheck = { lifecycleScope.launch { checks.check(manual = true) } },
                             configure = { auto, days -> lifecycleScope.launch { checks.configure(auto, days) } })
                     },
-                    backupControls = { BackupControls(backupState) { programEditor.draft = null } },
+                    backupControls = { BackupControls(backupState) { programEditor.close() } },
                     loadExercises = {
                         (application as WorkoutApplication).workouts.loadBundledCatalog(catalog.map { it.definition(resources) })
                     },
