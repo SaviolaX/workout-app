@@ -29,10 +29,10 @@ class OfflineEditorTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun startupControl(id: Int): SemanticsNodeInteraction {
+    private fun navigationControl(id: Int): SemanticsNodeInteraction {
         // The persisted app locale can take effect after the Activity starts.
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(label(id)).fetchSemanticsNodes().isNotEmpty() }
-        return ui.onNodeWithText(label(id))
+        ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription(label(id)).fetchSemanticsNodes().isNotEmpty() }
+        return ui.onNodeWithContentDescription(label(id))
     }
 
     @Test fun languageAndThemeSurviveRecreation() {
@@ -40,8 +40,7 @@ class OfflineEditorTest {
         val settings = (ui.activity.application as WorkoutApplication).appearance
         val original = runBlocking { settings.appearance.first() }
         try {
-            ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription(label(R.string.settings)).fetchSemanticsNodes().isNotEmpty() }
-            ui.onNodeWithContentDescription(label(R.string.settings)).performClick()
+            navigationControl(R.string.settings).performClick()
             for (theme in listOf(R.string.light, R.string.system_theme, R.string.dark)) {
                 val control = ui.onNodeWithText(label(theme)).performScrollTo()
                 control.performClick()
@@ -73,7 +72,7 @@ class OfflineEditorTest {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         val store = (ui.activity.application as WorkoutApplication).workouts
         val name = "QA-${UUID.randomUUID()}"
-        startupControl(R.string.create_program).performClick()
+        navigationControl(R.string.create_program).performClick()
         editorControl(R.string.program_name).performTextReplacement(name)
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
         ui.onNodeWithText(label(R.string.squat)).performScrollTo().performClick()

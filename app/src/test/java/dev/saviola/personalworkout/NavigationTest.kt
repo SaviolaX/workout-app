@@ -113,7 +113,7 @@ class NavigationTest {
     }
 
     @Test fun savesAndReopensAnEditedProgram() {
-        waitFor("Create program")
+        waitFor("No saved programs yet.")
         tapNavigation("Create program")
         ui.onNodeWithText("Program name").performTextInput("Morning")
         tapNavigation("History")
@@ -134,6 +134,9 @@ class NavigationTest {
         waitFor("Program name")
         scrollToEditorField("Target repetitions")
         ui.onNodeWithText("12").assertIsDisplayed()
+        tapNavigation("Programs")
+        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Get ready")
     }
 
     private fun scrollToEditorField(label: String) {
@@ -257,7 +260,7 @@ class NavigationTest {
 
     @Test
     fun historyFiltersOriginalDatesAndShowsSnapshotsAfterProgramDeletion() {
-        waitFor("Create program")
+        waitFor("No saved programs yet.")
         val store = (ui.activity.application as WorkoutApplication).workouts
         val details = SessionDetails("old", "p", "First routine", 0, 10_000, "1969-12-31", "America/Los_Angeles", SessionStatus.Completed)
         val set = PerformedStep("e", "custom:x", "Original exercise", 1, 1, WorkMode.Repetitions, 10,
@@ -305,7 +308,7 @@ class NavigationTest {
 
     @Test
     fun progressShowsRecordedExerciseResultsAndReturnsFromSession() {
-        waitFor("Create program")
+        waitFor("No saved programs yet.")
         tapNavigation("History")
         waitFor("Next month")
         scrollHistoryTo("Progress")
@@ -332,7 +335,7 @@ class NavigationTest {
 
     @Test
     fun calendarUsesRecordedDayAcrossYearBoundaryAndOpensEachSession() {
-        waitFor("Create program")
+        waitFor("No saved programs yet.")
         val store = (ui.activity.application as WorkoutApplication).workouts
         val day = java.time.LocalDate.of(2023, 12, 31)
         val start = java.time.Instant.parse("2024-01-01T03:00:00Z").toEpochMilli()
@@ -378,7 +381,7 @@ class NavigationTest {
 
     @Test
     fun settingsBacksUpAndRequiresConfirmationBeforeReplacingWorkouts() {
-        waitFor("Create program")
+        waitFor("No saved programs yet.")
         val app = ui.activity.application as WorkoutApplication
         val uri = android.net.Uri.parse("content://picker/workout-backup.zip")
         val bytes = java.io.ByteArrayOutputStream()

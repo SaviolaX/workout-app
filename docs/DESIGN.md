@@ -7,6 +7,7 @@ Implemented foundation: the shared Material 3 theme has teal primary colors, sys
 ## Structure
 
 - Programs: default landing screen, saved program list, create/edit/duplicate/delete, and prominent Start action.
+  With no saved programs, a short hint points to the bottom bar’s Create button. With saved programs the list starts directly with the first card.
   Each card shows its name and Start button; an overflow menu groups editing, duplication, moving and confirmed deletion.
   The editor separates program settings from numbered exercise cards. Move controls sit beside each card title; adding an exercise scrolls to its card. Add and Save stay below the scrolling fields.
 - Exercises: searchable local list, filter and detail page with images, technique and add-to-program action.

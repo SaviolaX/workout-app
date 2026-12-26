@@ -91,9 +91,13 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-        item {
-            if (saved.isEmpty()) Text(stringResource(R.string.no_programs))
-            FilledTonalButton(onClick = { editor.open(ProgramDraft()) }) { Text(stringResource(R.string.create_program)) }
+        if (saved.isEmpty()) item {
+            Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    Text(stringResource(R.string.no_programs), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.create_program_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         itemsIndexed(saved, key = { _, program -> program.id }) { index, details ->
             val copyName = stringResource(R.string.copy_name, details.name)
