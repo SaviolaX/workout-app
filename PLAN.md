@@ -126,6 +126,8 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 - [x] **Exercise grid — Align adjacent cards.** Each adaptive row follows its tallest label, including custom exercises and filtered results. Verified equal top and bottom edges in `NavigationTest` and on the API 30 emulator at 130% font with Ukrainian labels. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed.
 - [x] **Exercise details — Adapt the detail layout from Pulse.** Grouped the exercise name and metadata, local image, instructions and tracking modes. Verified the long Ukrainian fire-hydrant label, instructions and mode section on the API 30 emulator at 130% font. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` (including custom editing, details and Back) and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. No physical phone run.
 
+- [x] **Preparation player — Emphasize the start countdown.** Show the engine's remaining seconds, a progress ring and one preview of the first exercise before the workout starts. Ukrainian API 30 emulator at 130% font: verified 10-second preparation, pause/resume and automatic transition to reps. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.playsMixedProgramAndRetainsPauseOnRecreation'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. No phone run.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.

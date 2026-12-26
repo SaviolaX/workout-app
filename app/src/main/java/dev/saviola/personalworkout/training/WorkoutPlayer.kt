@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -91,16 +92,21 @@ internal fun WorkoutPlayer(training: TrainingState) {
         if (showDenied) Text(stringResource(R.string.notifications_hidden))
         val sets = engine.plan.sets
         val set = sets[state.index]
-        ExercisePicture(training.image(set.entry.exerciseId))
-        Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.player_progress, state.index + 1, sets.size))
-        Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets))
-        if (state.paused) Text(stringResource(R.string.player_paused))
         val remaining = engine.remainingMillis
-        Text(if (remaining == null) stringResource(R.string.player_target, set.entry.target)
-            else stringResource(R.string.player_seconds, (remaining + 999) / 1000), style = MaterialTheme.typography.displayMedium)
-        val next = sets.getOrNull(if (state.phase == Phase.Preparation) state.index else state.index + 1)
-        if (next != null) Text(stringResource(R.string.player_next, name(next.entry.exerciseId, training)))
+        val exerciseName = name(set.entry.exerciseId, training)
+        if (state.phase == Phase.Preparation && remaining != null) {
+            PreparationCountdown(remaining, engine.plan.program.preparationSeconds, exerciseName)
+        } else {
+            ExercisePicture(training.image(set.entry.exerciseId))
+            Text(exerciseName, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.player_progress, state.index + 1, sets.size))
+            Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets))
+            Text(if (remaining == null) stringResource(R.string.player_target, set.entry.target)
+                else stringResource(R.string.player_seconds, (remaining + 999) / 1000), style = MaterialTheme.typography.displayMedium)
+            val next = sets.getOrNull(state.index + 1)
+            if (next != null) Text(stringResource(R.string.player_next, name(next.entry.exerciseId, training)))
+        }
+        if (state.paused) Text(stringResource(R.string.player_paused))
         if (state.phase == Phase.RepWork) {
             var reps by rememberSaveable(state.index) { mutableStateOf(set.entry.target.toString()) }
             var weight by rememberSaveable(state.index) { mutableStateOf("") }
@@ -124,4 +130,19 @@ internal fun WorkoutPlayer(training: TrainingState) {
         title = { Text(stringResource(R.string.confirm_stop)) },
         confirmButton = { TextButton(onClick = { stopping = false; send(if (training.recovering) PlayerAction.FinishInterrupted else PlayerAction.Cancel) }) { Text(stringResource(R.string.player_stop)) } },
         dismissButton = { TextButton(onClick = { stopping = false }) { Text(stringResource(R.string.keep_workout)) } })
+}
+
+@Composable
+private fun PreparationCountdown(remainingMillis: Long, durationSeconds: Int, firstExercise: String) {
+    Surface(modifier = Modifier.fillMaxWidth().padding(vertical = WorkoutSpacing.optionGap),
+        shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.screen)) {
+                CircularProgressIndicator(progress = { remainingMillis / (durationSeconds * 1000f) })
+                Text(stringResource(R.string.player_seconds, (remainingMillis + 999) / 1000),
+                    style = MaterialTheme.typography.displayMedium)
+            }
+            Text(stringResource(R.string.player_next, firstExercise), style = MaterialTheme.typography.titleMedium)
+        }
+    }
 }
