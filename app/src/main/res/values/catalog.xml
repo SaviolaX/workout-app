@@ -1,4 +1,5 @@
 <resources>
+    <string name="exercise_tracking">Tracking modes</string>
     <string name="library_result_count">Results: %1$d</string>
     <string name="reset_library_filters">Clear search and filters</string>
     <string name="exercise_card_metadata">%1$s · %2$s</string>

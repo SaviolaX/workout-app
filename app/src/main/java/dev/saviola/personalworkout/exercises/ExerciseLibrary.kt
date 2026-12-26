@@ -6,8 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,20 +53,7 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
         return
     }
     if (detail != null) {
-        val builtin = catalog.find { it.id == detail.id }
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            TextButton(onClick = { selected = null }) { Text(stringResource(R.string.back_library)) }
-            val name = builtin?.let { stringResource(it.name) } ?: detail.name
-            val cue = builtin?.let { stringResource(it.cue) } ?: detail.instructions
-            Text(name, style = MaterialTheme.typography.titleLarge)
-            ExercisePicture(detail.media)
-            Text(cue)
-            Text(builtin?.let { stringResource(it.category) } ?: metadataLabel(detail.category))
-            Text(builtin?.let { stringResource(it.equipment) } ?: metadataLabel(detail.equipment))
-            if (detail.supportsTime) Text(stringResource(R.string.timed))
-            if (detail.supportsReps) Text(stringResource(R.string.reps))
-            if (builtin == null) TextButton(onClick = { editing = true }) { Text(stringResource(R.string.edit_item)) }
-        }
+        ExerciseDetails(detail, back = { selected = null }, edit = { editing = true })
         return
     }
     val resources = LocalContext.current.resources
