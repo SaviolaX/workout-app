@@ -7,6 +7,7 @@ Implemented foundation: the shared Material 3 theme has teal primary colors, sys
 ## Structure
 
 - Programs: default landing screen, saved program list, create/edit/duplicate/delete, and prominent Start action.
+  Each card shows its name and Start button; an overflow menu groups editing, duplication, moving and confirmed deletion.
 - Exercises: searchable local list, filter and detail page with images, technique and add-to-program action.
 - Training: focused full-screen session with phase label, large remaining time or target reps, static exercise media, sets/round position, next exercise, and accessible pause/skip/end controls. Rep confirmation may show editable actual count/weight. Rest screen previews next exercise. Cancellation is explicit and confirms intent.
 - History: destinations for session list, calendar and progress chart as M2 is implemented.

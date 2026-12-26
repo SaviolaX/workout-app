@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -89,7 +91,8 @@ class NavigationTest {
         ui.onNodeWithText("Save program").performClick()
         waitFor("Morning")
         ui.activityRule.scenario.recreate()
-        waitFor("Edit")
+        waitFor("Morning")
+        ui.onNodeWithContentDescription("Actions for “Morning”").performClick()
         ui.onNodeWithText("Edit").performClick()
         waitFor("Program name")
         scrollToEditorField("Target repetitions")
@@ -114,6 +117,10 @@ class NavigationTest {
         ui.activityRule.scenario.recreate()
         waitFor(name)
         ui.onNodeWithText(ui.activity.getString(R.string.player_start)).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText(ui.activity.getString(R.string.edit_item)).assertDoesNotExist()
+        ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, name)).performClick()
+        ui.onNodeWithText(ui.activity.getString(R.string.move_up)).assertIsNotEnabled()
+        ui.onNodeWithText(ui.activity.getString(R.string.move_down)).assertIsNotEnabled()
         ui.onNodeWithText(ui.activity.getString(R.string.edit_item)).performScrollTo().performClick()
         waitFor(ui.activity.getString(R.string.program_name))
         ui.onNodeWithText(name).assertIsDisplayed()

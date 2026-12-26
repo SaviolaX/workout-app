@@ -1,4 +1,5 @@
 <resources>
+    <string name="program_actions">Actions for “%1$s”</string>
     <string name="create_program">Create program</string>
     <string name="program_name">Program name</string>
     <string name="preparation">Preparation (seconds)</string>

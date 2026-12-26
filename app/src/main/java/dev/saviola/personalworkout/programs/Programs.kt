@@ -7,7 +7,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import dev.saviola.personalworkout.R
@@ -77,7 +79,32 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             val copyName = stringResource(R.string.copy_name, details.name)
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                    Text(details.name, style = MaterialTheme.typography.titleLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(details.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        Box {
+                            var expanded by remember { mutableStateOf(false) }
+                            IconButton(onClick = { expanded = true }) {
+                                Icon(painterResource(R.drawable.more_vertical),
+                                    contentDescription = stringResource(R.string.program_actions, details.name))
+                            }
+                            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                                fun select(action: () -> Unit) { expanded = false; action() }
+                                DropdownMenuItem(text = { Text(stringResource(R.string.edit_item)) }, onClick = {
+                                    select { perform { editor.draft = repository.program(details.id)?.let(::ProgramDraft) } }
+                                })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.duplicate_program_item)) }, onClick = {
+                                    select { perform { editor.draft = repository.program(details.id)?.let { ProgramDraft(it).duplicate(copyName) } } }
+                                })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, enabled = index > 0,
+                                    onClick = { select { perform { repository.moveProgram(details.id, -1) } } })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, enabled = index < saved.lastIndex,
+                                    onClick = { select { perform { repository.moveProgram(details.id, 1) } } })
+                                HorizontalDivider()
+                                DropdownMenuItem(text = { Text(stringResource(R.string.remove_item)) },
+                                    onClick = { select { deleting = details } })
+                            }
+                        }
+                    }
                     Button(onClick = {
                         perform {
                             repository.program(details.id)?.let {
@@ -85,17 +112,6 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             }
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.player_start)) }
-                    FlowRow {
-                        Action(R.string.edit_item) {
-                            perform { editor.draft = repository.program(details.id)?.let(::ProgramDraft) }
-                        }
-                        Action(R.string.duplicate_program_item) {
-                            perform { editor.draft = repository.program(details.id)?.let { ProgramDraft(it).duplicate(copyName) } }
-                        }
-                        Action(R.string.remove_item) { deleting = details }
-                        Action(R.string.move_up, index > 0) { perform { repository.moveProgram(details.id, -1) } }
-                        Action(R.string.move_down, index < saved.lastIndex) { perform { repository.moveProgram(details.id, 1) } }
-                    }
                 }
             }
         }

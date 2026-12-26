@@ -1,4 +1,5 @@
 <resources>
+    <string name="program_actions">Дії з програмою «%1$s»</string>
     <string name="create_program">Створити програму</string>
     <string name="program_name">Назва програми</string>
     <string name="preparation">Підготовка (секунди)</string>

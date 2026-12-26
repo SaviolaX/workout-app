@@ -120,6 +120,9 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 - [x] **Interface acceptance — Exercises and Programs.** Reviewed the Pulse-derived card layout on the Android 11/API 30 Windows emulator (720×1280, 320 dpi), Ukrainian, dark app theme on light Android, 130% font. Confirmed wrapping for a long program title and four-line exercise name. Found low-contrast system bar icons; aligned their appearance with the app theme and verified the status icons on a repeat screenshot.
   - A disposable side-by-side debug build and `adb -e shell am instrument -w -e class dev.saviola.personalworkout.PulseReview <test-package>.test/androidx.test.runner.AndroidJUnitRunner` passed before and after the fix. Exercised combined equipment/name filtering (43 → 1), exercise details, opening the program editor and starting the player. Restored emulator font to 100%. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. No physical phone run.
 
+- [x] **Program card actions — Prioritize starting a workout.** Moved edit, duplicate, move and delete into a menu labeled with the program name. Start stays directly accessible. Verified on API 30 at 130% font in Ukrainian dark mode: inspected the closed and open card, opened Edit and started the player. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed; phone not tested.
+- [ ] **Start countdown — Clarify per-program preparation in the editor.** Verify the default and the transition into the first exercise on the emulator.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.
