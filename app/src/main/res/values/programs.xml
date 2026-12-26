@@ -2,7 +2,8 @@
     <string name="program_actions">Actions for “%1$s”</string>
     <string name="create_program">Create program</string>
     <string name="program_name">Program name</string>
-    <string name="preparation">Preparation (seconds)</string>
+    <string name="preparation">Start countdown (seconds)</string>
+    <string name="preparation_hint">Time to get ready before the first exercise. Set to 0 to start immediately.</string>
     <string name="rounds">Rounds</string>
     <string name="sets">Sets</string>
     <string name="seconds_target">Duration (seconds)</string>

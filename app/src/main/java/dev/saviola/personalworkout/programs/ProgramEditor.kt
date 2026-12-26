@@ -38,6 +38,8 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
         item {
             Field(R.string.program_name, draft.name) { change(draft.copy(name = it)) }
             Field(R.string.preparation, draft.preparation) { change(draft.copy(preparation = it)) }
+            Text(stringResource(R.string.preparation_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Field(R.string.rounds, draft.rounds) { change(draft.copy(rounds = it)) }
             if (draft.entries.isEmpty()) Text(stringResource(R.string.empty_draft))
         }

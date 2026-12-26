@@ -2,7 +2,8 @@
     <string name="program_actions">Дії з програмою «%1$s»</string>
     <string name="create_program">Створити програму</string>
     <string name="program_name">Назва програми</string>
-    <string name="preparation">Підготовка (секунди)</string>
+    <string name="preparation">Відлік до старту (секунди)</string>
+    <string name="preparation_hint">Час на підготовку перед першою вправою. Вкажіть 0, щоб почати одразу.</string>
     <string name="rounds">Кола</string>
     <string name="sets">Підходи</string>
     <string name="seconds_target">Тривалість (секунди)</string>
