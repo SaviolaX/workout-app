@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. M2 acceptance and the Ukrainian naming review are complete on develop. Next: **M3.1 — continue catalog expansion**.
+Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. M2 acceptance and the Ukrainian naming review are complete on develop. Current priorities: apply the owner's exercise names and adapt the native interface from the Pulse prototype.
 
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 
@@ -109,9 +109,16 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
   - Disposable installs on both devices: exported and confirmed restore using Android's file picker (owner operated phone). After stopping each app, database integrity and foreign keys passed; both retained two completed sessions, one cancelled, a 2000 ms step and six reps at 2.5 kg. Separate debug upgrade: installed v0.4.0, seeded a database from the tracked v1 schema, then used `adb install -r` for current develop. Both launched with the seeded program visible, schema v4, original historical name/status and clean integrity checks. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
   - The owner reported no issues after the requested phone readability and controls check. TalkBack use was not separately confirmed; no spoken-label result is claimed.
 
+## Current priorities
+
+- [ ] **Names — Apply the owner's Ukrainian name table to existing built-in exercises.** Show one reverse-lunge entry for rows 2 and 33; verify Ukrainian search and that saved programs and history using either existing ID still resolve.
+- [ ] **Interface — Adapt the first native screen from Pulse.** Agree on the first screen and its acceptance criteria with the owner. Use the prototype for layout, navigation and controls as described in [Design](docs/DESIGN.md#visual-system).
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.
+
+On hold by owner request until reactivated: **M3.1** (new catalog entries), **M3.2** (animated media) and **M3.5** (release hardening). The naming and interface work above takes priority.
 
 - [ ] **M3.1 — Expanded exercise catalog.** Grow toward 100 reviewed exercise definitions with documented asset provenance; verify search and catalog integrity.
   - [x] **M3.1a — Four home exercises and catalog integrity.** Added wall push-ups, plank shoulder taps, marching in place and standing side leg raises with original English/Ukrainian cues and the existing neutral image. Independent of M2.4: only adds definitions to the existing ID namespace.
