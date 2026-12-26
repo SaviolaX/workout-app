@@ -128,6 +128,8 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 
 - [x] **Preparation player — Emphasize the start countdown.** Show the engine's remaining seconds, a progress ring and one preview of the first exercise before the workout starts. Ukrainian API 30 emulator at 130% font: verified 10-second preparation, pause/resume and automatic transition to reps. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.playsMixedProgramAndRetainsPauseOnRecreation'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. No phone run.
 
+- [x] **History layout — Open on the calendar.** Show the month above the newest-first sessions, including when empty. Date selection and clearing use the existing filters. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed, including empty history, combined filters, detail/back and recreation. On the API 30 emulator at 130% Ukrainian font, opened History directly on the month, selected a marked day and scrolled through its workouts in descending start time. No phone run.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.

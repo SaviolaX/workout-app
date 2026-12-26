@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,7 +31,7 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
     var date by rememberSaveable { mutableStateOf<String?>(null) }
     var program by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf<SessionStatus?>(null) }
-    var calendar by rememberSaveable { mutableStateOf(false) }
+    val historyList = rememberLazyListState()
     var progress by rememberSaveable { mutableStateOf(false) }
     var exercise by rememberSaveable { mutableStateOf<String?>(null) }
     var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
@@ -39,12 +40,11 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
     var record by remember(selected) { mutableStateOf<SessionRecord?>(null) }
     var failed by remember(selected, retry) { mutableStateOf(false) }
     val id = selected
-    BackHandler(id != null || calendar || progress) {
+    BackHandler(id != null || progress) {
         when {
             id != null -> selected = null
             progress && exercise != null -> exercise = null
-            progress -> progress = false
-            else -> calendar = false
+            else -> progress = false
         }
     }
     LaunchedEffect(id, retry) {
@@ -70,8 +70,6 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
         id != null -> record?.let { SessionView(it, timestamp(it.details)) } ?: CircularProgressIndicator()
         progress -> ProgressView(loadProgress, exercise, { exercise = it }, { progress = false }, ::timestamp) { selected = it }
         sessions == null -> CircularProgressIndicator()
-        calendar -> SessionCalendar(sessions, LocalDate.parse(day), { day = it.toString() },
-            { calendar = false }) { row -> HistoryRow(row, timestamp(row)) { selected = row.id } }
         else -> {
             val programs = remember(sessions) { sessions.distinctBy { it.programId }.associate { it.programId to it.programName } }
             val days = remember(sessions) { sessions.map { it.localDate }.distinct().sortedDescending() }
@@ -79,23 +77,29 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
                 (program == null || program == it.programId) && (date == null || date == it.localDate) &&
                     (status == null || status == it.status)
             } }
-            LazyColumn {
+            LazyColumn(state = historyList) {
                 item {
-                    Row {
-                        TextButton(onClick = { date?.let { day = it }; calendar = true }) { Text(stringResource(R.string.workout_calendar)) }
-                        TextButton(onClick = { progress = true }) { Text(stringResource(R.string.workout_progress)) }
+                    SessionCalendar(sessions, LocalDate.parse(day), date?.let(LocalDate::parse)) {
+                        day = it.toString()
+                        date = day
                     }
                 }
+                item { TextButton(onClick = { progress = true }) { Text(stringResource(R.string.workout_progress)) } }
                 if (sessions.isEmpty()) {
                     item { Text(stringResource(R.string.no_history)) }
                     return@LazyColumn
                 }
                 item {
-                    HistoryFilter(R.string.history_dates, days, date, { dates.format(LocalDate.parse(it)) }) { date = it }
+                    HistoryFilter(R.string.history_dates, days, date, { dates.format(LocalDate.parse(it)) }) {
+                        date = it
+                        if (it != null) day = it
+                    }
                     HistoryFilter(R.string.history_programs, programs.keys.toList(), program, { programs.getValue(it) }) { program = it }
                     HistoryFilter(R.string.history_statuses, SessionStatus.entries, status, { stringResource(it.label()) }) { status = it }
                 }
-                if (matches.isEmpty()) item { Text(stringResource(R.string.no_filtered_history)) }
+                if (matches.isEmpty()) item {
+                    Text(stringResource(if (date != null && date !in days) R.string.empty_day else R.string.no_filtered_history))
+                }
                 items(matches, key = { it.id }) { row ->
                     HistoryRow(row, timestamp(row)) { selected = row.id }
                 }

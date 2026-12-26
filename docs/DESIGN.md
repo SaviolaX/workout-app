@@ -10,12 +10,12 @@ Implemented foundation: the shared Material 3 theme has teal primary colors, sys
   Each card shows its name and Start button; an overflow menu groups editing, duplication, moving and confirmed deletion.
 - Exercises: searchable local list, filter and detail page with images, technique and add-to-program action.
 - Training: focused full-screen session with phase label, large remaining time or target reps, static exercise media, sets/round position, next exercise, and accessible pause/skip/end controls. Rep confirmation may show editable actual count/weight. Rest screen previews next exercise. Cancellation is explicit and confirms intent.
-- History: destinations for session list, calendar and progress chart as M2 is implemented.
+- History: inline calendar above the newest-first workout list, with a separate progress view.
 - Settings: language, light/dark/system, cues and backup once available.
 
 Navigation should be predictable; back from active session must not silently stop it. Keep active session reachable and avoid unnecessary decorative elements, marketing, empty badges or repeated titles. Show honest empty/validation/error states. In prototype, unavailable features can be omitted rather than inert buttons; scaffold navigation only where task scope requires it.
 
-History’s calendar groups sessions by the local date recorded at workout start, even after travel. Month and weekday labels and the first day of the week follow the active locale. Marked dates have a dot and a spoken workout indicator. Selecting a date shows every session that day, independently of the history list’s program/outcome filters. Opening the calendar with a date filter starts on that date; returning from a session keeps the selected day.
+History’s calendar groups sessions by the local date recorded at workout start, even after travel. Month and weekday labels and the first day of the week follow the active locale. Marked dates have a dot and a spoken workout indicator. History opens on the current month even when empty. Selecting a day filters the list alongside program and outcome; choosing All dates restores the full date range. Returning from a session preserves the filters and list position.
 
 History → Progress covers all recorded sessions independently of the list filters. The workout count includes only completed sessions; work time includes measured exercise time even on skipped sets and in partial sessions, excluding rest. Choose an exercise to compare completed sets by session. Bars share a scale within that exercise. Each row shows measured work time and any confirmed reps and maximum recorded weight; opening the session shows individual sets and targets.
 

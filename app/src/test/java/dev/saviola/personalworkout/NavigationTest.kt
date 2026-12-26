@@ -38,12 +38,13 @@ class NavigationTest {
         ui.onNodeWithText("No saved programs yet.").assertIsDisplayed()
         for ((tab, content) in listOf(
             "Exercises" to "Search exercises",
-            "History" to "No recorded workouts yet.",
+            "History" to "Next month",
             "Settings" to "Appearance",
         )) {
             ui.onNodeWithText(tab).performClick()
             waitFor(content)
             ui.onNodeWithText(content).assertIsDisplayed()
+            if (tab == "History") scrollHistoryTo("No recorded workouts yet.")
         }
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         waitFor("No saved programs yet.")
@@ -70,6 +71,12 @@ class NavigationTest {
             ui.onNodeWithText("Темна").assertIsSelected()
             ui.onNodeWithText("Українська").assertIsSelected()
         }
+    }
+
+    private fun scrollHistoryTo(text: String) {
+        ui.waitUntil(10_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
+        ui.onNodeWithText(text).performScrollTo().assertIsDisplayed()
     }
 
     private fun waitFor(text: String) {
@@ -211,8 +218,9 @@ class NavigationTest {
         waitFor("Workout stopped")
         ui.onNodeWithText("Back to programs").performClick()
         ui.onNodeWithText("History").performClick()
-        waitFor("Workout stopped")
-        ui.onNodeWithText("Workout complete").assertExists()
+        waitFor("Next month")
+        scrollHistoryTo("Workout stopped")
+        scrollHistoryTo("Workout complete")
     }
 
     @Test
@@ -234,7 +242,8 @@ class NavigationTest {
             store.recordSession(SessionRecord(details.copy(id = "other", programId = "other", programName = "Other routine"), emptyList()))
         }
         ui.onNodeWithText("History").performClick()
-        waitFor("All programs")
+        waitFor("Next month")
+        scrollHistoryTo("All programs")
         ui.onNodeWithText("All programs").performClick()
         ui.onNode(hasText("Renamed routine") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isPopup())).performClick()
         ui.onNodeWithText("Other routine").assertDoesNotExist()
@@ -245,9 +254,10 @@ class NavigationTest {
         ui.onNodeWithText(date).performClick()
         ui.onNodeWithText("All outcomes").performClick()
         ui.onNodeWithText("Workout stopped").performClick()
-        ui.onNodeWithText("No sessions match these filters.").assertExists()
+        scrollHistoryTo("No sessions match these filters.")
         ui.onNodeWithText("Workout stopped").performClick()
         ui.onNodeWithText("Workout complete").performClick()
+        scrollHistoryTo("First routine")
         ui.onNodeWithText("First routine").performClick()
         waitFor("Completed sets: 1 · Skipped: 1")
         ui.onNodeWithText("Confirmed repetitions: 7").assertExists()
@@ -257,7 +267,7 @@ class NavigationTest {
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Set skipped"))
         ui.onNodeWithText("Set skipped").assertIsDisplayed()
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
-        waitFor("First routine")
+        scrollHistoryTo("First routine")
         ui.onNodeWithText("Other routine").assertDoesNotExist()
     }
 
@@ -265,7 +275,8 @@ class NavigationTest {
     fun progressShowsRecordedExerciseResultsAndReturnsFromSession() {
         waitFor("Create program")
         ui.onNodeWithText("History").performClick()
-        waitFor("Progress")
+        waitFor("Next month")
+        scrollHistoryTo("Progress")
         ui.onNodeWithText("Progress").performClick()
         waitFor("No recorded exercise sets yet.")
         ui.onNodeWithText("Back to sessions").performClick()
@@ -303,11 +314,11 @@ class NavigationTest {
         fun format(d: java.time.LocalDate, style: java.time.format.FormatStyle) =
             java.time.format.DateTimeFormatter.ofLocalizedDate(style).withLocale(locale).format(d)
         ui.onNodeWithText("History").performClick()
-        waitFor("All dates")
+        waitFor("Next month")
+        scrollHistoryTo("All dates")
         ui.onNodeWithText("All dates").performClick()
         ui.onNodeWithText(format(day, java.time.format.FormatStyle.MEDIUM)).performClick()
-        ui.onNodeWithText("Calendar").performClick()
-        waitFor("Next month")
+        scrollHistoryTo("Next month")
         val mark = "${format(day, java.time.format.FormatStyle.FULL)}, workouts recorded"
         ui.onNode(androidx.compose.ui.test.hasContentDescription(mark)).assertIsSelected()
         val list = ui.onNode(hasScrollToIndexAction())
@@ -317,8 +328,7 @@ class NavigationTest {
         ui.activityRule.scenario.recreate()
         waitFor("Back to sessions")
         ui.onNodeWithText("Back to sessions").performClick()
-        waitFor("Next month")
-        list.performScrollToNode(hasText("Evening"))
+        scrollHistoryTo("Evening")
         ui.onNodeWithText("Evening").assertExists()
         list.performScrollToNode(hasText("Next month"))
         ui.onNodeWithText("Next month").performScrollTo().performClick()
@@ -327,8 +337,11 @@ class NavigationTest {
         list.performScrollToNode(hasText("Previous month"))
         ui.onNodeWithText("Previous month").performScrollTo().performClick()
         ui.onNode(androidx.compose.ui.test.hasContentDescription(mark)).performScrollTo().performClick()
-        list.performScrollToNode(hasText("Evening"))
-        ui.onNodeWithText("Evening").assertExists()
+        scrollHistoryTo("Evening")
+        scrollHistoryTo(format(day, java.time.format.FormatStyle.MEDIUM))
+        ui.onNodeWithText(format(day, java.time.format.FormatStyle.MEDIUM)).performClick()
+        ui.onNodeWithText("All dates").performClick()
+        scrollHistoryTo("Second")
     }
 
     @Test
