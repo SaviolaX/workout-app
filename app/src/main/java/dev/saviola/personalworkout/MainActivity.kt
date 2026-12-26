@@ -93,7 +93,13 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.System -> isSystemInDarkTheme()
             }
             WorkoutTheme(dark) {
-                androidx.compose.runtime.SideEffect { training.cues = appearance.cues }
+                androidx.compose.runtime.SideEffect {
+                    training.cues = appearance.cues
+                    androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
                 WorkoutApp(appearance.theme, language,
                     programs = (application as WorkoutApplication).workouts,
                     sessionLog = (application as WorkoutApplication).workouts::sessionLog,
