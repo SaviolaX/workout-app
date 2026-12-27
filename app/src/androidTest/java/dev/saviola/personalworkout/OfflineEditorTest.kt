@@ -48,6 +48,25 @@ class OfflineEditorTest {
         ui.onNodeWithText(label(R.string.create_exercise)).assertIsDisplayed()
     }
 
+    @Test fun installedProgramTitlesFollowAppLanguage() {
+        assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        val settings = (ui.activity.application as WorkoutApplication).appearance
+        val original = runBlocking { settings.appearance.first() }
+        try {
+            for ((language, heading) in listOf(R.string.ukrainian to "Оформлення",
+                R.string.english to "Appearance", R.string.ukrainian to "Оформлення")) {
+                navigationControl(R.string.settings).performClick()
+                ui.onNodeWithText(label(language)).performScrollTo().performClick()
+                waitForText(heading)
+                navigationControl(R.string.programs).performClick()
+                waitForText(label(R.string.program_morning_low_impact))
+                waitForText(label(R.string.program_dumbbell_home))
+            }
+        } finally {
+            runBlocking { settings.setLanguage(original.language) }
+        }
+    }
+
     @Test fun languageAndThemeSurviveRecreation() {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         val settings = (ui.activity.application as WorkoutApplication).appearance

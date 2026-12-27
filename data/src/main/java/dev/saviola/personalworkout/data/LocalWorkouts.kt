@@ -41,8 +41,9 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
                 if (firstInstall) saveProgram(template)
             } else if (saved.createdAtMillis == 0L && saved.updatedAtMillis == 0L) {
                 // Bundled copies have zero timestamps until the first user save.
-                if (dao.entries(id).map { it.entry } != template.entries) {
-                    saveProgram(template.copy(details = saved))
+                val localized = saved.copy(name = template.details.name)
+                if (localized != saved || dao.entries(id).map { it.entry } != template.entries) {
+                    saveProgram(template.copy(details = localized))
                 }
             }
         }

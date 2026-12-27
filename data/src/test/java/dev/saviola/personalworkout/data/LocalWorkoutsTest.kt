@@ -40,6 +40,22 @@ class LocalWorkoutsTest {
         assertNull(store.program("p"))
     }
 
+    @Test fun installedTemplateTitlesFollowLocaleUntilEdited() = runBlocking {
+        val movement = exercise.copy(id = "builtin:press")
+        val uk = program.copy(details = program.details.copy(name = "Ранок", createdAtMillis = 0, updatedAtMillis = 0),
+            entries = listOf(first.copy(exerciseId = movement.id)))
+        val en = uk.copy(details = uk.details.copy(name = "Morning"))
+        suspend fun load(template: WorkoutProgram) = store.loadBundledCatalog(listOf(movement), listOf(template))
+        for (template in listOf(uk, en, uk)) {
+            load(template)
+            assertEquals(template, store.program("p"))
+        }
+        val edited = uk.copy(details = uk.details.copy(name = "Моя програма", updatedAtMillis = 1))
+        store.saveProgram(edited)
+        load(en)
+        assertEquals(edited, store.program("p"))
+    }
+
     @Test fun revisedTemplateUpdatesOnlyUntouchedEntries() = runBlocking {
         val original = exercise.copy(id = "builtin:row")
         val right = original.copy(id = "builtin:row_right")
