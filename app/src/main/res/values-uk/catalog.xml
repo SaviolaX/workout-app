@@ -21,4 +21,8 @@
     <string name="replace_exercise">Замінити вправу</string>
     <string name="mobility">Рухливість</string>
     <string name="chair">Стілець або опора</string>
+    <string name="supported_dumbbell_row_right">Тяга гантелі з опорою правою рукою</string>
+    <string name="supported_dumbbell_row_right_cue">Тримайте гантель правою рукою, а лівою обіпріться на стійкий стіл або стілець. Підтягніть гантель до тулуба, тримаючи лікоть близько до тіла, і повільно опустіть.</string>
+    <string name="supported_dumbbell_row_left">Тяга гантелі з опорою лівою рукою</string>
+    <string name="supported_dumbbell_row_left_cue">Тримайте гантель лівою рукою, а правою обіпріться на стійкий стіл або стілець. Підтягніть гантель до тулуба, тримаючи лікоть близько до тіла, і повільно опустіть.</string>
 </resources>

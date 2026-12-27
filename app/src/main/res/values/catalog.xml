@@ -21,4 +21,8 @@
     <string name="replace_exercise">Replace exercise</string>
     <string name="mobility">Mobility</string>
     <string name="chair">Chair or support</string>
+    <string name="supported_dumbbell_row_right">Supported Dumbbell Row, Right Arm</string>
+    <string name="supported_dumbbell_row_right_cue">Hold the dumbbell in your right hand and support yourself on a sturdy table or chair with your other hand. Pull the dumbbell toward your torso with your elbow close, then lower it slowly.</string>
+    <string name="supported_dumbbell_row_left">Supported Dumbbell Row, Left Arm</string>
+    <string name="supported_dumbbell_row_left_cue">Hold the dumbbell in your left hand and support yourself on a sturdy table or chair with your other hand. Pull the dumbbell toward your torso with your elbow close, then lower it slowly.</string>
 </resources>

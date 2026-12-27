@@ -7,12 +7,12 @@ import dev.saviola.personalworkout.domain.ExerciseDefinition
 internal data class CatalogItem(
     val key: String, val name: Int, val cue: Int, val picture: Int,
     val category: Int = R.string.strength, val equipment: Int = R.string.bodyweight,
-    val hold: Boolean = false,
+    val hold: Boolean = false, val archived: Boolean = false,
 ) {
     val id = "builtin:$key"
     fun definition(resources: Resources) = ExerciseDefinition(
         id, key, "${key}_cue", resources.getResourceEntryName(category), resources.getResourceEntryName(equipment),
-        isStatic = hold, supportsTime = true, supportsReps = !hold, media = null,
+        isStatic = hold, supportsTime = true, supportsReps = !hold, media = null, archived = archived,
     )
 }
 
@@ -37,7 +37,9 @@ internal val morningExercises = listOf(
 internal val dumbbellExercises = listOf(
     CatalogItem("dumbbell_biceps_curl", R.string.dumbbell_biceps_curl, R.string.dumbbell_biceps_curl_cue,
         R.drawable.exercise_dumbbell_biceps_curl, equipment = R.string.dumbbells),
-    CatalogItem("supported_dumbbell_row", R.string.supported_dumbbell_row, R.string.supported_dumbbell_row_cue,
+    CatalogItem("supported_dumbbell_row_right", R.string.supported_dumbbell_row_right, R.string.supported_dumbbell_row_right_cue,
+        R.drawable.exercise_supported_dumbbell_row, equipment = R.string.dumbbells),
+    CatalogItem("supported_dumbbell_row_left", R.string.supported_dumbbell_row_left, R.string.supported_dumbbell_row_left_cue,
         R.drawable.exercise_supported_dumbbell_row, equipment = R.string.dumbbells),
     CatalogItem("dumbbell_floor_press", R.string.dumbbell_floor_press, R.string.dumbbell_floor_press_cue,
         R.drawable.exercise_dumbbell_floor_press, equipment = R.string.dumbbells),
@@ -52,6 +54,10 @@ internal val dumbbellExercises = listOf(
     CatalogItem("farmer_carry", R.string.farmer_carry, R.string.farmer_carry_cue,
         R.drawable.exercise_farmer_carry, equipment = R.string.dumbbells),
 )
-internal val catalog = morningExercises + dumbbellExercises
+// Keep the original movement resolvable in edited programs, backups and history.
+private val legacyRow = CatalogItem("supported_dumbbell_row", R.string.supported_dumbbell_row,
+    R.string.supported_dumbbell_row_cue, R.drawable.exercise_supported_dumbbell_row,
+    equipment = R.string.dumbbells, archived = true)
+internal val catalog = morningExercises + dumbbellExercises + legacyRow
 internal val exerciseCategories = listOf(R.string.strength, R.string.core, R.string.cardio, R.string.mobility)
 internal val exerciseEquipment = listOf(R.string.bodyweight, R.string.wall, R.string.dumbbells, R.string.chair)

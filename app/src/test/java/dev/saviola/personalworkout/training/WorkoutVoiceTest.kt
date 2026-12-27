@@ -26,6 +26,19 @@ class WorkoutVoiceTest {
         assertEquals("Тренування зупинено", prompt(Phase.Cancelled))
     }
 
+    @Test fun dumbbellRowsAnnounceTheWorkingArmInOrderAndShareTheIllustration() {
+        val app = RuntimeEnvironment.getApplication()
+        val template = dev.saviola.personalworkout.programs.programTemplates.single { it.id == "template:dumbbell_home" }
+        val rows = template.program(app.resources).entries.subList(1, 3).map { entry ->
+            dev.saviola.personalworkout.exercises.catalog.single { it.id == entry.exerciseId }
+        }
+        assertEquals(rows.first().picture, rows.last().picture)
+        assertEquals(listOf("Вправа: Тяга гантелі з опорою правою рукою.",
+            "Вправа: Тяга гантелі з опорою лівою рукою."), rows.map {
+            voicePrompt(app, Phase.TimedWork, app.getString(it.name), false)
+        })
+    }
+
     @Test fun selectsOnlyInstalledOfflineVoicesInTheRequestedLanguage() {
         val uk = Locale.forLanguageTag("uk-UA")
         val local = Voice("local", uk, Voice.QUALITY_NORMAL, Voice.LATENCY_NORMAL, false, emptySet())
