@@ -33,6 +33,7 @@ M1.1 persistence limits: preparation/rest 0–3600 seconds; sets and rounds 1–
 - Timed work ends automatically. Repetition work displays target and waits until explicit confirmation; allow entry of actual reps and optional actual weight. Default confirmed reps may equal target but are editable; never count skipped reps as performed. If a set is skipped, mark it skipped and apply its configured rest if another work step follows; skipped rest advances to the next work.
 - Controls: pause, resume, skip, stop with confirmation, confirm reps; show current phase, exercise, remaining time or target, set/round, progress, and next exercise.
 - Use local short signals at phase change and optionally last three seconds; customizable sound/vibration. Do not emit bursts of stale cues after delayed processing. Use audio focus appropriately; never make sound the only feedback.
+- Spoken workout guidance is on by default and has its own Settings switch. Announce the start, each exercise by name, rest and the final outcome in the app language using installed offline speech. If no compatible voice is installed, keep the visual and configured nonverbal cues.
 - Timer is accurate across UI recreation, rotation, screen lock and background execution within supported Android conditions. Provide persistent notification controls while active if permitted. For explicitly paused sessions no work time accrues.
 - Save checkpoints and final outcomes exactly once. Following process loss/reboot/long interruption, offer safe resume or finish as interrupted, never assume the user performed missed work while the app could not observe it. Device force-stop is not guaranteed to continue timing or notification delivery.
 - Completed, cancelled and interrupted statuses distinguish outcomes. Keep a local session log even before full history UI ships.
@@ -49,7 +50,7 @@ M1.1 persistence limits: preparation/rest 0–3600 seconds; sets and rounds 1–
 
 ## M3 — Deferred ideas
 
-Animated local media, larger catalog (~100), offline voice prompts, accent customization, advanced workout structures and richer reports. Design for these extensions now without building them prematurely.
+Animated local media, larger catalog (~100), accent customization, advanced workout structures and richer reports. Design for these extensions now without building them prematurely.
 
 **Idea under discussion, not scheduled: offline program sharing.** A user could paste a shared program code or AI-generated JSON, preview it and save a new editable program. This would import one program rather than restore a backup. The proposal matches built-in exercises by stable ID across languages, carries text descriptions for custom exercises, and lets the recipient resolve missing exercises without overwriting local ones. The interchange format and media support have not been decided.
 

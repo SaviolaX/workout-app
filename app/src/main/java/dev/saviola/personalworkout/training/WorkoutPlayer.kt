@@ -82,6 +82,7 @@ internal fun WorkoutPlayer(training: TrainingState) {
         })
         val activePhase = state.phase == Phase.TimedWork || state.phase == Phase.RepWork || state.phase == Phase.Rest
         if (!activePhase || training.recovering) Text(phaseLabel, style = MaterialTheme.typography.headlineMedium)
+        if (training.voiceUnavailable) Text(stringResource(R.string.voice_unavailable), style = MaterialTheme.typography.bodySmall)
         if (state.finished) {
             val steps = training.finalSteps
             val total = engine.plan.sets.size

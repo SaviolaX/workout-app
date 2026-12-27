@@ -1,4 +1,10 @@
 <resources>
+    <string name="workout_voice">Голосовий супровід тренування</string>
+    <string name="voice_start">Тренування розпочато.</string>
+    <string name="voice_exercise">Вправа: %1$s.</string>
+    <string name="voice_start_exercise">Тренування розпочато. Вправа: %1$s.</string>
+    <string name="voice_rest">Час відпочити.</string>
+    <string name="voice_unavailable">Голосовий супровід недоступний. Перевірте в налаштуваннях синтезу мовлення Android, чи встановлено офлайн-голос для мови застосунку.</string>
     <string name="workout_signals">Сигнали тренування</string>
     <string name="summary_sets">Виконано підходів: %1$d із %2$d</string>
     <string name="summary_skipped">Пропущено: %1$d</string>

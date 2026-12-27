@@ -29,6 +29,9 @@ internal class TrainingState(private val context: Context, private val workouts:
     var sessionId: String? = null
         private set
     var cues = CuePreferences()
+    private var voice: WorkoutVoice? = null
+    var voiceUnavailable by mutableStateOf(false)
+        private set
     var serviceAttached by mutableStateOf(false)
     var backgroundUnavailable by mutableStateOf(false)
     var phaseChanged: ((List<PlayerEffect>) -> Unit)? = null
@@ -92,7 +95,21 @@ internal class TrainingState(private val context: Context, private val workouts:
             sessionId = id
             savedElapsed = 0
             startService()
+            announce(session, starting = true)
         }
+    }
+
+    private fun announce(session: WorkoutEngine, starting: Boolean = false) {
+        if (starting) {
+            voice?.close()
+            voice = null
+            voiceUnavailable = false
+        }
+        if (!cues.voice) return
+        val speaker = voice ?: WorkoutVoice(context) { voiceUnavailable = true }.also { voice = it }
+        val state = session.state
+        val id = session.plan.sets[state.index].entry.exerciseId
+        speaker.announce(state.phase, id, fallbackName(id), starting, state.finished)
     }
 
     private fun startService() {
@@ -132,6 +149,8 @@ internal class TrainingState(private val context: Context, private val workouts:
             }
             current = state
             if (changed) {
+                if (state.finished || effects.any { it is PlayerEffect.Cue }) announce(session)
+                else if (state.paused) voice?.pause()
                 phaseChanged?.invoke(effects)
                 if (recovering && !state.paused) {
                     recovering = false

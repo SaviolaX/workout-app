@@ -3,10 +3,8 @@ package dev.saviola.personalworkout.training
 import android.app.*
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.*
-import androidx.appcompat.app.AppCompatDelegate
 import dev.saviola.personalworkout.MainActivity
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.WorkoutApplication
@@ -22,7 +20,12 @@ class WorkoutService : Service() {
     }
     private val handler = Handler(Looper.getMainLooper())
     private var active: WorkoutEngine? = null
-    private val stopAfterCue = Runnable { if (active?.state?.finished == true) stopSelf() }
+    private var latestStartId = 0
+    private val stopAfterCue = Runnable {
+        if (active?.state?.finished == true && (training.engine == null || training.engine === active)) {
+            stopSelfResult(latestStartId)
+        }
+    }
     private val tick = object : Runnable {
         override fun run() {
             val session = active ?: return
@@ -38,17 +41,17 @@ class WorkoutService : Service() {
     override fun onBind(intent: Intent?) = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        latestStartId = startId
         val session = training.engine
-        if (session == null || session.state.finished || training.recovering) {
-            stopSelf(startId)
-            return START_NOT_STICKY
-        }
-        if (active !== session) {
-            handler.removeCallbacks(stopAfterCue)
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, localized().getString(R.string.workout_channel),
-                NotificationManager.IMPORTANCE_LOW))
+        // A quick finish can be committed before Android delivers the foreground start.
+        // Even then the start must be acknowledged before removing the service.
+        if (intent?.action == null || (session != null && active !== session && !session.state.finished)) {
+            val channelName = workoutContext(this).getString(R.string.workout_channel)
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, channelName, NotificationManager.IMPORTANCE_LOW))
+            val notice = if (session != null && !session.state.finished && !training.recovering) notification(session)
+                else Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.exercise_placeholder)
+                    .setContentTitle(channelName).build()
             try {
-                val notice = notification(session)
                 if (Build.VERSION.SDK_INT >= 34) startForeground(ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
                 else startForeground(ID, notice)
             } catch (_: SecurityException) {
@@ -60,6 +63,14 @@ class WorkoutService : Service() {
                 stopSelf(startId)
                 return START_NOT_STICKY
             }
+        }
+        if (session == null || session.state.finished || training.recovering) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (active !== session) {
+            handler.removeCallbacks(stopAfterCue)
             active = session
             training.serviceAttached = true
             training.backgroundUnavailable = false
@@ -97,14 +108,8 @@ class WorkoutService : Service() {
         }
     }
 
-    private fun localized(): android.content.Context {
-        val locales = AppCompatDelegate.getApplicationLocales().unwrap() as? LocaleList
-        return if (locales == null || locales.isEmpty) this else createConfigurationContext(
-            Configuration(resources.configuration).apply { setLocales(locales) })
-    }
-
     private fun notification(session: WorkoutEngine): Notification {
-        val context = localized()
+        val context = workoutContext(this)
         val state = session.state
         val entry = session.plan.sets[state.index].entry
         val phase = when {

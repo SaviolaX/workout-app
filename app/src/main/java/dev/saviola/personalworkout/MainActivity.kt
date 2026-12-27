@@ -108,6 +108,9 @@ class MainActivity : AppCompatActivity() {
                     editor = programEditor,
                     training = training,
                     cueControls = {
+                        CueOption(R.string.workout_voice, appearance.cues.voice) { enabled ->
+                            save({ settings.setVoice(enabled) }, { failed = true })
+                        }
                         CueOption(R.string.workout_sound, appearance.cues.sound) { enabled ->
                             save({ settings.setSound(enabled) }, { failed = true })
                         }
