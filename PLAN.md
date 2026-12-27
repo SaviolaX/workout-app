@@ -155,6 +155,9 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 - [x] **History — Group the calendar, recorded workouts and session details.**
   - Progress opens from the calendar header; recorded workout cards open a snapshot summary above set details. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed, including date/program/outcome filters, old snapshots, progress and return navigation. No device run.
 
+- [x] **Settings — Group appearance, workout signals, backup and updates.**
+  - `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed, including backup confirmation and updater states. `OfflineEditorTest#languageAndThemeSurviveRecreation` passed on the API 30 emulator at 130% font. In Ukrainian, scrolled through sound/vibration, both backup actions, the automatic update interval and manual check. No phone run.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.

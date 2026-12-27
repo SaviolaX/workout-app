@@ -108,11 +108,7 @@ internal fun WorkoutApp(
         Column(Modifier.fillMaxSize().padding(insets).padding(WorkoutSpacing.screen)) {
             Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
             if (destination == Destination.Settings) {
-                AppearanceControls(theme, language, onTheme, onLanguage) {
-                    cueControls()
-                    updateControls()
-                    backupControls()
-                }
+                AppearanceControls(theme, language, onTheme, onLanguage, cueControls, backupControls, updateControls)
             } else if (destination == Destination.Exercises) {
                 ExerciseLibrary(loadExercises, saveExercise)
             } else if (destination == Destination.Programs) {
