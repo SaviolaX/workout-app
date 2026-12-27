@@ -28,6 +28,32 @@ class WorkoutEngineTest {
         assertThrows(IllegalArgumentException::class.java) { engine(timed.copy(sets = 100), manual, rounds = 100) }
     }
 
+    @Test fun countdownRespectsPauseAndCombinesCoincidentBoundaries() {
+        val session = engine(timed.copy(target = 4, restSeconds = 2), manual, prep = 4)
+        val signals = CountdownSignals()
+        fun sample() = signals.sample(session.state, session.remainingMillis)
+        fun tick(ms: Long): WorkoutTone? { session.send(delay = ms); return sample() }
+        assertNull(sample())
+        assertEquals(WorkoutTone.Short, tick(1000))
+        assertNull(tick(300))
+        session.send(PlayerAction.Pause)
+        assertNull(tick(5000))
+        assertTrue(session.send(PlayerAction.Resume).isEmpty())
+        assertNull(sample())
+        assertEquals(WorkoutTone.Short, tick(700))
+        assertEquals(WorkoutTone.Short, tick(1000))
+        assertEquals(WorkoutTone.Boundary, tick(1000))
+        repeat(3) { assertEquals(WorkoutTone.Short, tick(1000)) }
+        assertEquals(WorkoutTone.Boundary, tick(1000)) // Work ends, two-second rest begins.
+        assertNull(tick(200))
+        assertEquals(WorkoutTone.Short, tick(800))
+        assertEquals(WorkoutTone.Boundary, tick(1000))
+        assertNull(tick(120000)) // Manual set has no deadline.
+        session.send(PlayerAction.Confirm(10, null))
+        assertEquals(WorkoutTone.Boundary, sample())
+        assertNull(sample())
+    }
+
     @Test fun recoveryUsesSavedProgressEvenWithAnUnrelatedClockAnchor() {
         val original = engine(timed, prep = 0)
         original.send(delay = 1250)

@@ -5,9 +5,11 @@ import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
 import android.os.LocaleList
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -16,6 +18,12 @@ import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.domain.Phase
 import dev.saviola.personalworkout.exercises.catalog
 import java.util.Locale
+import java.io.File
+import java.io.IOException
+
+// Allow for handing the prepared clip to Android's audio output.
+internal fun fitsBeforeCountdown(durationMillis: Int, now: Long, deadline: Long): Boolean =
+    durationMillis > 0 && deadline - now >= durationMillis + 250L
 
 internal fun workoutContext(context: Context): Context {
     val locales = AppCompatDelegate.getApplicationLocales().unwrap() as? LocaleList
@@ -23,11 +31,10 @@ internal fun workoutContext(context: Context): Context {
         Configuration(context.resources.configuration).apply { setLocales(locales) })
 }
 
-internal fun voicePrompt(context: Context, phase: Phase, name: String, starting: Boolean): String =
+internal fun voicePrompt(context: Context, phase: Phase, name: String): String =
     when (phase) {
-        Phase.Preparation -> context.getString(R.string.voice_start)
-        Phase.TimedWork, Phase.RepWork ->
-            context.getString(if (starting) R.string.voice_start_exercise else R.string.voice_exercise, name)
+        Phase.Preparation -> context.getString(R.string.voice_prepare)
+        Phase.TimedWork, Phase.RepWork -> context.getString(R.string.voice_exercise, name)
         Phase.Rest -> context.getString(R.string.voice_rest)
         Phase.Completed -> context.getString(R.string.player_complete)
         Phase.Cancelled -> context.getString(R.string.player_cancelled)
@@ -54,8 +61,10 @@ internal class WorkoutVoice(context: Context, private val unavailable: () -> Uni
     private var ready = false
     private var sequence = 0L
     private var pending: String? = null
+    private var deadline: Long? = null
+    private var clip: File? = null
+    private var player: MediaPlayer? = null
     private var terminal = false
-    private var startPending = false
     private val release = Runnable { close() }
     private var synth: TextToSpeech? = TextToSpeech(context.applicationContext) { status ->
         handler.post { initialize(status) }
@@ -77,8 +86,11 @@ internal class WorkoutVoice(context: Context, private val unavailable: () -> Uni
             override fun onDone(id: String?) {
                 handler.post {
                     if (id == sequence.toString()) {
-                        releaseFocus()
-                        if (terminal) close()
+                        val file = clip
+                        if (file != null) prepareClip(file) else {
+                            releaseFocus()
+                            if (terminal) close()
+                        }
                     }
                 }
             }
@@ -89,13 +101,13 @@ internal class WorkoutVoice(context: Context, private val unavailable: () -> Uni
         speakPending()
     }
 
-    fun announce(phase: Phase, exerciseId: String, fallbackName: String, starting: Boolean, finished: Boolean) {
+    fun announce(phase: Phase, exerciseId: String, fallbackName: String, finished: Boolean, deadlineMillis: Long?) {
         if (synth == null) return
+        pause()
+        deadline = deadlineMillis
         val name = catalog.find { it.id == exerciseId }?.let { localized.getString(it.name) } ?: fallbackName
-        if (starting) startPending = true
-        pending = voicePrompt(localized, phase, name, startPending)
+        pending = voicePrompt(localized, phase, name)
         terminal = finished
-        sequence++
         if (finished) handler.postDelayed(release, 10_000)
         speakPending()
     }
@@ -104,18 +116,63 @@ internal class WorkoutVoice(context: Context, private val unavailable: () -> Uni
         if (!ready) return
         val text = pending ?: return
         pending = null
-        startPending = false
+        val end = deadline
+        if (end != null) {
+            if (text.length > TextToSpeech.getMaxSpeechInputLength() || SystemClock.elapsedRealtime() >= end) return
+            try {
+                val file = File.createTempFile("workout-voice-", ".wav", localized.cacheDir)
+                clip = file
+                if (synth?.synthesizeToFile(text, null, file, sequence.toString()) == TextToSpeech.ERROR) fail()
+            } catch (_: IOException) { fail() }
+            return
+        }
         if (!hasFocus) hasFocus = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         if (!hasFocus) return
         if (synth?.speak(text.take(TextToSpeech.getMaxSpeechInputLength()), TextToSpeech.QUEUE_FLUSH,
                 null, sequence.toString()) == TextToSpeech.ERROR) fail()
     }
 
+    private fun prepareClip(file: File) {
+        val end = deadline ?: return
+        try {
+            val playback = MediaPlayer()
+            player = playback
+            playback.setAudioAttributes(attributes)
+            playback.setOnPreparedListener {
+                if (player !== playback) return@setOnPreparedListener
+                if (fitsBeforeCountdown(playback.duration, SystemClock.elapsedRealtime(), end)) {
+                    hasFocus = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                    if (hasFocus && fitsBeforeCountdown(playback.duration, SystemClock.elapsedRealtime(), end)) {
+                        playback.start()
+                        return@setOnPreparedListener
+                    }
+                }
+                discardClip()
+            }
+            playback.setOnCompletionListener { if (player === playback) discardClip() }
+            playback.setOnErrorListener { _, _, _ ->
+                if (player === playback) fail()
+                true
+            }
+            playback.setDataSource(file.absolutePath)
+            playback.prepareAsync()
+        } catch (_: IOException) { fail() }
+        catch (_: IllegalStateException) { fail() }
+    }
+
+    private fun discardClip() {
+        player?.release()
+        player = null
+        clip?.delete()
+        clip = null
+        releaseFocus()
+    }
+
     fun pause() {
         sequence++
         pending = null
         synth?.stop()
-        releaseFocus()
+        discardClip()
     }
 
     private fun releaseFocus() {
@@ -134,6 +191,6 @@ internal class WorkoutVoice(context: Context, private val unavailable: () -> Uni
         synth?.stop()
         synth?.shutdown()
         synth = null
-        releaseFocus()
+        discardClip()
     }
 }

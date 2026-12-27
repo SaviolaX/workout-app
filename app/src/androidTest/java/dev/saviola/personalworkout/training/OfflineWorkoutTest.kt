@@ -1,6 +1,10 @@
 package dev.saviola.personalworkout.training
 
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.test.platform.app.InstrumentationRegistry
@@ -12,6 +16,8 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Run only against the side-by-side QA installation. Preserve unrelated programs and sessions. */
 class OfflineWorkoutTest {
@@ -79,6 +85,56 @@ class OfflineWorkoutTest {
         start(UUID.randomUUID().toString(), WorkMode.Repetitions)
         send(PlayerAction.Cancel)
         assertTrue(result(SessionStatus.Cancelled).steps.isEmpty())
+    }
+
+    /** Short hands-free run for listening on a device with offline speech installed. */
+    @Test fun preparationAndTimedCountdown() {
+        launch()
+        val program = WorkoutProgram(ProgramDetails("qa:countdown", "Countdown check", 5, 1, 0, 0),
+            listOf(ProgramEntry("march", "builtin:gentle_march", WorkMode.Timed, 6, 1, 0)))
+        runner.runOnMainSync {
+            assertNull("Another workout is active", training.engine)
+            training.start(program, emptyList())
+        }
+        await("saved start") { training.engine?.plan?.program?.id == program.details.id }
+        assertEquals(6000L, result(SessionStatus.Completed).steps.single().elapsedMillis)
+    }
+
+    /** Physical-device acceptance: requires an installed offline voice and an idle audio output. */
+    @Test fun timedNarrationOnlyStartsIfTheWholeClipFits() {
+        launch()
+        val audio = app.getSystemService(AudioManager::class.java)
+        lateinit var speaker: WorkoutVoice
+        runner.runOnMainSync { speaker = WorkoutVoice(app) {} }
+        fun playsWithBudget(millis: Long): Boolean {
+            val started = CountDownLatch(1)
+            val ended = CountDownLatch(1)
+            val listener = object : AudioManager.AudioPlaybackCallback() {
+                override fun onPlaybackConfigChanged(configs: List<android.media.AudioPlaybackConfiguration>) {
+                    if (configs.any { it.audioAttributes.contentType == AudioAttributes.CONTENT_TYPE_SPEECH }) {
+                        started.countDown()
+                    } else if (started.count == 0L) ended.countDown()
+                }
+            }
+            audio.registerAudioPlaybackCallback(listener, Handler(Looper.getMainLooper()))
+            return try {
+                runner.runOnMainSync {
+                    speaker.announce(Phase.TimedWork, "custom:qa", "Slow alternating shoulder rotation",
+                        finished = false, deadlineMillis = SystemClock.elapsedRealtime() + millis)
+                }
+                val played = started.await(millis + 1000, TimeUnit.MILLISECONDS)
+                if (played) assertTrue("Speech playback did not finish", ended.await(millis, TimeUnit.MILLISECONDS))
+                played
+            } finally {
+                audio.unregisterAudioPlaybackCallback(listener)
+            }
+        }
+        try {
+            assertTrue("A phrase with ample time never played", playsWithBudget(10000))
+            assertFalse("A long phrase started in a one-second window", playsWithBudget(1000))
+        } finally {
+            runner.runOnMainSync { speaker.close() }
+        }
     }
 
     /** Host runs prepare → am force-stop → resume/interrupt, in separate app processes. */

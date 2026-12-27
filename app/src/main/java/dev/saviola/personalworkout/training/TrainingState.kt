@@ -30,11 +30,13 @@ internal class TrainingState(private val context: Context, private val workouts:
         private set
     var cues = CuePreferences()
     private var voice: WorkoutVoice? = null
+    private var countdown = CountdownSignals()
+    private val signals by lazy { PhaseSignals(context) }
     var voiceUnavailable by mutableStateOf(false)
         private set
     var serviceAttached by mutableStateOf(false)
     var backgroundUnavailable by mutableStateOf(false)
-    var phaseChanged: ((List<PlayerEffect>) -> Unit)? = null
+    var phaseChanged: (() -> Unit)? = null
     var engine by mutableStateOf<WorkoutEngine?>(null)
         private set
     var current by mutableStateOf<PlayerState?>(null)
@@ -68,6 +70,7 @@ internal class TrainingState(private val context: Context, private val workouts:
             if (active != null) {
                 val session = WorkoutEngine(ExecutionPlan(active.program), SystemClock::elapsedRealtime)
                 session.recover(active.state)
+                countdown = CountdownSignals().apply { sample(session.state, session.remainingMillis) }
                 names = active.names
                 images = workouts.exercises().associate { it.id to it.media }
                 sessionId = active.id
@@ -95,12 +98,15 @@ internal class TrainingState(private val context: Context, private val workouts:
             sessionId = id
             savedElapsed = 0
             startService()
+            countdown = CountdownSignals()
+            signal(session, vibrate = true)
             announce(session, starting = true)
         }
     }
 
     private fun announce(session: WorkoutEngine, starting: Boolean = false) {
         if (starting) {
+            signals.cancelPendingSpeech()
             voice?.close()
             voice = null
             voiceUnavailable = false
@@ -109,7 +115,15 @@ internal class TrainingState(private val context: Context, private val workouts:
         val speaker = voice ?: WorkoutVoice(context) { voiceUnavailable = true }.also { voice = it }
         val state = session.state
         val id = session.plan.sets[state.index].entry.exerciseId
-        speaker.announce(state.phase, id, fallbackName(id), starting, state.finished)
+        val deadline = session.phaseDeadlineMillis?.let { if (cues.sound) it - 3000L else it }
+        signals.afterTone {
+            if (cues.voice) speaker.announce(state.phase, id, fallbackName(id), state.finished, deadline)
+        }
+    }
+
+    private fun signal(session: WorkoutEngine, vibrate: Boolean) {
+        val tone = countdown.sample(session.state, session.remainingMillis)
+        if (tone != null || vibrate) signals.play(cues, tone, vibrate) { voice?.pause() }
     }
 
     private fun startService() {
@@ -148,10 +162,14 @@ internal class TrainingState(private val context: Context, private val workouts:
                 savedElapsed = state.elapsedMillis
             }
             current = state
+            signal(session, vibrate = effects.any { it is PlayerEffect.Cue || it == PlayerEffect.Finished(SessionStatus.Completed) })
             if (changed) {
                 if (state.finished || effects.any { it is PlayerEffect.Cue }) announce(session)
-                else if (state.paused) voice?.pause()
-                phaseChanged?.invoke(effects)
+                else if (state.paused) {
+                    signals.cancelPendingSpeech()
+                    voice?.pause()
+                }
+                phaseChanged?.invoke()
                 if (recovering && !state.paused) {
                     recovering = false
                     if (!state.finished) startService()

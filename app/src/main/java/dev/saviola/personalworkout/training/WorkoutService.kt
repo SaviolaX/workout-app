@@ -14,7 +14,6 @@ import dev.saviola.personalworkout.exercises.catalog
 class WorkoutService : Service() {
     private val training get() = (application as WorkoutApplication).training
     private val manager by lazy { getSystemService(NotificationManager::class.java) }
-    private val signals by lazy { PhaseSignals(this) }
     private val wakeLock by lazy {
         getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PersonalWorkout:timedPhase")
     }
@@ -74,8 +73,8 @@ class WorkoutService : Service() {
             active = session
             training.serviceAttached = true
             training.backgroundUnavailable = false
-            training.phaseChanged = { effects -> if (session === training.engine) refresh(session, effects) }
-            refresh(session, if (session.state.revision == 0L) listOf(PlayerEffect.Cue(session.state.phase)) else emptyList())
+            training.phaseChanged = { if (session === training.engine) refresh(session) }
+            refresh(session)
         }
         val command = intent?.data
         if (command?.host == training.sessionId) {
@@ -91,10 +90,9 @@ class WorkoutService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun refresh(session: WorkoutEngine, effects: List<PlayerEffect>) {
+    private fun refresh(session: WorkoutEngine) {
         handler.removeCallbacks(tick)
         if (wakeLock.isHeld) wakeLock.release()
-        if (effects.any { it is PlayerEffect.Cue || it == PlayerEffect.Finished(SessionStatus.Completed) }) signals.play(training.cues)
         if (session.state.finished) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             handler.postDelayed(stopAfterCue, 200)
@@ -140,7 +138,6 @@ class WorkoutService : Service() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         if (wakeLock.isHeld) wakeLock.release()
-        signals.close()
         training.phaseChanged = null
         training.serviceAttached = false
         if (active === training.engine && active?.state?.finished == false) training.backgroundUnavailable = true

@@ -59,6 +59,7 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
         private set
 
     val remainingMillis: Long? get() = durationMillis()?.minus(state.elapsedMillis)
+    val phaseDeadlineMillis: Long? get() = if (state.paused) null else remainingMillis?.plus(lastTime)
 
     fun recover(checkpoint: PlayerState) {
         require(!checkpoint.finished && checkpoint.index in plan.sets.indices)
@@ -82,7 +83,7 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
         require(now >= lastTime) { "Monotonic clock moved backwards" }
         val delta = Math.subtractExact(now, lastTime)
         lastTime = now
-        val before = state.revision
+        val before = state
         return buildList {
             if (!state.paused) advance(delta, this)
             if (revision == state.revision && !state.finished) {
@@ -99,7 +100,9 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
                     PlayerAction.Tick -> Unit
                 }
             }
-            if (state.revision != before && !state.finished && !state.paused) add(PlayerEffect.Cue(state.phase))
+            if ((state.phase != before.phase || state.index != before.index) && !state.finished) {
+                add(PlayerEffect.Cue(state.phase))
+            }
         }
     }
 

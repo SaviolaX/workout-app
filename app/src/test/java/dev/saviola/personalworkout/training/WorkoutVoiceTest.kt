@@ -14,12 +14,20 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30], qualifiers = "uk")
 class WorkoutVoiceTest {
+    @Test fun onlyWholePreparedClipsFitBeforeTheFirstBeep() {
+        val countdownStarts = 5000L
+        assertTrue(fitsBeforeCountdown(1250, 3500, countdownStarts))
+        assertFalse(fitsBeforeCountdown(1251, 3500, countdownStarts))
+        assertFalse(fitsBeforeCountdown(1250, 4000, countdownStarts))
+        assertFalse(fitsBeforeCountdown(100, 5100, countdownStarts))
+        assertFalse(fitsBeforeCountdown(0, 3000, countdownStarts))
+    }
+
     @Test fun speaksWorkoutEventsInTheAppLanguage() {
         val app = RuntimeEnvironment.getApplication()
-        fun prompt(phase: Phase, starting: Boolean = false) =
-            voicePrompt(app, phase, "Моя вправа", starting)
-        assertEquals("Тренування розпочато.", prompt(Phase.Preparation, true))
-        assertEquals("Тренування розпочато. Вправа: Моя вправа.", prompt(Phase.RepWork, true))
+        fun prompt(phase: Phase) = voicePrompt(app, phase, "Моя вправа")
+        assertEquals("Підготовка.", prompt(Phase.Preparation))
+        assertEquals("Вправа: Моя вправа.", prompt(Phase.RepWork))
         assertEquals("Вправа: Моя вправа.", prompt(Phase.TimedWork))
         assertEquals("Час відпочити.", prompt(Phase.Rest))
         assertEquals("Тренування завершено", prompt(Phase.Completed))
@@ -35,7 +43,7 @@ class WorkoutVoiceTest {
         assertEquals(rows.first().picture, rows.last().picture)
         assertEquals(listOf("Вправа: Тяга гантелі з опорою правою рукою.",
             "Вправа: Тяга гантелі з опорою лівою рукою."), rows.map {
-            voicePrompt(app, Phase.TimedWork, app.getString(it.name), false)
+            voicePrompt(app, Phase.TimedWork, app.getString(it.name))
         })
     }
 
