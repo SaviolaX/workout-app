@@ -35,7 +35,16 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         }
         for (template in templates) {
             val id = template.details.id
-            if (dao.markInstalled(InstalledProgram(id)) != -1L && dao.program(id) == null) saveProgram(template)
+            val firstInstall = dao.markInstalled(InstalledProgram(id)) != -1L
+            val saved = dao.program(id)?.details
+            if (saved == null) {
+                if (firstInstall) saveProgram(template)
+            } else if (saved.createdAtMillis == 0L && saved.updatedAtMillis == 0L) {
+                // Bundled copies have zero timestamps until the first user save.
+                if (dao.entries(id).map { it.entry } != template.entries) {
+                    saveProgram(template.copy(details = saved))
+                }
+            }
         }
         exercises()
     }

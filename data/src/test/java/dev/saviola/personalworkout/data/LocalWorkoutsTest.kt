@@ -40,6 +40,26 @@ class LocalWorkoutsTest {
         assertNull(store.program("p"))
     }
 
+    @Test fun revisedTemplateUpdatesOnlyUntouchedEntries() = runBlocking {
+        val original = exercise.copy(id = "builtin:row")
+        val right = original.copy(id = "builtin:row_right")
+        val left = original.copy(id = "builtin:row_left")
+        val old = program.copy(details = program.details.copy(createdAtMillis = 0, updatedAtMillis = 0),
+            entries = listOf(first.copy(exerciseId = original.id)))
+        val revised = old.copy(entries = listOf(first.copy(exerciseId = right.id), second.copy(exerciseId = left.id)))
+        store.loadBundledCatalog(listOf(original), listOf(old))
+        suspend fun upgrade() = store.loadBundledCatalog(listOf(original.copy(archived = true), right, left), listOf(revised))
+        upgrade()
+        assertEquals(revised, store.program("p"))
+        val edited = revised.copy(details = revised.details.copy(updatedAtMillis = 10), entries = revised.entries.reversed())
+        store.saveProgram(edited)
+        upgrade()
+        assertEquals(edited, store.program("p"))
+        store.deleteProgram("p")
+        upgrade()
+        assertNull(store.program("p"))
+    }
+
     @Test fun archivedEntriesRemainEditableButCannotBeAddedAndUsedModesCannotBeRemoved() = runBlocking {
         store.saveExercise(exercise)
         store.saveProgram(program)

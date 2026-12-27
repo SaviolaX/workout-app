@@ -58,7 +58,7 @@ History filters session headers by the original local date, program ID and outco
 
 ### Bundled program installation (schema v5)
 
-The additive 4 → 5 migration adds a table of installed template IDs. The first catalog load inserts each reviewed template, its entries and its marker in one transaction. Subsequent loads do not overwrite a personal edit or recreate a deleted program. Program source JSON supplies localized Android strings; its checked-in JPEGs are packaged as offline drawables for details and the player. Personal image files remain independent of bundled resources.
+The additive 4 → 5 migration adds a table of installed template IDs. The first catalog load inserts each reviewed template, its entries and its marker in one transaction. A bundled copy with both timestamps still zero receives revised entries; its stored title and position are retained. Saving through the editor sets the update timestamp. Subsequent loads do not overwrite a personal edit or recreate a deleted program. Program source JSON supplies localized Android strings; its checked-in JPEGs are packaged as offline drawables for details and the player. Personal image files remain independent of bundled resources.
 
 ### Local workout backups
 
