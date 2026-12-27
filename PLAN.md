@@ -146,6 +146,9 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 
 - [x] **Program editor — Explain a missing name at the field.** Saving with an empty or whitespace-only name shows just the inline error until the name is corrected. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.blankProgramNameShowsAnInlineErrorUntilCorrected'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed, including validation of other fields after correction. Verified the Ukrainian message appearing and clearing on the API 30 emulator at 130% font. No phone run.
 
+- [x] **Program editor — Keep Cancel visible while scrolling.**
+  - `OfflineEditorTest#cancelRemainsVisibleInALongDraft` passed on the API 30 emulator in Ukrainian at 130% font: scrolled midway through four exercises, cancelled with the name field offscreen, and reopened an empty draft. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed. No phone run.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.

@@ -52,6 +52,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
     val missingName = invalid && draft.name.isBlank()
     LaunchedEffect(invalid) { if (invalid) list.scrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
+        Action(R.string.cancel_edit, click = cancel)
         LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             if (invalid && !missingName) item { Text(stringResource(R.string.invalid_program), color = MaterialTheme.colorScheme.error) }
             item {
@@ -104,7 +105,6 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                     }
                 }
             }
-            item { Action(R.string.cancel_edit, click = cancel) }
         }
         HorizontalDivider()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),

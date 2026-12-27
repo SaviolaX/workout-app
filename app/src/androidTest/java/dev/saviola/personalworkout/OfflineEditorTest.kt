@@ -68,6 +68,21 @@ class OfflineEditorTest {
         return ui.onNode(matcher).performScrollTo()
     }
 
+    @Test fun cancelRemainsVisibleInALongDraft() {
+        assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        navigationControl(R.string.create_program).performClick()
+        repeat(4) {
+            ui.onNodeWithText(label(R.string.add_exercise)).performClick()
+            ui.onNodeWithText(label(R.string.plank)).performScrollTo().performClick()
+        }
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
+        ui.onNodeWithText(label(R.string.program_name)).assertIsNotDisplayed()
+        ui.onNodeWithText(label(R.string.cancel_edit)).assertIsDisplayed().performClick()
+        ui.onNodeWithText(label(R.string.save_program)).assertDoesNotExist()
+        navigationControl(R.string.create_program).performClick()
+        editorControl(R.string.empty_draft).assertIsDisplayed()
+    }
+
     @Test fun saveReorderAndReopenMixedProgram() {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         val store = (ui.activity.application as WorkoutApplication).workouts

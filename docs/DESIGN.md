@@ -9,7 +9,7 @@ Implemented foundation: the shared Material 3 theme has teal primary colors, sys
 - Programs: default landing screen, saved program list, create/edit/duplicate/delete, and prominent Start action.
   With no saved programs, a short hint points to the bottom bar’s Create button. With saved programs the list starts directly with the first card.
   Each card shows its name and Start button; an overflow menu groups editing, duplication, moving and confirmed deletion.
-  The editor separates program settings from numbered exercise cards. Move controls sit beside each card title; adding an exercise scrolls to its card. Add and Save stay below the scrolling fields.
+  The editor separates program settings from numbered exercise cards. Move controls sit beside each card title; adding an exercise scrolls to its card. Cancel stays above the scrolling fields, and Add and Save stay below them.
 - Exercises: searchable local list, filter and detail page with images, technique and add-to-program action.
 - Training: focused full-screen session with phase label, large remaining time or target reps, static exercise media, sets/round position, next exercise, and accessible pause/skip/end controls. Rep confirmation may show editable actual count/weight. The work card leads with the current exercise and remaining seconds or repetition target. The rest card pairs remaining seconds with the next exercise. Controls wrap above set details; each new phase or set starts at the top. Cancellation is explicit and confirms intent.
 - History: inline calendar above the newest-first workout list, with a separate progress view.
