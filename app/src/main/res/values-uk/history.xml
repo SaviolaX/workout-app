@@ -1,4 +1,5 @@
 <resources>
+    <string name="recorded_sessions">Записані тренування</string>
     <string name="workout_calendar">Календар</string>
     <string name="previous_month">Попередній місяць</string>
     <string name="next_month">Наступний місяць</string>

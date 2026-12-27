@@ -2,7 +2,6 @@ package dev.saviola.personalworkout.history
 
 import android.database.sqlite.SQLiteException
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -77,14 +76,21 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
                 (program == null || program == it.programId) && (date == null || date == it.localDate) &&
                     (status == null || status == it.status)
             } }
-            LazyColumn(state = historyList) {
+            LazyColumn(state = historyList, verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                item {
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(stringResource(R.string.workout_calendar), style = MaterialTheme.typography.titleLarge)
+                        OutlinedButton(onClick = { progress = true }) { Text(stringResource(R.string.workout_progress)) }
+                    }
+                }
                 item {
                     SessionCalendar(sessions, LocalDate.parse(day), date?.let(LocalDate::parse)) {
                         day = it.toString()
                         date = day
                     }
                 }
-                item { TextButton(onClick = { progress = true }) { Text(stringResource(R.string.workout_progress)) } }
+                item { Text(stringResource(R.string.recorded_sessions), style = MaterialTheme.typography.titleLarge) }
                 if (sessions.isEmpty()) {
                     item { Text(stringResource(R.string.no_history)) }
                     return@LazyColumn
@@ -110,12 +116,13 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
 
 @Composable
 private fun HistoryRow(row: SessionDetails, timestamp: String, open: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = WorkoutSpacing.screen)) {
-        Text(row.programName, style = MaterialTheme.typography.titleMedium)
-        Text(timestamp)
-        Text(stringResource(row.status.label()))
+    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(WorkoutSpacing.screen)) {
+            Text(row.programName, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(row.status.label()))
+            Text(timestamp, style = MaterialTheme.typography.bodySmall)
+        }
     }
-    HorizontalDivider()
 }
 
 private fun SessionStatus.label() = when (this) {
@@ -144,12 +151,17 @@ private fun SessionView(session: SessionRecord, timestamp: String) {
     val locale = LocalConfiguration.current.locales[0]
     val number = remember(locale) { NumberFormat.getNumberInstance(locale) }
     val completed = remember(session) { session.steps.count { it.status == StepStatus.Completed } }
-    LazyColumn {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
         item {
-            Text(session.details.programName, style = MaterialTheme.typography.titleLarge)
-            Text(timestamp)
-            Text(stringResource(session.details.status.label()))
-            Text(stringResource(R.string.history_counts, completed, session.steps.size - completed))
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(Modifier.padding(WorkoutSpacing.screen)) {
+                    Text(session.details.programName, style = MaterialTheme.typography.titleLarge)
+                    Text(timestamp, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(session.details.status.label()), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.history_counts, completed, session.steps.size - completed))
+                }
+            }
         }
         items(session.steps) { step ->
             val builtin = catalog.find { it.id == step.exerciseId && it.key == step.exerciseName }
