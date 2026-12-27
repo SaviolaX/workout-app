@@ -37,8 +37,9 @@ class OfflineEditorTest {
 
     @Test fun installShowsSubmittedProgramsAndLibrary() {
         waitForText(label(R.string.program_morning_low_impact))
+        waitForText(label(R.string.program_dumbbell_home))
         navigationControl(R.string.exercises).performClick()
-        waitForText(ui.activity.getString(R.string.library_result_count, 8))
+        waitForText(ui.activity.getString(R.string.library_result_count, 16))
         ui.onNodeWithText(label(R.string.create_exercise)).assertIsDisplayed()
     }
 

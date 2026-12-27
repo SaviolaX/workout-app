@@ -4,6 +4,7 @@ import android.content.res.Resources
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.domain.*
 import dev.saviola.personalworkout.exercises.CatalogItem
+import dev.saviola.personalworkout.exercises.dumbbellExercises
 import dev.saviola.personalworkout.exercises.morningExercises
 
 internal data class ProgramTemplate(val id: String, val title: Int, val exercises: List<CatalogItem>) {
@@ -18,4 +19,5 @@ internal data class ProgramTemplate(val id: String, val title: Int, val exercise
 
 internal val programTemplates = listOf(
     ProgramTemplate("template:morning_low_impact", R.string.program_morning_low_impact, morningExercises),
+    ProgramTemplate("template:dumbbell_home", R.string.program_dumbbell_home, dumbbellExercises),
 )

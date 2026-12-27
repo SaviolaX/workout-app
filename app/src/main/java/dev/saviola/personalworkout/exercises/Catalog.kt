@@ -34,6 +34,24 @@ internal val morningExercises = listOf(
     CatalogItem("ankle_circles", R.string.ankle_circles, R.string.ankle_circles_cue,
         R.drawable.exercise_ankle_circles, R.string.mobility, R.string.chair),
 )
-internal val catalog = morningExercises
+internal val dumbbellExercises = listOf(
+    CatalogItem("dumbbell_biceps_curl", R.string.dumbbell_biceps_curl, R.string.dumbbell_biceps_curl_cue,
+        R.drawable.exercise_dumbbell_biceps_curl, equipment = R.string.dumbbells),
+    CatalogItem("supported_dumbbell_row", R.string.supported_dumbbell_row, R.string.supported_dumbbell_row_cue,
+        R.drawable.exercise_supported_dumbbell_row, equipment = R.string.dumbbells),
+    CatalogItem("dumbbell_floor_press", R.string.dumbbell_floor_press, R.string.dumbbell_floor_press_cue,
+        R.drawable.exercise_dumbbell_floor_press, equipment = R.string.dumbbells),
+    CatalogItem("seated_dumbbell_press_light", R.string.seated_dumbbell_press_light, R.string.seated_dumbbell_press_light_cue,
+        R.drawable.exercise_seated_dumbbell_press_light, equipment = R.string.dumbbells),
+    CatalogItem("dumbbell_lateral_raise", R.string.dumbbell_lateral_raise, R.string.dumbbell_lateral_raise_cue,
+        R.drawable.exercise_dumbbell_lateral_raise, equipment = R.string.dumbbells),
+    CatalogItem("dumbbell_romanian_deadlift", R.string.dumbbell_romanian_deadlift, R.string.dumbbell_romanian_deadlift_cue,
+        R.drawable.exercise_dumbbell_romanian_deadlift, equipment = R.string.dumbbells),
+    CatalogItem("goblet_box_squat", R.string.goblet_box_squat, R.string.goblet_box_squat_cue,
+        R.drawable.exercise_goblet_box_squat, equipment = R.string.dumbbells),
+    CatalogItem("farmer_carry", R.string.farmer_carry, R.string.farmer_carry_cue,
+        R.drawable.exercise_farmer_carry, equipment = R.string.dumbbells),
+)
+internal val catalog = morningExercises + dumbbellExercises
 internal val exerciseCategories = listOf(R.string.strength, R.string.core, R.string.cardio, R.string.mobility)
 internal val exerciseEquipment = listOf(R.string.bodyweight, R.string.wall, R.string.dumbbells, R.string.chair)

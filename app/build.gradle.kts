@@ -104,7 +104,7 @@ abstract class GenerateProgramResources : DefaultTask() {
     }
 }
 
-val reviewedPrograms = listOf("morning_low_impact")
+val reviewedPrograms = listOf("morning_low_impact", "dumbbell_home")
 androidComponents.onVariants { variant ->
     for (id in reviewedPrograms) {
         val resources = tasks.register<GenerateProgramResources>("generate_${variant.name}_${id}_resources") {
