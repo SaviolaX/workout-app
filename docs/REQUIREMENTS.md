@@ -10,7 +10,7 @@ Personal Workout is a native Android application for one user. It must create an
 
 ### Exercise library
 
-- On develop, a clean install starts without the prototype catalog or sample programs. The library grows only as reviewed programs need exercises. Source folders and review criteria: [programs](../programs/).
+- On develop, a clean install includes editable copies of reviewed, owner-submitted programs and their exercises. The library grows only as reviewed programs need exercises. Source folders and review criteria: [programs](../programs/).
 - Fields: stable ID, name and instructions, category, equipment, movement/static type, supported execution modes and local media. Browse/search by localized name and filter by category/equipment.
 - Use original or appropriately licensed local still images with a neutral fallback. Personal exercises can have the same name or movement as an existing exercise. Import chosen PNG/JPEG images into private storage; preserve them in local backups and never modify the source file.
 - A personal exercise image must still work after the source moves or is deleted. Remove its previous private copy only after a successful replacement and only if no reference needs it. Cancelling or failing to save keeps the previous image.

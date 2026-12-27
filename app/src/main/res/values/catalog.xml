@@ -19,4 +19,6 @@
     <string name="back_library">Back to exercises</string>
     <string name="no_matches">No matching exercises</string>
     <string name="replace_exercise">Replace exercise</string>
+    <string name="mobility">Mobility</string>
+    <string name="chair">Chair or support</string>
 </resources>

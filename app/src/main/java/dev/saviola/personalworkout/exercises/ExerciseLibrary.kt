@@ -147,7 +147,12 @@ internal fun metadataLabel(key: String): String {
 }
 
 @Composable
-internal fun ExercisePicture(key: String?) {
+internal fun ExercisePicture(key: String?, exerciseId: String? = null) {
+    val bundled = catalog.find { it.id == exerciseId }
+    if (bundled != null) {
+        Image(painterResource(bundled.picture), contentDescription = null, modifier = Modifier.fillMaxWidth().height(180.dp))
+        return
+    }
     val context = LocalContext.current
     val image by produceState<android.graphics.Bitmap?>(null, key) {
         value = null

@@ -152,7 +152,7 @@ internal fun WorkoutPlayer(training: TrainingState) {
             Text(stringResource(R.string.player_progress, state.index + 1, sets.size))
             Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets))
             if (state.phase != Phase.Rest) {
-                ExercisePicture(training.image(set.entry.exerciseId))
+                ExercisePicture(training.image(set.entry.exerciseId), set.entry.exerciseId)
                 if (nextName != null) Text(stringResource(R.string.player_next, nextName), style = MaterialTheme.typography.titleMedium)
             }
         }

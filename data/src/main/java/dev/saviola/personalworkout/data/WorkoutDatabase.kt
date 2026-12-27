@@ -42,8 +42,12 @@ internal data class SnapshotEntry(val position: Int, val name: String, @Embedded
 @Entity(tableName = "active_steps", primaryKeys = ["position"])
 internal data class PendingStep(val position: Int, @Embedded val step: PerformedStep)
 
+@Entity(tableName = "installed_programs", primaryKeys = ["id"])
+internal data class InstalledProgram(val id: String)
+
 @Dao
 internal interface WorkoutDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun markInstalled(row: InstalledProgram): Long
     @Insert suspend fun start(row: CheckpointRow)
     @Update suspend fun advance(row: CheckpointRow)
     @Insert suspend fun snapshot(rows: List<SnapshotEntry>)
@@ -84,8 +88,8 @@ internal interface WorkoutDao {
 
 @Database(
     entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class,
-        CheckpointRow::class, SnapshotEntry::class, PendingStep::class],
-    version = 4, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)], exportSchema = true,
+        CheckpointRow::class, SnapshotEntry::class, PendingStep::class, InstalledProgram::class],
+    version = 5, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)], exportSchema = true,
 )
 internal abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workouts(): WorkoutDao

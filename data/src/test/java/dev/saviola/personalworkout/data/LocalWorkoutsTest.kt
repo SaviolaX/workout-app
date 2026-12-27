@@ -25,6 +25,21 @@ class LocalWorkoutsTest {
 
     @After fun close() = db.close()
 
+    @Test fun templateIsInstalledOnlyOnceEvenAfterEditOrDeletion() = runBlocking {
+        val movement = exercise.copy(id = "builtin:press")
+        val template = program.copy(entries = listOf(first.copy(exerciseId = movement.id)))
+        suspend fun load() = store.loadBundledCatalog(listOf(movement), listOf(template))
+        load()
+        assertEquals(template, store.program("p"))
+        val edited = template.copy(details = template.details.copy(name = "Personal program"))
+        store.saveProgram(edited)
+        load()
+        assertEquals(edited, store.program("p"))
+        store.deleteProgram("p")
+        load()
+        assertNull(store.program("p"))
+    }
+
     @Test fun archivedEntriesRemainEditableButCannotBeAddedAndUsedModesCannotBeRemoved() = runBlocking {
         store.saveExercise(exercise)
         store.saveProgram(program)

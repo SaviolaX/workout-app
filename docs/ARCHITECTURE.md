@@ -56,6 +56,10 @@ Every cold recovery starts paused, including after reboot or force-stop. No cloc
 
 History filters session headers by the original local date, program ID and outcome, and reads performed steps by session ID only when opening details. Names, set positions, targets and actuals come from the recorded snapshots; deleted programs remain filterable. New steps store observed rest following that set, excluding pauses. The engine reports when rest ends (including skip, cancel or interruption), and the checkpoint transaction updates the corresponding staged step before finalization. Room’s 3 → 4 migration adds nullable rest milliseconds to staged and historical steps; old missing measurements remain unknown.
 
+### Bundled program installation (schema v5)
+
+The additive 4 → 5 migration adds a table of installed template IDs. The first catalog load inserts each reviewed template, its entries and its marker in one transaction. Subsequent loads do not overwrite a personal edit or recreate a deleted program. Program source JSON supplies localized Android strings; its checked-in JPEGs are packaged as offline drawables for details and the player. Personal image files remain independent of bundled resources.
+
 ### Local workout backups
 
 Settings uses the system document picker in local-only mode. The ZIP contains `records.bin` (PWBK magic, format version 1, length-prefixed UTF-8 fields and ordered records) and the referenced private PNGs. Built-in definitions come from the installed catalog; historical exercise snapshots remain independent. App preferences and active checkpoints are outside this format.

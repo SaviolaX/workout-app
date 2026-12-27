@@ -6,7 +6,7 @@ Built with Kotlin and Jetpack Compose. No advertisements, accounts, backend, ana
 
 **Latest stable release: [0.5.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.5.0).** Update from Settings or download [workout-0.5.0.apk](https://github.com/SaviolaX/workout-app/releases/download/v0.5.0/workout-0.5.0.apk).
 
-The stable release includes 20 English/Ukrainian exercises. On develop, the library starts empty and grows from [program submissions](programs/). Users can create personal exercises with local images. Run workouts with screen-off timing, cues and notification controls, and resume interrupted sessions. Browse the calendar or filter history by date, program and outcome to see recorded set results.
+The stable release includes 20 English/Ukrainian exercises. On develop, the library contains the exercises needed by reviewed [program submissions](programs/). Users can create personal exercises with local images. Run workouts with screen-off timing, cues and notification controls, and resume interrupted sessions. Browse the calendar or filter history by date, program and outcome to see recorded set results.
 
 ## Project documents
 

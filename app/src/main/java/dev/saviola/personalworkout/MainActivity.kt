@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
                     },
                     backupControls = { BackupControls(backupState) { programEditor.close() } },
                     loadExercises = {
-                        (application as WorkoutApplication).workouts.loadBundledCatalog(catalog.map { it.definition(resources) })
+                        app.loadCatalog(resources)
                     },
                     saveExercise = (application as WorkoutApplication).workouts::saveCustomExercise,
                     onTheme = { save({ settings.setTheme(it) }, { failed = true }) },

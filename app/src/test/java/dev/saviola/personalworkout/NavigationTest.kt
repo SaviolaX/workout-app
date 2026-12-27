@@ -533,6 +533,7 @@ class NavigationTest {
 }
 
 class OfflineApplication : WorkoutApplication() {
+    override suspend fun loadCatalog(resources: android.content.res.Resources) = workouts.exercises()
     override val updateChecks by lazy {
         dev.saviola.personalworkout.updates.UpdateChecks(this, 2, { throw java.io.IOException("Offline fixture") })
     }

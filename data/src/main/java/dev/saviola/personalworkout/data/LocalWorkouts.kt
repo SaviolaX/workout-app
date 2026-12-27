@@ -28,10 +28,14 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         if (dao.exercise(updated.id)?.exercise != original) throw ExerciseChangedException()
         saveExercise(updated)
     }
-    suspend fun loadBundledCatalog(definitions: List<ExerciseDefinition>): List<ExerciseDefinition> = db.withTransaction {
+    suspend fun loadBundledCatalog(definitions: List<ExerciseDefinition>, templates: List<WorkoutProgram> = emptyList()): List<ExerciseDefinition> = db.withTransaction {
         definitions.forEach { definition ->
             require(definition.id.startsWith("builtin:"))
             if (dao.exercise(definition.id)?.exercise != definition) dao.putExercise(ExerciseRow(definition))
+        }
+        for (template in templates) {
+            val id = template.details.id
+            if (dao.markInstalled(InstalledProgram(id)) != -1L && dao.program(id) == null) saveProgram(template)
         }
         exercises()
     }

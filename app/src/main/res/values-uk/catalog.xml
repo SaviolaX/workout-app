@@ -19,4 +19,6 @@
     <string name="back_library">Назад до вправ</string>
     <string name="no_matches">Вправ за цими умовами не знайдено</string>
     <string name="replace_exercise">Замінити вправу</string>
+    <string name="mobility">Рухливість</string>
+    <string name="chair">Стілець або опора</string>
 </resources>

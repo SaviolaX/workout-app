@@ -23,7 +23,7 @@ internal fun ExerciseDetails(exercise: ExerciseDefinition, back: () -> Unit, edi
         Text(stringResource(R.string.exercise_card_metadata, metadataLabel(exercise.category), metadataLabel(exercise.equipment)),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-            Box(Modifier.fillMaxWidth().padding(WorkoutSpacing.screen)) { ExercisePicture(exercise.media) }
+            Box(Modifier.fillMaxWidth().padding(WorkoutSpacing.screen)) { ExercisePicture(exercise.media, exercise.id) }
         }
         Text(stringResource(R.string.exercise_instructions), style = MaterialTheme.typography.titleMedium)
         Text(builtin?.let { stringResource(it.cue) } ?: exercise.instructions, style = MaterialTheme.typography.bodyLarge)

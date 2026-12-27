@@ -1,0 +1,104 @@
+{
+  "name": {
+    "uk": "Ранкова зарядка з низьким навантаженням на суглоби",
+    "en": "Low-Impact Morning Workout"
+  },
+  "exercises": [
+    {
+      "id": "gentle_march",
+      "name": {
+        "uk": "Легке марширування на місці",
+        "en": "Gentle Marching in Place"
+      },
+      "description": {
+        "uk": "Крокуйте на місці в повільному темпі, не піднімаючи коліна високо. Ставте стопи м'яко, без підстрибувань.",
+        "en": "March slowly in place without lifting your knees high. Place each foot down gently and avoid bouncing."
+      },
+      "image": "images/gentle_march.jpeg"
+    },
+    {
+      "id": "neck_turns",
+      "name": {
+        "uk": "Повороти голови",
+        "en": "Gentle Head Turns"
+      },
+      "description": {
+        "uk": "Тримайте голову рівно та повільно повертайте її праворуч і ліворуч у комфортній амплітуді. Не закидайте голову назад.",
+        "en": "Keep your head upright and slowly turn it to the right and left within a comfortable range. Do not tilt your head backward."
+      },
+      "image": "images/neck_turns.jpeg"
+    },
+    {
+      "id": "shoulder_rolls_easy",
+      "name": {
+        "uk": "М'які обертання плечима",
+        "en": "Gentle Shoulder Rolls"
+      },
+      "description": {
+        "uk": "Повільно піднімайте плечі, відводьте їх назад і опускайте. Виконуйте рухи без напруження та різких ривків.",
+        "en": "Slowly lift your shoulders, roll them back, and lower them. Keep the movement relaxed and avoid sudden jerks."
+      },
+      "image": "images/shoulder_rolls_easy.jpeg"
+    },
+    {
+      "id": "seated_arm_reaches",
+      "name": {
+        "uk": "Почергове витягування рук",
+        "en": "Alternating Arm Reaches"
+      },
+      "description": {
+        "uk": "Сидячи або стоячи, по черзі піднімайте одну руку вгору, м'яко витягуючись за нею. Не прогинайте поперек.",
+        "en": "While seated or standing, raise one arm overhead at a time and gently reach upward. Avoid arching your lower back."
+      },
+      "image": "images/seated_arm_reaches.jpeg"
+    },
+    {
+      "id": "seated_torso_turns",
+      "name": {
+        "uk": "Повороти тулуба сидячи",
+        "en": "Seated Torso Turns"
+      },
+      "description": {
+        "uk": "Сядьте на стілець, поставте стопи на підлогу та повільно повертайте тулуб праворуч і ліворуч. Таз залишайте нерухомим.",
+        "en": "Sit on a chair with your feet flat on the floor. Slowly rotate your torso to the right and left while keeping your hips still."
+      },
+      "image": "images/seated_torso_turns.jpeg"
+    },
+    {
+      "id": "supported_mini_squat",
+      "name": {
+        "uk": "Неглибокі присідання з опорою",
+        "en": "Supported Mini Squats"
+      },
+      "description": {
+        "uk": "Тримайтеся за спинку стійкого стільця. Злегка зігніть коліна та відведіть таз назад, опускаючись на невелику відстань. Повільно випряміться.",
+        "en": "Hold the back of a stable chair. Slightly bend your knees and move your hips backward, lowering only a little. Slowly stand upright."
+      },
+      "image": "images/supported_mini_squat.jpeg"
+    },
+    {
+      "id": "supported_heel_raises",
+      "name": {
+        "uk": "Піднімання п'ят з опорою",
+        "en": "Supported Heel Raises"
+      },
+      "description": {
+        "uk": "Тримайтеся за стійку опору та повільно піднімайте п'яти, залишаючись на носках. Так само повільно опускайтеся.",
+        "en": "Hold a stable support and slowly raise your heels to stand on your toes. Lower them just as slowly."
+      },
+      "image": "images/supported_heel_raises.jpeg"
+    },
+    {
+      "id": "ankle_circles",
+      "name": {
+        "uk": "Обертання стопами",
+        "en": "Ankle Circles"
+      },
+      "description": {
+        "uk": "Сидячи на стільці або стоячи з опорою, трохи підніміть одну стопу та повільно обертайте нею. Змініть напрямок і повторіть іншою ногою.",
+        "en": "Sit on a chair or stand while holding a support. Lift one foot slightly and slowly rotate the ankle. Change direction and repeat with the other foot."
+      },
+      "image": "images/ankle_circles.jpeg"
+    }
+  ]
+}

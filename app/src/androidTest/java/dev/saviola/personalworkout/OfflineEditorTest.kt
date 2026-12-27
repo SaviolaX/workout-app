@@ -35,10 +35,10 @@ class OfflineEditorTest {
         return ui.onNodeWithContentDescription(label(id))
     }
 
-    @Test fun cleanInstallShowsEmptyProgramsAndLibrary() {
-        waitForText(label(R.string.no_programs))
+    @Test fun installShowsSubmittedProgramsAndLibrary() {
+        waitForText(label(R.string.program_morning_low_impact))
         navigationControl(R.string.exercises).performClick()
-        waitForText(ui.activity.getString(R.string.library_result_count, 0))
+        waitForText(ui.activity.getString(R.string.library_result_count, 8))
         ui.onNodeWithText(label(R.string.create_exercise)).assertIsDisplayed()
     }
 
