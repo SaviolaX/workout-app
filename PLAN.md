@@ -158,6 +158,10 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 - [x] **Settings — Group appearance, workout signals, backup and updates.**
   - `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed, including backup confirmation and updater states. `OfflineEditorTest#languageAndThemeSurviveRecreation` passed on the API 30 emulator at 130% font. In Ukrainian, scrolled through sound/vibration, both backup actions, the automatic update interval and manual check. No phone run.
 
+- [x] **Device review — Populated summary, history and settings.**
+  - API 30 Xiaomi Mi 9T (1080×2340, original 81% font) and API 30 emulator (720×1280, 130%, restored to 100%), Ukrainian dark theme: `adb -d` / `adb -e shell am instrument -w -e class dev.saviola.personalworkout.DeviceReview dev.saviola.personalworkout.dec27review.testbuild.test/androidx.test.runner.AndroidJUnitRunner` each reported `OK (1 test)` in an isolated review build. Skipped one of two sets, confirmed the other, verified 1/2 complete, 1 skipped, 0 without a result, returned to programs and opened the saved history detail. Verified the selected theme and language and scrolled to the update check. Screenshots confirmed the summary and detail counts; the emulator's next-month label wraps at 130%. First fixture run preceded catalog initialization; reran after normal app launch.
+- [ ] **Accessibility acceptance — Spoken TalkBack on the Mi 9T.** Verify bottom navigation labels, focus order through a populated history detail, and the announcement of selected settings. Requires a listener; the device review above did not verify speech.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.
