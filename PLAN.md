@@ -149,6 +149,9 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 - [x] **Program editor — Keep Cancel visible while scrolling.**
   - `OfflineEditorTest#cancelRemainsVisibleInALongDraft` passed on the API 30 emulator in Ukrainian at 130% font: scrolled midway through four exercises, cancelled with the name field offscreen, and reopened an empty draft. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed. No phone run.
 
+- [x] **Workout summary — Distinguish session and set outcomes.**
+  - Final screen shows completed sets out of the session plan, explicit skips and sets with no recorded outcome. `./gradlew --offline -q :app:testDebugUnitTest --tests '*NavigationTest.playsMixedProgramAndRetainsPauseOnRecreation'` and `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed. Covered mixed completion, early cancellation, return navigation, and interrupted finalization after database reopen and retry. No device run.
+
 ## M3 — Optional visual and convenience upgrades (deferred)
 
 Begin only after M2 or explicit reprioritization. Decide scope/acceptance before implementation. Do not block prototype on these tasks.

@@ -258,6 +258,9 @@ class NavigationTest {
         ui.onNodeWithText("Confirm set").performScrollTo().performClick()
         waitFor("Workout complete")
         ui.onNodeWithText("Workout complete").assertIsDisplayed()
+        ui.onNodeWithText("Sets completed: 1 of 2").assertExists()
+        ui.onNodeWithText("Skipped: 1").assertExists()
+        ui.onNodeWithText("Without a result: 0").assertExists()
         runBlocking {
             val record = store.session(store.sessionLog().single().id)!!
             org.junit.Assert.assertEquals(listOf("builtin:lunge", "builtin:squat"), record.steps.map { it.exerciseId })
@@ -272,6 +275,9 @@ class NavigationTest {
         ui.onNode(androidx.compose.ui.test.hasText("Stop workout") and
             androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
         waitFor("Workout stopped")
+        ui.onNodeWithText("Sets completed: 0 of 2").assertExists()
+        ui.onNodeWithText("Skipped: 0").assertExists()
+        ui.onNodeWithText("Without a result: 2").assertExists()
         ui.onNodeWithText("Back to programs").performClick()
         tapNavigation("History")
         waitFor("Next month")

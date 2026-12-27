@@ -36,6 +36,8 @@ internal class TrainingState(private val context: Context, private val workouts:
         private set
     var current by mutableStateOf<PlayerState?>(null)
         private set
+    var finalSteps by mutableStateOf(emptyList<PerformedStep>())
+        private set
 
     init { restore() }
 
@@ -122,9 +124,10 @@ internal class TrainingState(private val context: Context, private val workouts:
                         it.set.number, entry.mode, entry.target, it.status, it.elapsedMillis, it.actualReps, it.actualWeightKg,
                         restElapsedMillis = 0L)
                 }
-                workouts.checkpoint(checkNotNull(sessionId), state, steps,
+                val recorded = workouts.checkpoint(checkNotNull(sessionId), state, steps,
                     effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, System.currentTimeMillis(),
                     effects.filterIsInstance<PlayerEffect.RestEnded>())
+                if (recorded != null) finalSteps = recorded
                 savedElapsed = state.elapsedMillis
             }
             current = state
@@ -144,5 +147,6 @@ internal class TrainingState(private val context: Context, private val workouts:
         current = null
         sessionId = null
         names = emptyMap()
+        finalSteps = emptyList()
     }
 }

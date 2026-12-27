@@ -1,4 +1,7 @@
 <resources>
+    <string name="summary_sets">Виконано підходів: %1$d із %2$d</string>
+    <string name="summary_skipped">Пропущено: %1$d</string>
+    <string name="summary_unrecorded">Без результату: %1$d</string>
     <string name="workout_sound">Звукові сигнали тренування</string>
     <string name="workout_vibration">Вібрація під час тренування</string>
     <string name="workout_channel">Активне тренування</string>

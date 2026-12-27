@@ -1,4 +1,7 @@
 <resources>
+    <string name="summary_sets">Sets completed: %1$d of %2$d</string>
+    <string name="summary_skipped">Skipped: %1$d</string>
+    <string name="summary_unrecorded">Without a result: %1$d</string>
     <string name="workout_sound">Workout sound cues</string>
     <string name="workout_vibration">Workout vibration</string>
     <string name="workout_channel">Active workout</string>

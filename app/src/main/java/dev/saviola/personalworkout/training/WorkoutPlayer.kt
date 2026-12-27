@@ -83,6 +83,17 @@ internal fun WorkoutPlayer(training: TrainingState) {
         val activePhase = state.phase == Phase.TimedWork || state.phase == Phase.RepWork || state.phase == Phase.Rest
         if (!activePhase || training.recovering) Text(phaseLabel, style = MaterialTheme.typography.headlineMedium)
         if (state.finished) {
+            val steps = training.finalSteps
+            val total = engine.plan.sets.size
+            val completed = remember(steps) { steps.count { it.status == StepStatus.Completed } }
+            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(WorkoutSpacing.screen),
+                    verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    Text(stringResource(R.string.summary_sets, completed, total), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.summary_skipped, steps.size - completed))
+                    Text(stringResource(R.string.summary_unrecorded, total - steps.size))
+                }
+            }
             Button(onClick = training::close) { Text(stringResource(R.string.player_done)) }
             return@Column
         }

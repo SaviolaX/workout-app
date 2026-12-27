@@ -59,8 +59,11 @@ class LocalWorkoutsTest {
         }.isFailure)
         assertNull(store.session("s"))
         assertEquals(rest, store.activeWorkout()!!.state)
-        repeat(2) { store.checkpoint("s", end, emptyList(), SessionStatus.Interrupted, 3000,
-            listOf(PlayerEffect.RestEnded(0, 100))) }
+        repeat(2) {
+            val recorded = store.checkpoint("s", end, emptyList(), SessionStatus.Interrupted, 3000,
+                listOf(PlayerEffect.RestEnded(0, 100)))
+            assertEquals(listOf(step.copy(restElapsedMillis = 100)), recorded)
+        }
         assertNull(store.activeWorkout())
         assertEquals(SessionStatus.Interrupted, store.sessionLog().single().status)
         assertEquals(listOf(step.copy(restElapsedMillis = 100)), store.session("s")!!.steps)

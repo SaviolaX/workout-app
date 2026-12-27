@@ -126,13 +126,13 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     }
 
     suspend fun checkpoint(id: String, state: PlayerState, steps: List<PerformedStep>,
-        outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList()) = db.withTransaction {
+        outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList()): List<PerformedStep>? = db.withTransaction {
         val row = dao.checkpoint()
         if (row?.sessionId != id) {
             check(outcome != null && dao.session(id)?.details?.status == outcome)
-            return@withTransaction
+            return@withTransaction dao.steps(id).map { it.step }
         }
-        if (row.state == state) return@withTransaction
+        if (row.state == state) return@withTransaction null
         check(state.revision >= row.state.revision && state.finished == (outcome != null))
         if (steps.isNotEmpty()) {
             val first = dao.stepCount()
@@ -141,15 +141,18 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         for (rest in rests) check(dao.recordRest(rest.setIndex, rest.elapsedMillis) == 1)
         if (outcome == null) {
             dao.advance(row.copy(state = state))
+            null
         } else {
             val date = Instant.ofEpochMilli(row.started).atZone(ZoneId.of(row.zone)).toLocalDate()
             val details = SessionDetails(id, row.program.id, row.program.name, row.started, observedAt,
                 date.toString(), row.zone, outcome)
             dao.insertSession(SessionRow(details))
-            dao.insertSteps(dao.pending().map { StepRow(id, it.position, it.step) })
+            val recorded = dao.pending()
+            dao.insertSteps(recorded.map { StepRow(id, it.position, it.step) })
             dao.clearPending()
             dao.clearSnapshot()
             dao.clearCheckpoint()
+            recorded.map { it.step }
         }
     }
 }
