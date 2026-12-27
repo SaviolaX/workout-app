@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
@@ -104,7 +105,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         }
         itemsIndexed(saved, key = { _, program -> program.id }) { index, details ->
             val copyName = stringResource(R.string.copy_name, details.name)
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            OutlinedCard(modifier = Modifier.fillMaxWidth().testTag(details.id)) {
                 Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(details.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)

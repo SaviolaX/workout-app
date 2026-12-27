@@ -108,6 +108,73 @@ class OfflineEditorTest {
         return ui.onNode(matcher).performScrollTo()
     }
 
+    @Test fun launchSubmittedProgramsOffline() {
+        assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        val resolver = ui.activity.contentResolver
+        assertEquals(1, android.provider.Settings.Global.getInt(resolver, "airplane_mode_on"))
+        assertEquals(0, android.provider.Settings.Global.getInt(resolver, "wifi_on"))
+        for ((id, title, first) in listOf(
+            Triple("template:morning_low_impact", R.string.program_morning_low_impact, R.string.gentle_march),
+            Triple("template:dumbbell_home", R.string.program_dumbbell_home, R.string.dumbbell_biceps_curl))) {
+            val name = label(title)
+            waitForText(name)
+            val start = hasText(label(R.string.player_start)) and hasAnyAncestor(hasTestTag(id))
+            ui.onNode(start).performScrollTo().performClick()
+            val firstName = label(first)
+            ui.waitUntil(20_000) { ui.onAllNodesWithText(firstName).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText(label(R.string.player_pause)).performClick()
+            ui.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+            val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            val file = java.io.File(ui.activity.cacheDir, "player-${ui.activity.resources.getResourceEntryName(first)}.png")
+            file.outputStream().use { check(shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+            shot.recycle()
+            ui.onNodeWithText(label(R.string.player_stop)).performScrollTo().performClick()
+            ui.onNode(hasText(label(R.string.player_stop)) and hasAnyAncestor(isDialog())).performClick()
+            waitForText(label(R.string.player_done))
+            ui.onNodeWithText(label(R.string.player_done)).performClick()
+        }
+    }
+
+    @Test fun personalReplacementInSubmittedProgramIsIsolated() {
+        assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val title = label(R.string.program_morning_low_impact)
+        waitForText(title)
+        val morning = runBlocking { requireNotNull(store.program("template:morning_low_impact")) }
+        val dumbbell = runBlocking { requireNotNull(store.program("template:dumbbell_home")) }
+        val movement = dev.saviola.personalworkout.domain.ExerciseDefinition(
+            "custom:${UUID.randomUUID()}", "CAT.3 movement", "QA", "strength", "bodyweight", false, true, false, null)
+        val name = "CAT.3 ${UUID.randomUUID()}"
+        runBlocking { store.saveExercise(movement) }
+        try {
+            // Reopen Programs to load the new personal exercise into the picker.
+            navigationControl(R.string.exercises).performClick()
+            navigationControl(R.string.programs).performClick()
+            waitForText(title)
+            ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, title)).performClick()
+            ui.onNodeWithText(label(R.string.duplicate_program_item)).performClick()
+            editorControl(R.string.program_name).performTextReplacement(name)
+            val replace = hasText(label(R.string.replace_exercise))
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(replace)
+            ui.onAllNodes(replace).onFirst().performScrollTo().performClick()
+            ui.onNodeWithText(movement.name).performScrollTo().performClick()
+            ui.onNodeWithText(label(R.string.save_program)).performClick()
+            waitForText(name)
+            runBlocking {
+                val copy = requireNotNull(store.program(store.programs().single { it.name == name }.id))
+                assertEquals(listOf(movement.id) + morning.entries.drop(1).map { it.exerciseId },
+                    copy.entries.map { it.exerciseId })
+                assertEquals(morning, store.program(morning.details.id))
+                assertEquals(dumbbell, store.program(dumbbell.details.id))
+            }
+        } finally {
+            runBlocking {
+                store.programs().singleOrNull { it.name == name }?.let { store.deleteProgram(it.id) }
+                store.saveExercise(movement.copy(archived = true))
+            }
+        }
+    }
+
     @Test fun cancelRemainsVisibleInALongDraft() {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         addTestExercises()
