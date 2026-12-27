@@ -14,7 +14,6 @@ import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.domain.WorkMode
 import dev.saviola.personalworkout.exercises.catalog
-import dev.saviola.personalworkout.exercises.LEGACY_REVERSE_LUNGE_ID
 
 @Composable
 private fun Field(label: Int, value: String, error: String? = null, change: (String) -> Unit) {
@@ -47,7 +46,6 @@ private fun EditorCard(title: String, content: @Composable ColumnScope.() -> Uni
 @Composable
 internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefinition>,
     invalid: Boolean, change: (ProgramDraft) -> Unit, save: () -> Unit, cancel: () -> Unit) {
-    var picking by remember { mutableStateOf(false) }
     val list = rememberLazyListState()
     val missingName = invalid && draft.name.isBlank()
     LaunchedEffect(invalid) { if (invalid) list.scrollToItem(0) }
@@ -83,6 +81,15 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                             }
                         }
                     }
+                    ExercisePicker(R.string.replace_exercise, exercises.filter { !it.archived && it.id != entry.exerciseId }) { replacement ->
+                        val mode = when {
+                            !replacement.supportsTime -> WorkMode.Repetitions
+                            !replacement.supportsReps -> WorkMode.Timed
+                            else -> entry.mode
+                        }
+                        val target = if (mode == entry.mode) entry.target else if (mode == WorkMode.Timed) "30" else "10"
+                        edit(entry.copy(exerciseId = replacement.id, mode = mode, target = target))
+                    }
                     if (exercise?.supportsTime == true && exercise.supportsReps) {
                         FlowRow {
                             for (mode in WorkMode.entries) {
@@ -110,24 +117,33 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
-                Action(R.string.add_exercise) { picking = true }
-                DropdownMenu(picking, onDismissRequest = { picking = false }) {
-                    exercises.filterNot { it.archived || it.id == LEGACY_REVERSE_LUNGE_ID }.forEach { exercise ->
-                        DropdownMenuItem(text = { Text(exerciseName(exercise)) }, onClick = {
-                            val entry = if (exercise.supportsTime) EntryDraft(exercise.id)
-                                else EntryDraft(exercise.id, mode = WorkMode.Repetitions, target = "10")
-                            change(draft.copy(entries = draft.entries + entry))
-                            // The settings and exercise count precede the numbered cards.
-                            list.requestScrollToItem(2 + draft.entries.size)
-                            picking = false
-                        })
-                    }
+                ExercisePicker(R.string.add_exercise, exercises.filterNot { it.archived }) { exercise ->
+                    val entry = if (exercise.supportsTime) EntryDraft(exercise.id)
+                        else EntryDraft(exercise.id, mode = WorkMode.Repetitions, target = "10")
+                    change(draft.copy(entries = draft.entries + entry))
+                    list.requestScrollToItem(2 + draft.entries.size)
                 }
             }
             Button(onClick = {
                 if (invalid) list.requestScrollToItem(0)
                 save()
             }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.save_program)) }
+        }
+    }
+}
+
+@Composable
+private fun ExercisePicker(label: Int, choices: List<ExerciseDefinition>, select: (ExerciseDefinition) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Action(label, choices.isNotEmpty()) { expanded = true }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            choices.forEach { exercise ->
+                DropdownMenuItem(text = { Text(exerciseName(exercise)) }, onClick = {
+                    expanded = false
+                    select(exercise)
+                })
+            }
         }
     }
 }

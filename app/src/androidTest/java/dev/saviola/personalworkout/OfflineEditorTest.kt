@@ -35,6 +35,13 @@ class OfflineEditorTest {
         return ui.onNodeWithContentDescription(label(id))
     }
 
+    @Test fun cleanInstallShowsEmptyProgramsAndLibrary() {
+        waitForText(label(R.string.no_programs))
+        navigationControl(R.string.exercises).performClick()
+        waitForText(ui.activity.getString(R.string.library_result_count, 0))
+        ui.onNodeWithText(label(R.string.create_exercise)).assertIsDisplayed()
+    }
+
     @Test fun languageAndThemeSurviveRecreation() {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         val settings = (ui.activity.application as WorkoutApplication).appearance
@@ -62,6 +69,14 @@ class OfflineEditorTest {
             }
         }
     }
+    private fun addTestExercises() = runBlocking {
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        for (key in listOf("squat", "plank")) {
+            store.saveExercise(dev.saviola.personalworkout.domain.ExerciseDefinition("custom:qa-$key", "QA $key",
+                "Test instructions", "strength", "bodyweight", key == "plank", true, key != "plank", null))
+        }
+    }
+
     private fun editorControl(id: Int): SemanticsNodeInteraction {
         val matcher = hasText(label(id))
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(matcher)
@@ -70,10 +85,11 @@ class OfflineEditorTest {
 
     @Test fun cancelRemainsVisibleInALongDraft() {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        addTestExercises()
         navigationControl(R.string.create_program).performClick()
         repeat(4) {
             ui.onNodeWithText(label(R.string.add_exercise)).performClick()
-            ui.onNodeWithText(label(R.string.plank)).performScrollTo().performClick()
+            ui.onNodeWithText("QA plank").performScrollTo().performClick()
         }
         ui.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
         ui.onNodeWithText(label(R.string.program_name)).assertIsNotDisplayed()
@@ -85,16 +101,17 @@ class OfflineEditorTest {
 
     @Test fun saveReorderAndReopenMixedProgram() {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        addTestExercises()
         val store = (ui.activity.application as WorkoutApplication).workouts
         val name = "QA-${UUID.randomUUID()}"
         navigationControl(R.string.create_program).performClick()
         editorControl(R.string.program_name).performTextReplacement(name)
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
-        ui.onNodeWithText(label(R.string.squat)).performScrollTo().performClick()
+        ui.onNodeWithText("QA squat").performScrollTo().performClick()
         editorControl(R.string.reps).performClick()
         editorControl(R.string.rep_target).performTextReplacement("17")
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
-        ui.onNodeWithText(label(R.string.plank)).performScrollTo().performClick()
+        ui.onNodeWithText("QA plank").performScrollTo().performClick()
         val up = hasText(label(R.string.move_up)) and isEnabled()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(up)
         ui.onNode(up).performScrollTo().performClick()
@@ -109,7 +126,7 @@ class OfflineEditorTest {
             ui.onNodeWithText("17").assertIsDisplayed()
             runBlocking {
                 val program = store.program(store.programs().single { it.name == name }.id)!!
-                assertEquals(listOf("builtin:plank", "builtin:squat"), program.entries.map { it.exerciseId })
+                assertEquals(listOf("custom:qa-plank", "custom:qa-squat"), program.entries.map { it.exerciseId })
                 assertEquals(17, program.entries.last().target)
                 assertEquals(listOf(WorkMode.Timed, WorkMode.Repetitions), program.entries.map { it.mode })
             }

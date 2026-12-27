@@ -10,16 +10,14 @@ Personal Workout is a native Android application for one user. It must create an
 
 ### Exercise library
 
-- 15–20 reviewed bundled definitions, primarily general home exercise movements. Include equipment metadata so gym, cardio and mobility exercises can be added later.
-- Fields: stable ID, name and description keys/text, category, equipment, movement/static type, supported execution modes and local media reference(s).
-- Browse/search by localized name, filter by category/equipment, view details and technique descriptions. During prototype logic testing all built-in exercises share one neutral local image.
-- Exercise-specific media is deferred. When introduced, use original or appropriately licensed local files and keep the neutral fallback.
-- Planned for M3.2: users can choose, replace and remove media for both custom and built-in exercises without duplicating the exercise or changing its ID. Removing a built-in exercise's override restores its default visual. Keep existing PNG/JPEG import and add GIF and SVG, including animations.
-- On save, import media into app-private storage outside the gallery. The saved exercise must work after the original file is moved or deleted. Never modify or delete the user's source file. Automatically remove the previous private copy only after the replacement is saved and no reference still needs it. Cancelling or failing to save keeps the previous visual. Backup and restore must preserve overrides and animations.
+- On develop, a clean install starts without the prototype catalog or sample programs. The library grows only as reviewed programs need exercises. Source folders and review criteria: [programs](../programs/).
+- Fields: stable ID, name and instructions, category, equipment, movement/static type, supported execution modes and local media. Browse/search by localized name and filter by category/equipment.
+- Use original or appropriately licensed local still images with a neutral fallback. Personal exercises can have the same name or movement as an existing exercise. Import chosen PNG/JPEG images into private storage; preserve them in local backups and never modify the source file.
+- A personal exercise image must still work after the source moves or is deleted. Remove its previous private copy only after a successful replacement and only if no reference needs it. Cancelling or failing to save keeps the previous image.
 
 ### Workout programs
 
-- List, create, rename, duplicate, update and delete named programs; reorder entries and add the same exercise multiple times independently.
+- List, create, rename, duplicate, update and delete named programs; replace an entry’s exercise, reorder entries and add the same exercise multiple times independently.
 - Each entry selects timed or manual repetition mode, sets (positive integer), duration in seconds or target reps (positive integer), per-entry rest (non-negative seconds), optional target weight in kg (non-negative), and optional notes. Program configuration includes preparation time and simple round count (default one).
 - Initial proposed defaults: 10-second preparation, one set, 30-second timed work, 10 reps, 20-second rest. Editable at creation; no prescribed intensity. Define/document reasonable maximum values and total expanded sequence limit before persistence; prevent overflow and invalid start. Empty programs can be drafts but cannot start.
 - No automatic rep detection. No supersets or bespoke interval scripting until explicitly scoped.
@@ -50,7 +48,7 @@ M1.1 persistence limits: preparation/rest 0–3600 seconds; sets and rounds 1–
 
 ## M3 — Deferred ideas
 
-Animated local media, larger catalog (~100), accent customization, advanced workout structures and richer reports. Design for these extensions now without building them prematurely.
+Accent customization, advanced workout structures and richer reports. Design for these extensions now without building them prematurely.
 
 **Idea under discussion, not scheduled: offline program sharing.** A user could paste a shared program code or AI-generated JSON, preview it and save a new editable program. This would import one program rather than restore a backup. The proposal matches built-in exercises by stable ID across languages, carries text descriptions for custom exercises, and lets the recipient resolve missing exercises without overwriting local ones. The interchange format and media support have not been decided.
 

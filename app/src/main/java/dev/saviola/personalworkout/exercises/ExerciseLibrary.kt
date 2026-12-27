@@ -58,7 +58,7 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
     }
     val resources = LocalContext.current.resources
     val available = exercises.filterNot { it.archived }.map { it.id }.toSet()
-    val matches = catalog.filter { it.id != LEGACY_REVERSE_LUNGE_ID && it.id in available && (equipment == 0 || it.equipment == equipment) &&
+    val matches = catalog.filter { it.id in available && (equipment == 0 || it.equipment == equipment) &&
         (category == 0 || it.category == category) && resources.getString(it.name).contains(query.trim(), ignoreCase = true) }
     val custom = exercises.filter { it.id.startsWith("custom:") && !it.archived &&
         (equipment == 0 || resources.getResourceEntryName(equipment) == it.equipment) &&
@@ -77,8 +77,8 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
                     }
                 }, singleLine = true, modifier = Modifier.fillMaxWidth())
             FlowRow {
-                FilterMenu(R.string.all_equipment, catalog.map { it.equipment }.distinct(), equipment) { equipment = it }
-                FilterMenu(R.string.all_categories, catalog.map { it.category }.distinct(), category) { category = it }
+                FilterMenu(R.string.all_equipment, exerciseEquipment, equipment) { equipment = it }
+                FilterMenu(R.string.all_categories, exerciseCategories, category) { category = it }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                 Text(stringResource(R.string.library_result_count, cards.size),
@@ -142,7 +142,7 @@ internal fun FilterMenu(all: Int, options: List<Int>, selection: Int, includeAll
 @Composable
 internal fun metadataLabel(key: String): String {
     val resources = LocalContext.current.resources
-    val label = catalog.flatMap { listOf(it.category, it.equipment) }.find { resources.getResourceEntryName(it) == key }
+    val label = (exerciseCategories + exerciseEquipment).find { resources.getResourceEntryName(it) == key }
     return label?.let { stringResource(it) } ?: key
 }
 

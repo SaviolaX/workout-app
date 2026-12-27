@@ -44,7 +44,7 @@ For built-in exercise names, prefer the term used for the same movement in conte
 
 ## Exercise media and accessibility
 
-Every built-in exercise uses the same decorative, theme-tinted neutral icon. The localized name and instructions convey the exercise information to all users, including screen-reader users. Exercise-specific illustrations and their technique review are deferred.
+Program submissions supply local still images for movement review. Use the decorative, theme-tinted neutral icon when no image is available. The localized name and instructions must convey the movement independently of the image.
 
 For local animation experiments, the owner supplied [five test samples](../design/exercise-media/samples/): `jumping-jack-v2`, `mountain-climbers`, `push-ups`, `reverse-lunges` and `squats`. Each has an animated SVG and a GIF with the same basename. The owner identified ChatGPT Astra 6.3 as the generator and approved publishing the files in this repository. The samples are outside the Android source sets and are not bundled in the APK. Review the movements before using them as exercise guidance.
 
