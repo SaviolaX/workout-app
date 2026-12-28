@@ -103,16 +103,20 @@ internal fun WorkoutApp(
             DestinationItem(Destination.Programs, destination.takeIf { editor.draft == null }, ::navigate)
             DestinationItem(Destination.Exercises, destination, ::navigate)
             val createLabel = stringResource(R.string.create_program)
-            NavigationBarItem(selected = destination == Destination.Programs && editor.draft != null,
+            val creating = destination == Destination.Programs && editor.draft != null
+            val palette = MaterialTheme.colorScheme
+            NavigationBarItem(selected = creating,
+                colors = NavigationBarItemDefaults.colors(indicatorColor = androidx.compose.ui.graphics.Color.Transparent),
                 modifier = Modifier.semantics { contentDescription = createLabel },
                 onClick = {
                     if (editor.draft == null) editor.open(ProgramDraft())
                     destination = Destination.Programs
                 }, icon = {
-                    Box(Modifier.size(46.dp, 30.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(11.dp)),
+                    Box(Modifier.size(46.dp, 30.dp).background(
+                        if (creating) palette.inverseSurface else palette.primaryContainer, RoundedCornerShape(11.dp)),
                         contentAlignment = Alignment.Center) {
                         Icon(painterResource(R.drawable.nav_create), null,
-                            Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Modifier.size(20.dp), tint = if (creating) palette.inverseOnSurface else palette.onPrimaryContainer)
                     }
                 }, label = { NavLabel(R.string.create_short) })
             DestinationItem(Destination.History, destination, ::navigate)
