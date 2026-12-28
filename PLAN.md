@@ -2,7 +2,23 @@
 
 Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next release is dedicated to the Pulse redesign.
 
-## Next release — Pulse redesign
+## Active priority — Pulse-Kotlin specification
+
+The owner's local `design/Pulse-Kotlin/PULSE_SPEC.md` defines the new interface and interactions. Use `design/Pulse-Kotlin/reference/index.html`, its styles and JavaScript to compare states; implement them in native Compose. This reference package is intentionally ignored by Git. A fresh checkout needs the owner's copy before continuing UI work.
+
+- [x] **PK.0 — Import and review the reference.** Verified all 13 extracted files byte-for-byte against the ZIP, read the specification and moved the earlier follow-up queue to inactive status.
+- [ ] **PK.1 — Shell, navigation and layers (§1).** Map the existing routes and draft ownership; establish Home / Exercises / Create / Statistics / Settings, restoration, modal return-to-source, Back and inset behavior. Verify navigation and overlays on the emulator.
+- [ ] **PK.2 — Shared data and presentation rules (§§2–4, 7).** Map catalog metadata, program IDs, ordered entries, saved history and shared draft to the existing repositories. Implement consistent estimates (4 s per rep; the §4.1 example is 82 s). Preserve existing data.
+- [ ] **PK.3 — Catalog and builder (§§3–4.3).** Search and filters, exercise detail sheet, add-to-draft, multi-select picker, editing, validation and discard confirmations.
+- [ ] **PK.4 — My programs and Home (§§4.4, 2).** Program sheets and ID-based actions, daily activity, totals, featured start and horizontal program list.
+- [ ] **PK.5 — Workout (§5).** Implement active/rest/paused layouts, progress, controls and finish confirmation against the existing session engine.
+- [ ] **PK.6 — Results and Statistics (§§6–7).** Ordered outcomes, duration, full/partial results, exit routes, weekly activity and historical records.
+- [ ] **PK.7 — Settings (§8).** Persistent theme, sound, default rest and version; retain existing local settings and update controls. Hide demo reset outside an isolated demo mode.
+- [ ] **PK.8 — Acceptance (§9).** Record results for scenarios 01–18, including rotation, timer boundaries, midnight, compact layouts, both themes, larger fonts and keyboard access. Install verified UI increments on the emulator for owner review.
+
+Before changing business logic, resolve differences with the owner: the native app supports preparation, manual repetition confirmation, sets/rounds and per-entry rest; Pulse starts immediately and times repetitions. Empty saved drafts, duplicate entries, skipping while paused and recording zero-completion sessions also differ. The estimate rule alone does not change execution or historical records.
+
+## Previous Pulse redesign — completed work
 
 - [x] **UI.2 — Match the Programs screen to the owner's Pulse prototype.** Compared the native screen and prototype side by side at the same viewport width, including typography, surfaces, spacing, program cards and bottom navigation.
   - Following owner review, Start, Edit and confirmed Delete are visible on the card and all five navigation icons have labels. Both themes compared against Pulse's My Programs screen at 360 logical pixels on the API 30 emulator. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed, including Ukrainian edit and delete-cancellation coverage. No phone or spoken TalkBack run.
@@ -15,7 +31,9 @@ Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next rele
 - [x] **UI.5 — Preview a saved program before starting it.** After UI.4, add a Details button in the space freed on the card. Open a read-only view showing exercises in workout order, sets, target reps or timed duration, configured rest, optional weight and program rounds. Show Start and Edit actions for that program; opening Details alone must neither start a session nor change the program.
   - `NavigationTest.savedProgramPreviewIsReadOnlyUntilStartOrEdit` passed for a mixed three-round program, including ordered targets, rest, weight, no active session or history from preview, and both actions. `OfflineEditorTest#reviewPopulatedWorkoutScreens` passed on the API 30 emulator via Details → Start. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
 
-## Owner review — Pulse follow-up
+## Previous owner review — inactive
+
+UI.6.1–6 are completed history. UI.6.7–12 are parked, not eligible for autonomous selection; do not resume them unless the owner reactivates them.
 
 - [x] **UI.6.1 — Verify the screen background and cover startup states.** The prior Programs screen already matched the Pulse dark shell (#0B0E0C); the shared root now paints the theme background even while loading. On API 30, screenshots of Programs and History matched Pulse's light (#F1F4EE) and dark shell colors. The calendar still needs its own layout pass. Installed the debug update in place, leaving the emulator in Ukrainian/light for review. `./gradlew --offline -q :app:assembleDebug` and `./gradlew --offline -q :domain:test testDebugUnitTest lintDebug` passed.
 - [x] **UI.6.2 — Shared action styling and spacing.** Equal vertical insets for action blocks including the builder; identifiable navigation buttons and purposeful icons. Apply across subsequent screen tasks.
