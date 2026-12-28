@@ -45,6 +45,7 @@ M1.1 persistence limits: preparation/rest 0–3600 seconds; sets and rounds 1–
 - Calendar: month navigation and dates with sessions; tapping day lists sessions. Record session instant, originating local date/timezone and duration; show the original local date consistently.
 - Progress: completed workout count, active/work or total elapsed duration clearly labeled, confirmed repetitions/sets, and entered weights by exercise. Never mix incomparable units or imply estimated/target values are actual.
 - Local backup/restore using a user-selected file location; no cloud dependency, preview and confirm replacement; do not silently overwrite history.
+- Upgrades switch to the two submitted programs and retire the previous prototype exercises and programs that use them. Personal exercise records, photos and historical sessions remain local. Import rejects archives with program entries that reference retired movements; it does not substitute a different exercise.
 - Settings: English/Ukrainian, follow-system/light/dark, sound and vibration, accessible preferences.
 
 ## M3 — Deferred ideas

@@ -62,6 +62,10 @@ History filters session headers by the original local date, program ID and outco
 
 The additive 4 → 5 migration adds a table of installed template IDs. The first catalog load inserts each reviewed template, its entries and its marker in one transaction. While both timestamps are zero, catalog loads refresh the title in the current app language and apply revised entries, preserving the program's position. Saving through the editor sets the update timestamp. Subsequent loads do not overwrite a personal edit or recreate a deleted program. Program source JSON supplies localized Android strings; its checked-in JPEGs are packaged as offline drawables for details and the player. Personal image files remain independent of bundled resources.
 
+### Catalog retirement (schema v7)
+
+Room 6 → 7 retires the 44 pre-submission built-in IDs and programs using those exercises. The migration explicitly removes the affected programs' entries before deleting the programs and exercises, since foreign-key cascades may not yet be enabled during upgrade. It does not delete historical snapshots, custom exercise records or their media. The installed-template markers and current catalog (including the archived unsided row) are independent of the retired IDs.
+
 ### Local workout backups
 
 Settings uses the system document picker in local-only mode. The ZIP contains `records.bin` (PWBK magic, format version 1, length-prefixed UTF-8 fields and ordered records) and the referenced private PNGs. Built-in definitions come from the installed catalog; historical exercise snapshots remain independent. App preferences and active checkpoints are outside this format.

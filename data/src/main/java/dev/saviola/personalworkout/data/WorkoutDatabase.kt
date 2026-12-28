@@ -89,7 +89,7 @@ internal interface WorkoutDao {
 @Database(
     entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class,
         CheckpointRow::class, SnapshotEntry::class, PendingStep::class, InstalledProgram::class],
-    version = 6, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
+    version = 7, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)], exportSchema = true,
 )
 internal abstract class WorkoutDatabase : RoomDatabase() {
@@ -108,6 +108,30 @@ internal abstract class WorkoutDatabase : RoomDatabase() {
                             }
                         }
                     }
-                }).build()
+                }, retirePrototypeCatalog).build()
+    }
+}
+
+/** Remove only pre-submission movements and their obsolete programs. History uses independent snapshots. */
+private val retirePrototypeCatalog = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        val keys = """
+            squat lunge calf wall_sit plank side_plank bridge bird_dog dead_bug push_up jumping_jack
+            high_knees mountain_climber curl press raise wall_push_up shoulder_tap march_in_place side_leg_raise
+            knee_push_up sumo_squat crunch butt_kicks goblet_squat floor_press bent_over_row romanian_deadlift
+            single_leg_stand tandem_stand bear_hover bridge_hold reverse_lunge lateral_lunge split_squat
+            single_leg_calf_raise step_jack step_touch heel_dig standing_cross_crunch clamshell side_lying_leg_lift
+            quadruped_hip_extension quadruped_hip_abduction
+        """.trim().split(Regex("\\s+")).map { "builtin:$it" }.toTypedArray()
+        val parameters = keys.joinToString { "?" }
+        // Room can run upgrades before enabling foreign keys; explicitly remove all entries of each retired program.
+        val retiredPrograms = db.query("SELECT DISTINCT programId FROM entries WHERE exerciseId IN ($parameters)", keys).use { rows ->
+            buildList { while (rows.moveToNext()) add(rows.getString(0)) }
+        }
+        for (id in retiredPrograms) {
+            db.execSQL("DELETE FROM entries WHERE programId = ?", arrayOf(id))
+            db.execSQL("DELETE FROM programs WHERE id = ?", arrayOf(id))
+        }
+        db.execSQL("DELETE FROM exercises WHERE id IN ($parameters)", keys)
     }
 }

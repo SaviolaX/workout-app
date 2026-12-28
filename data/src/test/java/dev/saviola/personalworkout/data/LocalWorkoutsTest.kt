@@ -151,6 +151,37 @@ class LocalWorkoutsTest {
             StepStatus.Completed, 1200, 8, 5.0, null), session.steps.single())
     }
 
+    @Test fun prototypeUpgradeRetiresOldProgramsAndCanBackUpTheNewCatalog() = runBlocking {
+        legacyDatabase(4) { db ->
+            for (id in listOf("builtin:squat", "custom:squat")) {
+                db.execSQL("INSERT INTO exercises VALUES (?, 'Squat','Cue','strength','bodyweight',0,1,1,NULL,0)", arrayOf(id))
+            }
+            db.execSQL("INSERT INTO programs VALUES (0,'old','Prototype',0,1,0,0)")
+            db.execSQL("INSERT INTO entries VALUES ('old',0,'entry','builtin:squat','Timed',5,1,0,NULL,NULL)")
+            db.execSQL("INSERT INTO sessions VALUES ('s','old','Prototype',0,5000,'1970-01-01','UTC','Completed',1)")
+        }
+        val current = exercise.copy(id = "builtin:gentle_march")
+        val template = program.copy(entries = listOf(first.copy(exerciseId = current.id)))
+        store.loadBundledCatalog(listOf(current), listOf(template))
+        db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+        assertEquals(setOf("custom:squat", current.id), store.exercises().map { it.id }.toSet())
+        assertEquals(listOf(template.details), store.programs())
+        val backups = WorkoutBackups(context, store, listOf(current))
+        val bytes = java.io.ByteArrayOutputStream()
+        backups.export { bytes }
+        val freshDb = androidx.room.Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val freshStore = LocalWorkouts(freshDb)
+            val restore = WorkoutBackups(context, freshStore, listOf(current))
+            restore.restore(restore.preview { bytes.toByteArray().inputStream() })
+            assertEquals(template, freshStore.program(template.details.id))
+            assertEquals("Prototype", freshStore.session("s")!!.details.programName)
+            assertEquals(setOf("custom:squat", current.id), freshStore.exercises().map { it.id }.toSet())
+        } finally {
+            freshDb.close()
+        }
+    }
+
     @Test fun versionOneProgramsKeepTheirOrderAndCanBeMovedAfterUpgrade() = runBlocking<Unit> {
         legacyDatabase(1) { it.execSQL("INSERT INTO programs VALUES ('a','A',10,1,1,1),('b','B',8,2,1,2)") }
         assertEquals(listOf("b", "a"), store.programs().map { it.id })

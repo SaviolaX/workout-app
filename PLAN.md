@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: [0.5.0 is published](docs/RELEASES.md#050-release-record) with M0, M1, M2.1–M2.3 and catalog subtask M3.1a. M2 acceptance, the owner's bilingual exercise names and the first Pulse screen (exercise library) are complete on develop. Current priority: rebuild the library from owner-supplied programs.
+Status: [0.5.0 is published](docs/RELEASES.md#050-release-record). The two submitted programs, workout controls, device acceptance and release hardening are complete on develop. The next release requires owner authorization.
 
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 
@@ -205,4 +205,6 @@ The gates below run in order; each depends on the preceding gate. M1.3 resumes a
 - [x] **UI.1 — Visual acceptance with populated programs.** Compared Programs, Exercises, timed work and rest with the Pulse layout on two API 30 devices using the installed English program titles.
   - On the 720×1280 emulator (light, 130% font), both titles wrap without clipping; the two-column exercise grid aligns each row. During extended rest, Stop wraps onto its own line. On the 1080×2340 Mi 9T (dark, native 81% font), all four rest controls fit in one row. Both retain Pulse's prominent card start action and timer hierarchy. Sampled start-button text contrast: 6.4:1 light, 6.6:1 dark.
   - `OfflineEditorTest#reviewPopulatedWorkoutScreens` passed via `adb -e` and `adb -d shell am instrument` in side-by-side QA builds. Start and +15 s accepted touch input with targets at least 48×48 dp; the extended rest showed 35 s. Restored emulator font to 100%; phone settings unchanged. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed. TalkBack remains deferred.
-- [ ] **M3.5 — Release hardening (on hold).** Re-audit permissions, accessibility, performance, data retention, migration, license inventory and the signing/update workflow. No release without explicit owner authorization.
+- [x] **M3.5 — Release hardening.** Reviewed the signed APK, permissions, private data handling, migration, license inventory, launch performance, UI.1 accessibility evidence and signing/update workflow. [Rehearsal and limitations](docs/RELEASES.md#post-050-release-rehearsal).
+  - Per owner decision, retire the pre-submission catalog rather than support it in new backups. `LocalWorkoutsTest.prototypeUpgradeRetiresOldProgramsAndCanBackUpTheNewCatalog` checks v4 → v7, foreign-key integrity, history, personal exercises and restore into a fresh database. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug lintRelease` and `bash scripts/test-check-release.sh` passed.
+  - API 30 emulator: verified same-signer in-place upgrade from the published 0.5.0 to the local rehearsal APK; two programs and 17 visible exercises. Mi 9T: `OfflineEditorTest#installShowsSubmittedProgramsAndLibrary` passed on the final side-by-side QA build after waking the phone; attempts while dozing found no Compose hierarchy. No release authorized or published.

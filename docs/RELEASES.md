@@ -12,6 +12,14 @@ Candidate verification: release guard fixtures, debug assembly, JVM tests, debug
 
 **0.3.1 (code 5)** is the first published version with the install action. The 0.3.0 workflow built and signed the APK but stopped before creating a release. Its tag remains unchanged. See [M0.16](../PLAN.md) for the device verification record.
 
+## Post-0.5.0 release rehearsal
+
+On 2026-12-28, the API 30 emulator started with the checksum-verified published 0.5.0 APK: no saved programs and the old exercise library. `adb -e install -r` installed a local signed rehearsal build with temporary Gradle version overrides (0.6.0/code 8). The original install timestamp was unchanged. On launch the Programs screen showed the two submitted workouts and the library showed 17 exercises. One cold launch took 372 ms; the exercise screen sampled 47,949 KiB total PSS. These are observations, not performance thresholds. The temporary emulator install was removed. No stable-channel download of an unpublished update was attempted.
+
+`aapt2 dump permissions` on the signed APK showed the seven declared platform permissions (Internet, foreground service and its special-use type, notifications, vibration, wake lock and package installation) and AndroidX's app-private signature receiver permission. `apksigner verify --print-certs` matched the documented signer. Standard Android backups are disabled; Android 12+ extraction rules also exclude app data from cloud backup and device transfer. User-selected local archives remain available. UI.1 covers two font scales, contrast and touch targets on API 30; TalkBack remains deferred. Release lint reported zero errors and 13 warnings.
+
+**License inventory:** The resolved `:app:releaseRuntimeClasspath` contained 138 external Maven components including platform/variant metadata. AndroidX, Kotlin, coroutines, JetBrains annotations, Okio, JSpecify and Guava ListenableFuture declare Apache-2.0 (Guava inherits its parent POM's license). The DataStore repackaging of protobuf declares BSD-3-Clause. The APK contains Apache license text under `META-INF/androidx/` and the [protobuf notice](../app/src/main/assets/licenses/protobuf.txt) in `assets/licenses/`. The two program submissions supply the 16 reviewed JPEGs under the [owner's recorded permission](../programs/README.md). No prototype browser assets are bundled. Recheck the resolved licenses and packaged notices whenever dependencies or media change.
+
 ## Branches and authorization
 
 Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
