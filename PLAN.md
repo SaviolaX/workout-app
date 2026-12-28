@@ -22,7 +22,8 @@ Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next rele
   - Added symmetric builder and preview action insets, spaced outlined controls and a labeled Add icon. Installed on API 30; `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
 - [x] **UI.6.3 — Create selection.** Change the button itself rather than drawing a second background.
   - The Create icon changes fill and tint when selected; its separate Material indicator is transparent. Opened the builder and returned to Programs in Ukrainian. Installed on API 30; `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
-- [ ] **UI.6.4 — Equal program actions.** Start/Details on cards and Start/Edit in previews share the available width equally.
+- [x] **UI.6.4 — Equal program actions.** Start/Details on cards and Start/Edit in previews share the available width equally.
+  - Both pairs now use equal weights with a shared gap and at least 48 dp touch height. Checked the Ukrainian card and its preview. Installed on API 30; `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
 - [ ] **UI.6.5 — Illustrate preview entries.** Show the exercise image or local fallback alongside its prescription.
 - [ ] **UI.6.6 — Full-screen exercise picker.** Reuse the library presentation; selecting adds once, Back preserves the unchanged draft.
 - [ ] **UI.6.7 — Estimated duration.** Reflect saved settings on program cards; agree on a manual-rep estimation rule before implementation.

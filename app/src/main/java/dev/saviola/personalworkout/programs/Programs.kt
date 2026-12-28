@@ -179,10 +179,10 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                        ProgramStartButton { perform { repository.program(details.id)?.let(::startProgram) } }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                        ProgramStartButton(Modifier.weight(1f)) { perform { repository.program(details.id)?.let(::startProgram) } }
                         OutlinedButton(onClick = { perform { editor.preview = repository.program(details.id) } },
-                            modifier = Modifier.heightIn(min = WorkoutSpacing.minimumTarget)) {
+                            modifier = Modifier.weight(1f).heightIn(min = WorkoutSpacing.minimumTarget)) {
                             Text(stringResource(R.string.program_details))
                         }
                     }
@@ -198,8 +198,8 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
 }
 
 @Composable
-internal fun ProgramStartButton(enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, modifier = Modifier.heightIn(min = WorkoutSpacing.minimumTarget),
+internal fun ProgramStartButton(modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = WorkoutSpacing.minimumTarget),
         shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {

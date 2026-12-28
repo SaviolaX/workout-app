@@ -43,9 +43,9 @@ internal fun ProgramPreview(program: WorkoutProgram, exercises: List<ExerciseDef
                 }
             }
         }
-        FlowRow(Modifier.padding(vertical = WorkoutSpacing.optionGap), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-            ProgramStartButton(enabled = program.entries.isNotEmpty(), onClick = start)
-            OutlinedButton(onClick = edit, modifier = Modifier.heightIn(min = WorkoutSpacing.minimumTarget)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = WorkoutSpacing.optionGap), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+            ProgramStartButton(Modifier.weight(1f), enabled = program.entries.isNotEmpty(), onClick = start)
+            OutlinedButton(onClick = edit, modifier = Modifier.weight(1f).heightIn(min = WorkoutSpacing.minimumTarget)) {
                 Text(stringResource(R.string.edit_item))
             }
         }
