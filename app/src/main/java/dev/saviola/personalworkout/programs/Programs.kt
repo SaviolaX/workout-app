@@ -23,15 +23,18 @@ import kotlinx.coroutines.launch
 
 internal class ProgramEditorState : ViewModel() {
     var draft by mutableStateOf<ProgramDraft?>(null)
+    var preview by mutableStateOf<WorkoutProgram?>(null)
     private var original: ProgramDraft? = null
     val hasUnsavedChanges get() = draft != null && draft != original
 
     fun open(value: ProgramDraft) {
+        preview = null
         original = value
         draft = value
     }
 
     fun close() {
+        preview = null
         draft = null
         original = null
     }
@@ -95,6 +98,17 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             editor.draft = updated
             if (error != R.string.invalid_program || draft.name.isNotBlank() || updated.name.isNotBlank()) error = 0
         }, save = { save(draft) }, cancel = ::close)
+        return
+    }
+    fun startProgram(program: WorkoutProgram) {
+        if (program.entries.isEmpty()) error = R.string.empty_draft else {
+            editor.preview = null
+            start(program, exercises)
+        }
+    }
+    editor.preview?.let { program ->
+        BackHandler { editor.close() }
+        ProgramPreview(program, exercises, start = { startProgram(program) }, edit = { editor.open(ProgramDraft(program)) })
         return
     }
     LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -165,19 +179,12 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
-                    val compact = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                    Button(onClick = {
-                        perform {
-                            repository.program(details.id)?.let {
-                                if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
-                            }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                        ProgramStartButton { perform { repository.program(details.id)?.let(::startProgram) } }
+                        OutlinedButton(onClick = { perform { editor.preview = repository.program(details.id) } },
+                            modifier = Modifier.heightIn(min = WorkoutSpacing.minimumTarget)) {
+                            Text(stringResource(R.string.program_details))
                         }
-                    }, modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), contentPadding = compact,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-                        Icon(painterResource(R.drawable.start_program), null, Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.player_start), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -187,5 +194,17 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         AlertDialog(onDismissRequest = { deleting = null }, title = { Text(stringResource(R.string.delete_program, program.name)) },
             confirmButton = { Action(R.string.remove_item) { deleting = null; perform { repository.deleteProgram(program.id) } } },
             dismissButton = { Action(R.string.cancel_edit) { deleting = null } })
+    }
+}
+
+@Composable
+internal fun ProgramStartButton(enabled: Boolean = true, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled, modifier = Modifier.heightIn(min = WorkoutSpacing.minimumTarget),
+        shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
+        Icon(painterResource(R.drawable.start_program), null, Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.player_start), fontWeight = FontWeight.Bold)
     }
 }

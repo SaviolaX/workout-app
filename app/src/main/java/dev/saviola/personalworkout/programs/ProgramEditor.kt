@@ -32,7 +32,7 @@ internal fun Action(label: Int, enabled: Boolean = true, click: () -> Unit) {
 }
 
 @Composable
-private fun exerciseName(exercise: ExerciseDefinition): String {
+internal fun exerciseName(exercise: ExerciseDefinition): String {
     val item = catalog.find { it.id == exercise.id }
     return if (item == null) exercise.name else stringResource(item.name)
 }

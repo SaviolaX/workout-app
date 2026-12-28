@@ -93,6 +93,7 @@ internal fun WorkoutApp(
         if (target == Destination.Programs) {
             if (editor.hasUnsavedChanges) askToSave = true else editor.close()
         }
+        editor.preview = null
         destination = target
     }
     val back = destination.backDestination()
@@ -130,6 +131,7 @@ internal fun WorkoutApp(
             }
             val title = when {
                 destination != Destination.Programs -> destination.label
+                editor.preview != null -> R.string.program_details
                 editor.draft == null -> R.string.my_programs
                 else -> R.string.program_builder_title
             }

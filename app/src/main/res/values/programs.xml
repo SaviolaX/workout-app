@@ -42,4 +42,8 @@
     <string name="program_error">Could not access local programs.</string>
     <string name="program_name_required">Enter a program name.</string>
     <string name="invalid_program">Preparation and rest: 0–3600 seconds; sets and rounds: 1–100; seconds or reps: 1–86400; weight: a non-negative number. Maximum 10000 work sets across all rounds.</string>
+    <string name="program_details">Details</string>
+    <string name="preview_sets">Sets: %1$d</string>
+    <string name="preview_rest">Rest: %1$d s</string>
+    <string name="preview_weight">Weight: %1$s kg</string>
 </resources>

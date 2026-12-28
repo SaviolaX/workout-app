@@ -42,4 +42,8 @@
     <string name="program_error">Не вдалося отримати доступ до збережених програм.</string>
     <string name="program_name_required">Введіть назву програми.</string>
     <string name="invalid_program">Підготовка й відпочинок: 0–3600 секунд; підходи й кола: 1–100; секунди або повторення: 1–86400; вага: невід’ємне число. Максимум 10000 підходів за всі кола.</string>
+    <string name="program_details">Деталі</string>
+    <string name="preview_sets">Підходи: %1$d</string>
+    <string name="preview_rest">Відпочинок: %1$d с</string>
+    <string name="preview_weight">Вага: %1$s кг</string>
 </resources>

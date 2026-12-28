@@ -1,0 +1,53 @@
+package dev.saviola.personalworkout.programs
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.designsystem.WorkoutFormCard
+import dev.saviola.personalworkout.designsystem.WorkoutSpacing
+import dev.saviola.personalworkout.domain.ExerciseDefinition
+import dev.saviola.personalworkout.domain.WorkMode
+import dev.saviola.personalworkout.domain.WorkoutProgram
+import java.text.NumberFormat
+
+@Composable
+internal fun ProgramPreview(program: WorkoutProgram, exercises: List<ExerciseDefinition>,
+    start: () -> Unit, edit: () -> Unit) {
+    val byId = remember(exercises) { exercises.associateBy { it.id } }
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(locale) { NumberFormat.getNumberInstance(locale) }
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = WorkoutSpacing.optionGap),
+            verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+            item {
+                Text(program.details.name, style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.program_rounds_summary, program.details.rounds))
+                if (program.entries.isEmpty()) Text(stringResource(R.string.empty_draft))
+            }
+            itemsIndexed(program.entries, key = { _, entry -> entry.id }) { index, entry ->
+                WorkoutFormCard {
+                    val name = byId[entry.exerciseId]?.let { exerciseName(it) } ?: entry.exerciseId
+                    Text(stringResource(R.string.editor_entry_title, index + 1, name), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(if (entry.mode == WorkMode.Timed) R.string.player_seconds else R.string.player_target, entry.target))
+                    Text(stringResource(R.string.preview_sets, entry.sets))
+                    Text(stringResource(R.string.preview_rest, entry.restSeconds))
+                    entry.weightKg?.let { Text(stringResource(R.string.preview_weight, number.format(it))) }
+                    entry.note?.takeIf { it.isNotBlank() }?.let { Text(it) }
+                }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+            ProgramStartButton(enabled = program.entries.isNotEmpty(), onClick = start)
+            OutlinedButton(onClick = edit, modifier = Modifier.heightIn(min = WorkoutSpacing.minimumTarget)) {
+                Text(stringResource(R.string.edit_item))
+            }
+        }
+    }
+}

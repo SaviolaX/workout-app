@@ -186,6 +186,38 @@ class NavigationTest {
         ui.onNodeWithText(label).performScrollTo()
     }
 
+    @Test fun savedProgramPreviewIsReadOnlyUntilStartOrEdit() {
+        addExercise("press", "Press")
+        addExercise("squat", "Squat")
+        waitFor("No saved programs yet.")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val program = WorkoutProgram(ProgramDetails("preview", "Strength", 30, 3, 0, 0), listOf(
+            ProgramEntry("a", "custom:press", WorkMode.Repetitions, 8, 2, 15, 2.5),
+            ProgramEntry("b", "custom:squat", WorkMode.Timed, 45, 1, 0)))
+        runBlocking { store.saveProgram(program) }
+        ui.activityRule.scenario.recreate()
+        waitFor("Strength")
+        ui.onNodeWithText("Details").performClick()
+        waitFor("1. Press")
+        for (text in listOf("Rounds: 3", "8 reps", "Sets: 2", "Rest: 15 s", "Weight: 2.5 kg", "2. Squat", "45 s")) {
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
+            ui.onNodeWithText(text).assertIsDisplayed()
+        }
+        runBlocking {
+            org.junit.Assert.assertEquals(program.entries, store.program("preview")!!.entries)
+            org.junit.Assert.assertNull(store.activeWorkout())
+            org.junit.Assert.assertTrue(store.sessionLog().isEmpty())
+        }
+        ui.onNodeWithText("Edit").performClick()
+        waitFor("Program name")
+        ui.onNodeWithText("Strength").assertIsDisplayed()
+        ui.onNodeWithText("Cancel").performClick()
+        ui.onNodeWithText("Details").performClick()
+        waitFor("1. Press")
+        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Get ready")
+    }
+
     @Test
     @Config(qualifiers = "uk")
     fun ukrainianProgramCardOpensEditor() {

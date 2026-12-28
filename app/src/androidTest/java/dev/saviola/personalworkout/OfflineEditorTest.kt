@@ -70,7 +70,7 @@ class OfflineEditorTest {
         waitForText(ui.activity.getString(R.string.library_result_count, 17))
         capture("library")
         navigationControl(R.string.programs).performClick()
-        val start = hasText(label(R.string.player_start)) and hasAnyAncestor(hasTestTag("template:morning_low_impact"))
+        val details = hasText(label(R.string.program_details)) and hasAnyAncestor(hasTestTag("template:morning_low_impact"))
         fun tapControl(control: SemanticsNodeInteraction) {
             control.performScrollTo().assertIsDisplayed()
             val target = control.fetchSemanticsNode().touchBoundsInRoot
@@ -78,12 +78,15 @@ class OfflineEditorTest {
             assertTrue("Touch target smaller than 48 dp: $target", target.width >= minimum && target.height >= minimum)
             control.performTouchInput { click() }
         }
-        tapControl(ui.onNode(start))
+        tapControl(ui.onNode(details))
+        waitForText(label(R.string.edit_item))
+        capture("program-details")
+        ui.onNodeWithText(label(R.string.player_start)).assertIsDisplayed().performClick()
         waitForText(label(R.string.player_prepare))
-        ui.onNodeWithText(label(R.string.player_skip)).performScrollTo().performClick()
+        ui.onNodeWithText(label(R.string.player_skip)).assertIsDisplayed().performClick()
         waitForText(label(R.string.gentle_march))
         capture("work")
-        ui.onNodeWithText(label(R.string.player_skip)).performScrollTo().performClick()
+        ui.onNodeWithText(label(R.string.player_skip)).assertIsDisplayed().performClick()
         val extend = ui.onNodeWithText(label(R.string.player_extend_rest))
         tapControl(extend)
         val training = (ui.activity.application as WorkoutApplication).training
