@@ -367,7 +367,8 @@ class NavigationTest {
         waitFor("Next month")
         scrollHistoryTo("Progress")
         ui.onNodeWithText("Progress").performClick()
-        waitFor("No recorded exercise sets yet.")
+        waitFor("Completed workouts: 0")
+        scrollHistoryTo("No recorded exercise sets yet.")
         ui.onNodeWithText("Back to sessions").performClick()
         val store = (ui.activity.application as WorkoutApplication).workouts
         val details = SessionDetails("s", "p", "Workout", 0, 5000, "1970-01-01", "UTC", SessionStatus.Completed)
@@ -376,6 +377,7 @@ class NavigationTest {
         runBlocking { store.recordSession(SessionRecord(details, listOf(step))) }
         ui.onNodeWithText("Progress").performClick()
         waitFor("Completed workouts: 1")
+        scrollHistoryTo("Test exercise")
         ui.onNodeWithText("Test exercise").performClick()
         waitFor("Completed sets: 1")
         ui.onNodeWithText("Confirmed repetitions: 7").assertExists()

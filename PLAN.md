@@ -9,7 +9,7 @@ Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next rele
 - [ ] **UI.3 — Apply the reviewed Pulse design across the remaining screens.** Preserve native workout behavior, Ukrainian text coverage, theme support and accessible controls; verify against the corresponding prototype screens.
   - [x] **UI.3a — Exercise library and details.** Added native illustrated cards, search and filter styling and an image-first detail layout. Compared both screens to Pulse at 360 logical pixels on API 30; opened the first of 17 exercises. `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed.
   - [x] **UI.3b — Settings and editors.** Grouped settings and editors into rounded form cards; signal switches trail their labels, both editors use the primary save action. Captured Settings and Program builder alongside Pulse at 360 logical pixels on API 30. `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed, including custom exercise and program editing.
-  - [ ] **UI.3c — History and progress.** Apply the statistics layout to recorded data.
+  - [x] **UI.3c — History and progress.** Added a seven-day completed-workout chart, summary and trend cards, and outcome badges in history. Compared Progress with Pulse Statistics at 360 logical pixels on API 30 using an empty history. `./gradlew --offline -q :app:assembleDebug :domain:test testDebugUnitTest lintDebug` passed, including populated history and progress navigation.
   - [ ] **UI.3d — Workout player and results.** Verify preparation, work, rest and completion against Pulse.
 
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).

@@ -46,7 +46,7 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
             else -> progress = false
         }
     }
-    LaunchedEffect(id, retry) {
+    LaunchedEffect(id, retry, progress) {
         try {
             if (id == null) rows = log()
             else { record = load(id); failed = record == null }
@@ -67,8 +67,8 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
             Button(onClick = { retry++ }) { Text(stringResource(R.string.retry)) }
         }
         id != null -> record?.let { SessionView(it, timestamp(it.details)) } ?: CircularProgressIndicator()
-        progress -> ProgressView(loadProgress, exercise, { exercise = it }, { progress = false }, ::timestamp) { selected = it }
         sessions == null -> CircularProgressIndicator()
+        progress -> ProgressView(loadProgress, exercise, { exercise = it }, sessions, { progress = false }, ::timestamp) { selected = it }
         else -> {
             val programs = remember(sessions) { sessions.distinctBy { it.programId }.associate { it.programId to it.programName } }
             val days = remember(sessions) { sessions.map { it.localDate }.distinct().sortedDescending() }
@@ -116,10 +116,14 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
 
 @Composable
 private fun HistoryRow(row: SessionDetails, timestamp: String, open: () -> Unit) {
-    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth()) {
+    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(WorkoutSpacing.screen)) {
             Text(row.programName, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(row.status.label()))
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Text(stringResource(row.status.label()), Modifier.padding(horizontal = WorkoutSpacing.optionGap),
+                    style = MaterialTheme.typography.labelLarge)
+            }
             Text(timestamp, style = MaterialTheme.typography.bodySmall)
         }
     }
