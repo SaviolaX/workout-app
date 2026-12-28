@@ -18,7 +18,8 @@ Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next rele
 ## Owner review — Pulse follow-up
 
 - [x] **UI.6.1 — Verify the screen background and cover startup states.** The prior Programs screen already matched the Pulse dark shell (#0B0E0C); the shared root now paints the theme background even while loading. On API 30, screenshots of Programs and History matched Pulse's light (#F1F4EE) and dark shell colors. The calendar still needs its own layout pass. Installed the debug update in place, leaving the emulator in Ukrainian/light for review. `./gradlew --offline -q :app:assembleDebug` and `./gradlew --offline -q :domain:test testDebugUnitTest lintDebug` passed.
-- [ ] **UI.6.2 — Shared action styling and spacing.** Equal vertical insets for action blocks including the builder; identifiable navigation buttons and purposeful icons. Apply across subsequent screen tasks.
+- [x] **UI.6.2 — Shared action styling and spacing.** Equal vertical insets for action blocks including the builder; identifiable navigation buttons and purposeful icons. Apply across subsequent screen tasks.
+  - Added symmetric builder and preview action insets, spaced outlined controls and a labeled Add icon. Installed on API 30; `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
 - [ ] **UI.6.3 — Create selection.** Change the button itself rather than drawing a second background.
 - [ ] **UI.6.4 — Equal program actions.** Start/Details on cards and Start/Edit in previews share the available width equally.
 - [ ] **UI.6.5 — Illustrate preview entries.** Show the exercise image or local fallback alongside its prescription.

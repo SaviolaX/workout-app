@@ -92,12 +92,12 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
                 Text(stringResource(R.string.library_result_count, cards.size),
                     modifier = Modifier.align(androidx.compose.ui.Alignment.CenterVertically),
                     style = MaterialTheme.typography.labelLarge)
-                TextButton(onClick = { editing = true }) { Text(stringResource(R.string.create_exercise)) }
+                OutlinedButton(onClick = { editing = true }) { Text(stringResource(R.string.create_exercise)) }
             }
             if (cards.isEmpty()) {
                 Text(stringResource(R.string.no_matches))
                 if (query.isNotEmpty() || equipment != 0 || category != 0) {
-                    TextButton(onClick = { query = ""; equipment = 0; category = 0 }) {
+                    OutlinedButton(onClick = { query = ""; equipment = 0; category = 0 }) {
                         Text(stringResource(R.string.reset_library_filters))
                     }
                 }

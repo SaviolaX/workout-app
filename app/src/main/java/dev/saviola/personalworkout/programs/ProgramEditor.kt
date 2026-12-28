@@ -28,7 +28,13 @@ private fun Field(label: Int, value: String, error: String? = null, change: (Str
 
 @Composable
 internal fun Action(label: Int, enabled: Boolean = true, click: () -> Unit) {
-    TextButton(onClick = click, enabled = enabled) { Text(stringResource(label)) }
+    OutlinedButton(onClick = click, enabled = enabled) {
+        if (label == R.string.add_exercise) {
+            Icon(androidx.compose.ui.res.painterResource(R.drawable.nav_create), null, Modifier.size(16.dp))
+            Spacer(Modifier.width(WorkoutSpacing.optionGap))
+        }
+        Text(stringResource(label))
+    }
 }
 
 @Composable
@@ -76,7 +82,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                 }
                 val name = exercise?.let { exerciseName(it) } ?: entry.exerciseId
                 EditorCard(stringResource(R.string.editor_entry_title, index + 1, name)) {
-                    FlowRow {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                         for (offset in listOf(-1, 1)) {
                             Action(if (offset < 0) R.string.move_up else R.string.move_down, index + offset in draft.entries.indices) {
                                 change(draft.copy(entries = draft.entries.toMutableList().apply { add(index + offset, removeAt(index)) }))
@@ -93,7 +99,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                         edit(entry.copy(exerciseId = replacement.id, mode = mode, target = target))
                     }
                     if (exercise?.supportsTime == true && exercise.supportsReps) {
-                        FlowRow {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                             for (mode in WorkMode.entries) {
                                 FilterChip(selected = entry.mode == mode, onClick = {
                                     if (entry.mode != mode) edit(entry.copy(mode = mode, target = if (mode == WorkMode.Timed) "30" else "10"))
@@ -106,7 +112,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                     Field(R.string.rest, entry.rest) { edit(entry.copy(rest = it)) }
                     Field(R.string.weight, entry.weight) { edit(entry.copy(weight = it)) }
                     Field(R.string.entry_note, entry.note) { edit(entry.copy(note = it)) }
-                    FlowRow {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                         Action(R.string.duplicate_program_item, exercise?.archived == false) {
                             change(draft.copy(entries = draft.entries.toMutableList().apply { add(index + 1, entry.copy(id = freshId())) }))
                         }
@@ -116,7 +122,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
             }
         }
         HorizontalDivider()
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
+        Row(Modifier.fillMaxWidth().padding(vertical = WorkoutSpacing.optionGap), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 ExercisePicker(R.string.add_exercise, exercises.filterNot { it.archived }) { exercise ->
