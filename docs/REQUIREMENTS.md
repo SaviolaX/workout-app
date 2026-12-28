@@ -28,6 +28,7 @@ M1.1 persistence limits: preparation/rest 0–3600 seconds; sets and rounds 1–
 
 - Start from a valid saved program, snapshot its content and present an initial preparation countdown. Run ordered work/rest steps and repeat according to configured sets/rounds.
 - Rest occurs between work steps when configured; no automatic rest after final work. Zero rest skips the rest phase. Preparation happens once per session by default. Do not assign an invented duration to rep-based work.
+- During a running rest, each tap on the extension control adds 15 seconds to that rest. Later sets and the saved program retain their original rest durations.
 - Timed work ends automatically. Repetition work displays target and waits until explicit confirmation; allow entry of actual reps and optional actual weight. Default confirmed reps may equal target but are editable; never count skipped reps as performed. If a set is skipped, mark it skipped and apply its configured rest if another work step follows; skipped rest advances to the next work.
 - Controls: pause, resume, skip, stop with confirmation, confirm reps; show current phase, exercise, remaining time or target, set/round, progress, and next exercise.
 - During preparation, rest and timed work, signal the last three seconds with short tones. Use one long tone at a work boundary, including manual completion. Coincident boundaries share one tone. Pause/resume must not replay signals. Sound and vibration remain customizable; do not emit stale cues after delayed processing.

@@ -97,7 +97,7 @@ class LocalWorkoutsTest {
         store.startWorkout(ActiveWorkout("s", program, names, initial), 0, java.time.ZoneId.of("UTC"))
         val step = PerformedStep(first.id, exercise.id, exercise.name, 1, 1, first.mode, first.target,
             StepStatus.Completed, 700, 5, 2.5)
-        val rest = PlayerState(Phase.Rest, revision = 1)
+        val rest = PlayerState(Phase.Rest, revision = 1, extendedRestMillis = 16_000)
         repeat(2) { store.checkpoint("s", rest, listOf(step), null, 1000) }
         db.close()
         db = WorkoutDatabase.open(context)

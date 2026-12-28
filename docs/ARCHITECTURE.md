@@ -52,6 +52,8 @@ The additive Room 2 → 3 migration introduces one active checkpoint, ordered en
 
 Every cold recovery starts paused, including after reboot or force-stop. No clock anchor crosses process boundaries: only the last committed progress is restored. Time since that save is discarded. The user may explicitly resume or finish as interrupted.
 
+Room 5 → 6 adds a nullable duration override to the active checkpoint. Extending a rest commits its new duration without changing elapsed time or the program snapshot. Legacy checkpoints use the configured rest; entering another phase clears the override.
+
 ### Session history and schema v4
 
 History filters session headers by the original local date, program ID and outcome, and reads performed steps by session ID only when opening details. Names, set positions, targets and actuals come from the recorded snapshots; deleted programs remain filterable. New steps store observed rest following that set, excluding pauses. The engine reports when rest ends (including skip, cancel or interruption), and the checkpoint transaction updates the corresponding staged step before finalization. Room’s 3 → 4 migration adds nullable rest milliseconds to staged and historical steps; old missing measurements remain unknown.

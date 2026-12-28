@@ -1,4 +1,5 @@
 <resources>
+    <string name="player_extend_rest">Rest +15 s</string>
     <string name="workout_voice">Spoken workout guidance</string>
     <string name="voice_prepare">Get ready.</string>
     <string name="voice_exercise">Exercise: %1$s.</string>

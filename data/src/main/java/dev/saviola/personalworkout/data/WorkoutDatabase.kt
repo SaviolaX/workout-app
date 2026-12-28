@@ -89,7 +89,8 @@ internal interface WorkoutDao {
 @Database(
     entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class,
         CheckpointRow::class, SnapshotEntry::class, PendingStep::class, InstalledProgram::class],
-    version = 5, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)], exportSchema = true,
+    version = 6, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)], exportSchema = true,
 )
 internal abstract class WorkoutDatabase : RoomDatabase() {
     abstract fun workouts(): WorkoutDao

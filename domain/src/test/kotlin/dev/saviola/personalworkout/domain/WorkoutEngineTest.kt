@@ -28,6 +28,28 @@ class WorkoutEngineTest {
         assertThrows(IllegalArgumentException::class.java) { engine(timed.copy(sets = 100), manual, rounds = 100) }
     }
 
+    @Test fun extensionsSurviveRecoveryAndApplyOnlyToTheCurrentRest() {
+        val entry = timed.copy(sets = 3)
+        val session = engine(entry, prep = 0)
+        session.send(PlayerAction.ExtendRest)
+        assertEquals(2000L, session.remainingMillis)
+        session.send(delay = 2000)
+        val revision = session.state.revision
+        session.send(PlayerAction.ExtendRest, delay = 500)
+        session.send(PlayerAction.ExtendRest, revision = revision)
+        assertEquals(15_500L, session.remainingMillis)
+        session.send(PlayerAction.ExtendRest)
+        val restored = engine(entry, prep = 0)
+        restored.recover(session.state)
+        restored.send(PlayerAction.Resume, delay = 60_000)
+        assertEquals(30_500L, restored.remainingMillis)
+        val effects = restored.send(PlayerAction.ExtendRest, delay = 30_500)
+        assertEquals(PlayerEffect.RestEnded(0, 31_000), effects.filterIsInstance<PlayerEffect.RestEnded>().single())
+        assertEquals(Phase.TimedWork, restored.state.phase)
+        restored.send(delay = 2000)
+        assertEquals(1000L, restored.remainingMillis)
+    }
+
     @Test fun countdownRespectsPauseAndCombinesCoincidentBoundaries() {
         val session = engine(timed.copy(target = 4, restSeconds = 2), manual, prep = 4)
         val signals = CountdownSignals()

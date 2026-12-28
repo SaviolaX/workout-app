@@ -141,6 +141,11 @@ internal fun WorkoutPlayer(training: TrainingState) {
                 onClick = { count?.let { send(PlayerAction.Confirm(it, kg)) } }) { Text(stringResource(R.string.confirm_set)) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+            if (state.phase == Phase.Rest) {
+                OutlinedButton(enabled = !state.paused, onClick = { send(PlayerAction.ExtendRest) }) {
+                    Text(stringResource(R.string.player_extend_rest))
+                }
+            }
             Button(onClick = { send(if (state.paused) PlayerAction.Resume else PlayerAction.Pause) }) {
                 Text(stringResource(if (state.paused) R.string.player_resume else R.string.player_pause))
             }

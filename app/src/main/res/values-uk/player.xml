@@ -1,4 +1,5 @@
 <resources>
+    <string name="player_extend_rest">Відпочинок +15 с</string>
     <string name="workout_voice">Голосовий супровід тренування</string>
     <string name="voice_prepare">Підготовка.</string>
     <string name="voice_exercise">Вправа: %1$s.</string>
