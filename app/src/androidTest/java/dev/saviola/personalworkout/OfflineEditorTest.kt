@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import android.view.WindowManager
 import org.junit.Before
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -46,6 +47,52 @@ class OfflineEditorTest {
         navigationControl(R.string.exercises).performClick()
         waitForText(ui.activity.getString(R.string.library_result_count, 17))
         ui.onNodeWithText(label(R.string.create_exercise)).assertIsDisplayed()
+    }
+
+    /** Capture the populated screens at the device's current font scale for visual acceptance. */
+    @Test fun reviewPopulatedWorkoutScreens() {
+        assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        fun capture(screen: String) {
+            ui.waitForIdle()
+            val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            try {
+                java.io.File(ui.activity.cacheDir, "review-$screen.png").outputStream().use {
+                    check(shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally {
+                shot.recycle()
+            }
+        }
+        val title = label(R.string.program_morning_low_impact)
+        waitForText(title)
+        capture("programs")
+        navigationControl(R.string.exercises).performClick()
+        waitForText(ui.activity.getString(R.string.library_result_count, 17))
+        capture("library")
+        navigationControl(R.string.programs).performClick()
+        val start = hasText(label(R.string.player_start)) and hasAnyAncestor(hasTestTag("template:morning_low_impact"))
+        fun tapControl(control: SemanticsNodeInteraction) {
+            control.performScrollTo().assertIsDisplayed()
+            val target = control.fetchSemanticsNode().touchBoundsInRoot
+            val minimum = 48 * ui.activity.resources.displayMetrics.density
+            assertTrue("Touch target smaller than 48 dp: $target", target.width >= minimum && target.height >= minimum)
+            control.performTouchInput { click() }
+        }
+        tapControl(ui.onNode(start))
+        waitForText(label(R.string.player_prepare))
+        ui.onNodeWithText(label(R.string.player_skip)).performScrollTo().performClick()
+        waitForText(label(R.string.gentle_march))
+        capture("work")
+        ui.onNodeWithText(label(R.string.player_skip)).performScrollTo().performClick()
+        val extend = ui.onNodeWithText(label(R.string.player_extend_rest))
+        tapControl(extend)
+        val training = (ui.activity.application as WorkoutApplication).training
+        ui.waitUntil(5_000) { training.current?.extendedRestMillis == 35_000L }
+        capture("rest")
+        ui.onNodeWithText(label(R.string.player_stop)).performScrollTo().performClick()
+        ui.onNode(hasText(label(R.string.player_stop)) and hasAnyAncestor(isDialog())).performClick()
+        waitForText(label(R.string.player_done))
+        ui.onNodeWithText(label(R.string.player_done)).performClick()
     }
 
     @Test fun installedProgramTitlesFollowAppLanguage() {
