@@ -144,6 +144,9 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             }
                             DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                                 fun select(action: () -> Unit) { expanded = false; action() }
+                                DropdownMenuItem(text = { Text(stringResource(R.string.edit_item)) }, onClick = {
+                                    select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it)) } } }
+                                })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.duplicate_program_item)) }, onClick = {
                                     select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it).duplicate(copyName)) } } }
                                 })
@@ -151,6 +154,8 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                                     onClick = { select { perform { repository.moveProgram(details.id, -1) } } })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, enabled = index < saved.lastIndex,
                                     onClick = { select { perform { repository.moveProgram(details.id, 1) } } })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.remove_item)) },
+                                    onClick = { select { deleting = details } })
                             }
                         }
                     }
@@ -160,37 +165,19 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val compact = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                        Button(onClick = {
-                            perform {
-                                repository.program(details.id)?.let {
-                                    if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
-                                }
+                    val compact = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    Button(onClick = {
+                        perform {
+                            repository.program(details.id)?.let {
+                                if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
                             }
-                        }, modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), contentPadding = compact,
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
-                            Icon(painterResource(R.drawable.start_program), null, Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.player_start), fontWeight = FontWeight.Bold)
                         }
-                        FilledTonalButton(onClick = {
-                            perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it)) } }
-                        }, modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), contentPadding = compact,
-                            colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                contentColor = MaterialTheme.colorScheme.onSurface)) {
-                            Icon(painterResource(R.drawable.edit_program), null, Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.edit_item))
-                        }
-                        FilledIconButton(onClick = { deleting = details }, modifier = Modifier.size(48.dp),
-                            shape = RoundedCornerShape(14.dp), colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer)) {
-                            Icon(painterResource(R.drawable.delete_program), stringResource(R.string.delete_program, details.name),
-                                Modifier.size(20.dp))
-                        }
+                    }, modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), contentPadding = compact,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
+                        Icon(painterResource(R.drawable.start_program), null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.player_start), fontWeight = FontWeight.Bold)
                     }
                 }
             }
