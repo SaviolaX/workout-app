@@ -12,6 +12,10 @@ Candidate verification: release guard fixtures, debug assembly, JVM tests, debug
 
 **0.3.1 (code 5)** is the first published version with the install action. The 0.3.0 workflow built and signed the APK but stopped before creating a release. Its tag remains unchanged. See [M0.16](../PLAN.md) for the device verification record.
 
+## 0.6.0 candidate
+
+Version 0.6.0 (code 8) includes the two illustrated offline programs, workout narration and countdowns, the current-rest extension, progress statistics and local backup/restore. On upgrade the pre-submission catalog and programs using its exercises are retired. History and personal exercise records remain local. The latest published version is still 0.5.0.
+
 ## Post-0.5.0 release rehearsal
 
 On 2026-12-28, the API 30 emulator started with the checksum-verified published 0.5.0 APK: no saved programs and the old exercise library. `adb -e install -r` installed a local signed rehearsal build with temporary Gradle version overrides (0.6.0/code 8). The original install timestamp was unchanged. On launch the Programs screen showed the two submitted workouts and the library showed 17 exercises. One cold launch took 372 ms; the exercise screen sampled 47,949 KiB total PSS. These are observations, not performance thresholds. The temporary emulator install was removed. No stable-channel download of an unpublished update was attempted.
