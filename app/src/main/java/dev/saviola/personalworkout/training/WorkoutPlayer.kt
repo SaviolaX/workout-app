@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,11 +17,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
+import dev.saviola.personalworkout.designsystem.WorkoutFormCard
+import dev.saviola.personalworkout.designsystem.WorkoutSaveButton
 import dev.saviola.personalworkout.domain.*
 import dev.saviola.personalworkout.exercises.ExercisePicture
 import dev.saviola.personalworkout.exercises.catalog
@@ -68,97 +73,113 @@ internal fun WorkoutPlayer(training: TrainingState) {
     BackHandler { if (state.finished) training.close() else stopping = true }
     fun send(action: PlayerAction) = training.dispatch(engine, state.revision, action)
     val scroll = key(state.phase, state.index) { rememberScrollState() }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(scroll).padding(WorkoutSpacing.screen),
-        verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-        Text(engine.plan.program.name, style = MaterialTheme.typography.titleLarge)
-        val phaseLabel = stringResource(when (state.phase) {
-            Phase.Preparation -> R.string.player_prepare
-            Phase.TimedWork -> R.string.timed
-            Phase.RepWork -> R.string.reps
-            Phase.Rest -> R.string.player_rest
-            Phase.Completed -> R.string.player_complete
-            Phase.Cancelled -> R.string.player_cancelled
-            Phase.Interrupted -> R.string.player_interrupted
-        })
-        val activePhase = state.phase == Phase.TimedWork || state.phase == Phase.RepWork || state.phase == Phase.Rest
-        if (!activePhase || training.recovering) Text(phaseLabel, style = MaterialTheme.typography.headlineMedium)
-        if (training.voiceUnavailable) Text(stringResource(R.string.voice_unavailable), style = MaterialTheme.typography.bodySmall)
-        if (state.finished) {
-            val steps = training.finalSteps
-            val total = engine.plan.sets.size
-            val completed = remember(steps) { steps.count { it.status == StepStatus.Completed } }
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(WorkoutSpacing.screen),
-                    verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                    Text(stringResource(R.string.summary_sets, completed, total), style = MaterialTheme.typography.titleLarge)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(WorkoutSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) body@{
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(engine.plan.program.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                if (!state.finished && !training.recovering) {
+                    TextButton(onClick = { stopping = true }) { Text(stringResource(R.string.player_stop)) }
+                }
+            }
+            val phaseLabel = stringResource(when (state.phase) {
+                Phase.Preparation -> R.string.player_prepare
+                Phase.TimedWork -> R.string.timed
+                Phase.RepWork -> R.string.reps
+                Phase.Rest -> R.string.player_rest
+                Phase.Completed -> R.string.player_complete
+                Phase.Cancelled -> R.string.player_cancelled
+                Phase.Interrupted -> R.string.player_interrupted
+            })
+            val activePhase = state.phase == Phase.TimedWork || state.phase == Phase.RepWork || state.phase == Phase.Rest
+            if (training.recovering) Text(phaseLabel, style = MaterialTheme.typography.headlineMedium)
+            if (state.finished) {
+                val steps = training.finalSteps
+                val total = engine.plan.sets.size
+                val completed = remember(steps) { steps.count { it.status == StepStatus.Completed } }
+                WorkoutFormCard {
+                    Text(phaseLabel, style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(R.string.summary_sets, completed, total), style = MaterialTheme.typography.titleMedium)
+                    LinearProgressIndicator(progress = { completed.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+                    HorizontalDivider()
                     Text(stringResource(R.string.summary_skipped, steps.size - completed))
                     Text(stringResource(R.string.summary_unrecorded, total - steps.size))
                 }
+                WorkoutSaveButton(stringResource(R.string.player_done), training::close, Modifier.fillMaxWidth())
+                return@body
             }
-            Button(onClick = training::close) { Text(stringResource(R.string.player_done)) }
-            return@Column
-        }
-        if (training.recovering) {
-            Text(stringResource(R.string.workout_recovery))
-            Button(onClick = { send(PlayerAction.Resume) }) { Text(stringResource(R.string.player_resume)) }
-            TextButton(onClick = { send(PlayerAction.FinishInterrupted) }) { Text(stringResource(R.string.finish_interrupted)) }
-            return@Column
-        }
-        if (training.backgroundUnavailable) Text(stringResource(R.string.foreground_only))
-        if (showDenied) Text(stringResource(R.string.notifications_hidden))
-        val sets = engine.plan.sets
-        val set = sets[state.index]
-        val remaining = engine.remainingMillis
-        val next = sets.getOrNull(state.index + 1)
-        val nextName = next?.let { name(it.entry.exerciseId, training) }
-        if (state.phase == Phase.Preparation && remaining != null) {
-            PreparationCountdown(remaining, engine.plan.program.preparationSeconds, name(set.entry.exerciseId, training))
-        } else {
-            val resting = state.phase == Phase.Rest
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-                color = if (resting) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
-                Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                    Text(phaseLabel, style = MaterialTheme.typography.labelLarge)
-                    if (!resting) Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.headlineSmall)
-                    Text(if (remaining == null) stringResource(R.string.player_target, set.entry.target)
-                        else stringResource(R.string.player_seconds, (remaining + 999) / 1000),
-                        style = MaterialTheme.typography.displayMedium)
-                    if (resting && nextName != null) Text(stringResource(R.string.player_next, nextName),
-                        style = MaterialTheme.typography.titleLarge)
+            if (training.recovering) {
+                Text(stringResource(R.string.workout_recovery))
+                Button(onClick = { send(PlayerAction.Resume) }) { Text(stringResource(R.string.player_resume)) }
+                TextButton(onClick = { send(PlayerAction.FinishInterrupted) }) { Text(stringResource(R.string.finish_interrupted)) }
+                return@body
+            }
+            val sets = engine.plan.sets
+            val set = sets[state.index]
+            val remaining = engine.remainingMillis
+            val next = sets.getOrNull(state.index + 1)
+            val nextName = next?.let { name(it.entry.exerciseId, training) }
+            if (activePhase) {
+                Text(stringResource(R.string.player_progress, state.index + 1, sets.size))
+                LinearProgressIndicator(progress = {
+                    (state.index + if (state.phase == Phase.Rest) 1 else 0).toFloat() / sets.size
+                }, modifier = Modifier.fillMaxWidth())
+            }
+            WorkoutFormCard {
+                Text(phaseLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                if (state.phase == Phase.TimedWork || state.phase == Phase.RepWork) {
+                    Box(Modifier.heightIn(max = 112.dp)) {
+                        ExercisePicture(training.image(set.entry.exerciseId), set.entry.exerciseId)
+                    }
+                    Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.headlineMedium)
+                }
+                if (remaining != null) {
+                    CountdownRing(remaining, state.elapsedMillis, Modifier.align(Alignment.CenterHorizontally))
+                } else {
+                    Text(stringResource(R.string.player_target, set.entry.target), style = MaterialTheme.typography.headlineMedium)
+                }
+                if (state.phase == Phase.Preparation || state.phase == Phase.Rest) {
+                    val upcoming = if (state.phase == Phase.Preparation) name(set.entry.exerciseId, training) else nextName
+                    if (upcoming != null) Text(stringResource(R.string.player_next, upcoming), style = MaterialTheme.typography.titleMedium)
                 }
             }
-        }
-        if (state.paused) Text(stringResource(R.string.player_paused), style = MaterialTheme.typography.titleMedium)
-        if (state.phase == Phase.RepWork) {
-            var reps by rememberSaveable(state.index) { mutableStateOf(set.entry.target.toString()) }
-            var weight by rememberSaveable(state.index) { mutableStateOf("") }
-            OutlinedTextField(reps, { reps = it }, singleLine = true, label = { Text(stringResource(R.string.actual_reps)) })
-            OutlinedTextField(weight, { weight = it }, singleLine = true, label = { Text(stringResource(R.string.actual_weight)) })
-            val count = reps.toIntOrNull()
-            val kg = weight.replace(',', '.').toDoubleOrNull()
-            Button(enabled = !state.paused && count != null && count >= 0 &&
-                (weight.isBlank() || (kg != null && kg.isFinite() && kg >= 0)),
-                onClick = { count?.let { send(PlayerAction.Confirm(it, kg)) } }) { Text(stringResource(R.string.confirm_set)) }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+            if (state.paused) Text(stringResource(R.string.player_paused), style = MaterialTheme.typography.titleMedium)
+            if (state.phase == Phase.RepWork) {
+                var reps by rememberSaveable(state.index) { mutableStateOf(set.entry.target.toString()) }
+                var weight by rememberSaveable(state.index) { mutableStateOf("") }
+                OutlinedTextField(reps, { reps = it }, singleLine = true, label = { Text(stringResource(R.string.actual_reps)) })
+                OutlinedTextField(weight, { weight = it }, singleLine = true, label = { Text(stringResource(R.string.actual_weight)) })
+                val count = reps.toIntOrNull()
+                val kg = weight.replace(',', '.').toDoubleOrNull()
+                Button(enabled = !state.paused && count != null && count >= 0 &&
+                    (weight.isBlank() || (kg != null && kg.isFinite() && kg >= 0)),
+                    onClick = { count?.let { send(PlayerAction.Confirm(it, kg)) } }) { Text(stringResource(R.string.confirm_set)) }
+            }
             if (state.phase == Phase.Rest) {
                 OutlinedButton(enabled = !state.paused, onClick = { send(PlayerAction.ExtendRest) }) {
                     Text(stringResource(R.string.player_extend_rest))
                 }
             }
-            Button(onClick = { send(if (state.paused) PlayerAction.Resume else PlayerAction.Pause) }) {
-                Text(stringResource(if (state.paused) R.string.player_resume else R.string.player_pause))
+            if (activePhase) {
+                HorizontalDivider()
+                Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets))
+                if (state.phase != Phase.Rest) {
+                    if (nextName != null) Text(stringResource(R.string.player_next, nextName), style = MaterialTheme.typography.titleMedium)
+                }
             }
-            TextButton(enabled = !state.paused, onClick = { send(PlayerAction.Skip) }) { Text(stringResource(R.string.player_skip)) }
-            TextButton(onClick = { stopping = true }) { Text(stringResource(R.string.player_stop)) }
+            if (training.voiceUnavailable) Text(stringResource(R.string.voice_unavailable), style = MaterialTheme.typography.bodySmall)
+            if (training.backgroundUnavailable) Text(stringResource(R.string.foreground_only))
+            if (showDenied) Text(stringResource(R.string.notifications_hidden))
         }
-        if (activePhase) {
-            HorizontalDivider()
-            Text(stringResource(R.string.player_progress, state.index + 1, sets.size))
-            Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets))
-            if (state.phase != Phase.Rest) {
-                ExercisePicture(training.image(set.entry.exerciseId), set.entry.exerciseId)
-                if (nextName != null) Text(stringResource(R.string.player_next, nextName), style = MaterialTheme.typography.titleMedium)
+        if (!state.finished && !training.recovering) {
+            Row(Modifier.fillMaxWidth().padding(WorkoutSpacing.screen),
+                horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                WorkoutSaveButton(stringResource(if (state.paused) R.string.player_resume else R.string.player_pause),
+                    { send(if (state.paused) PlayerAction.Resume else PlayerAction.Pause) }, Modifier.weight(1f))
+                OutlinedButton(onClick = { send(PlayerAction.Skip) }, enabled = !state.paused,
+                    modifier = Modifier.weight(1f).heightIn(min = WorkoutSpacing.minimumTarget)) {
+                    Text(stringResource(R.string.player_skip))
+                }
             }
         }
     }
@@ -169,16 +190,12 @@ internal fun WorkoutPlayer(training: TrainingState) {
 }
 
 @Composable
-private fun PreparationCountdown(remainingMillis: Long, durationSeconds: Int, firstExercise: String) {
-    Surface(modifier = Modifier.fillMaxWidth().padding(vertical = WorkoutSpacing.optionGap),
-        shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.screen)) {
-                CircularProgressIndicator(progress = { remainingMillis / (durationSeconds * 1000f) })
-                Text(stringResource(R.string.player_seconds, (remainingMillis + 999) / 1000),
-                    style = MaterialTheme.typography.displayMedium)
-            }
-            Text(stringResource(R.string.player_next, firstExercise), style = MaterialTheme.typography.titleMedium)
-        }
+private fun CountdownRing(remainingMillis: Long, elapsedMillis: Long, modifier: Modifier = Modifier) {
+    Box(modifier.sizeIn(minWidth = 128.dp, minHeight = 128.dp), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(progress = { remainingMillis.toFloat() / (remainingMillis + elapsedMillis).coerceAtLeast(1L) },
+            modifier = Modifier.matchParentSize(), strokeWidth = 6.dp, trackColor = MaterialTheme.colorScheme.surfaceContainer)
+        Text(stringResource(R.string.player_seconds, (remainingMillis + 999) / 1000),
+            modifier = Modifier.padding(WorkoutSpacing.screen), textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.headlineMedium)
     }
 }
