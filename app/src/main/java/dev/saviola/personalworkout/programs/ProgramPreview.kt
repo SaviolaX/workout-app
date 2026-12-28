@@ -15,6 +15,8 @@ import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.domain.WorkMode
 import dev.saviola.personalworkout.domain.WorkoutProgram
+import androidx.compose.ui.unit.dp
+import dev.saviola.personalworkout.exercises.ExerciseThumbnail
 import java.text.NumberFormat
 
 @Composable
@@ -33,8 +35,13 @@ internal fun ProgramPreview(program: WorkoutProgram, exercises: List<ExerciseDef
             }
             itemsIndexed(program.entries, key = { _, entry -> entry.id }) { index, entry ->
                 WorkoutFormCard {
-                    val name = byId[entry.exerciseId]?.let { exerciseName(it) } ?: entry.exerciseId
-                    Text(stringResource(R.string.editor_entry_title, index + 1, name), style = MaterialTheme.typography.titleMedium)
+                    val exercise = byId[entry.exerciseId]
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                        Box(Modifier.size(80.dp)) { ExerciseThumbnail(entry.exerciseId, exercise?.media) }
+                        val name = exercise?.let { exerciseName(it) } ?: entry.exerciseId
+                        Text(stringResource(R.string.editor_entry_title, index + 1, name), style = MaterialTheme.typography.titleMedium)
+                    }
                     Text(stringResource(if (entry.mode == WorkMode.Timed) R.string.player_seconds else R.string.player_target, entry.target))
                     Text(stringResource(R.string.preview_sets, entry.sets))
                     Text(stringResource(R.string.preview_rest, entry.restSeconds))

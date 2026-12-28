@@ -122,7 +122,7 @@ private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, he
                             shape = RoundedCornerShape(20.dp), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                                 Box(Modifier.fillMaxWidth().height(108.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                    ExerciseThumbnail(card)
+                                    ExerciseThumbnail(card.id, card.media)
                                 }
                             }
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -140,14 +140,14 @@ private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, he
 }
 
 @Composable
-private fun ExerciseThumbnail(card: ExerciseTile) {
+internal fun ExerciseThumbnail(exerciseId: String, media: String?) {
     val context = LocalContext.current
-    val picture = catalog.find { it.id == card.id }?.picture
-    val bitmap by produceState<android.graphics.Bitmap?>(null, context, picture, card.media) {
+    val picture = catalog.find { it.id == exerciseId }?.picture
+    val bitmap by produceState<android.graphics.Bitmap?>(null, context, picture, media) {
         value = null
         value = if (picture != null) withContext(Dispatchers.IO) {
             BitmapFactory.decodeResource(context.resources, picture, BitmapFactory.Options().apply { inSampleSize = 2 })
-        } else card.media?.let { dev.saviola.personalworkout.data.ExerciseImages(context).read(it) }
+        } else media?.let { dev.saviola.personalworkout.data.ExerciseImages(context).read(it) }
     }
     val image = bitmap
     if (image == null) ExercisePlaceholder()
