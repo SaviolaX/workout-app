@@ -26,7 +26,8 @@ Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next rele
   - Both pairs now use equal weights with a shared gap and at least 48 dp touch height. Checked the Ukrainian card and its preview. Installed on API 30; `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
 - [x] **UI.6.5 — Illustrate preview entries.** Show the exercise image or local fallback alongside its prescription.
   - Preview rows use the same offline thumbnail loader and missing-image fallback as the library. Opened a populated template preview on the emulator. Installed on API 30; `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
-- [ ] **UI.6.6 — Full-screen exercise picker.** Reuse the library presentation; selecting adds once, Back preserves the unchanged draft.
+- [x] **UI.6.6 — Full-screen exercise picker.** Reuse the library presentation; selecting adds once, Back preserves the unchanged draft.
+  - Search and filters now work in the illustrated picker. Tested Back and successful selection in the editor regression, then selected a built-in movement through the Ukrainian emulator UI. Installed on API 30; `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
 - [ ] **UI.6.7 — Estimated duration.** Reflect saved settings on program cards; agree on a manual-rep estimation rule before implementation.
 - [ ] **UI.6.8 — Calendar and filters.** Clear calendar, date indicators and three visible filter buttons in a row.
 - [ ] **UI.6.9 — History rows.** Consistent spacing and actual session duration for completed and unfinished sessions.

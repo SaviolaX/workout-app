@@ -17,6 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.domain.WorkMode
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import dev.saviola.personalworkout.exercises.ExerciseBrowser
 import dev.saviola.personalworkout.exercises.catalog
 
 @Composable
@@ -55,6 +58,22 @@ private fun EditorCard(title: String, content: @Composable ColumnScope.() -> Uni
 internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefinition>,
     invalid: Boolean, change: (ProgramDraft) -> Unit, save: () -> Unit, cancel: () -> Unit) {
     val list = rememberLazyListState()
+    var adding by rememberSaveable(draft.id) { mutableStateOf(false) }
+    if (adding) {
+        BackHandler { adding = false }
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+            Action(R.string.cancel_edit) { adding = false }
+            ExerciseBrowser(exercises, onOpen = { id ->
+                val exercise = exercises.first { it.id == id }
+                val entry = if (exercise.supportsTime) EntryDraft(id)
+                    else EntryDraft(id, mode = WorkMode.Repetitions, target = "10")
+                change(draft.copy(entries = draft.entries + entry))
+                list.requestScrollToItem(2 + draft.entries.size)
+                adding = false
+            })
+        }
+        return
+    }
     val missingName = invalid && draft.name.isBlank()
     LaunchedEffect(invalid) { if (invalid) list.scrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
@@ -125,12 +144,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
         Row(Modifier.fillMaxWidth().padding(vertical = WorkoutSpacing.optionGap), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
-                ExercisePicker(R.string.add_exercise, exercises.filterNot { it.archived }) { exercise ->
-                    val entry = if (exercise.supportsTime) EntryDraft(exercise.id)
-                        else EntryDraft(exercise.id, mode = WorkMode.Repetitions, target = "10")
-                    change(draft.copy(entries = draft.entries + entry))
-                    list.requestScrollToItem(2 + draft.entries.size)
-                }
+                Action(R.string.add_exercise, enabled = exercises.any { !it.archived }) { adding = true }
             }
             WorkoutSaveButton(stringResource(R.string.save_program), onClick = {
                 if (invalid) list.requestScrollToItem(0)

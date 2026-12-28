@@ -151,6 +151,10 @@ class NavigationTest {
         tapNavigation("Create program")
         waitFor("Morning")
         ui.onNodeWithText("Add exercise").performClick()
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Morning")
+        ui.onNodeWithText("Add exercise").performClick()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Squat"))
         ui.onNodeWithText("Squat").performScrollTo().performClick()
         scrollToEditorField("Repetitions")
         ui.onNodeWithText("Repetitions").performClick()

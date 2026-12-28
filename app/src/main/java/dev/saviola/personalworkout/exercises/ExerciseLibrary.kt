@@ -40,9 +40,7 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
     }
     val exercises = records ?: run { CircularProgressIndicator(); return }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var equipment by rememberSaveable { mutableIntStateOf(0) }
-    var category by rememberSaveable { mutableIntStateOf(0) }
+    val browserState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val detail = exercises.find { it.id == selected && !it.archived }
     var editing by rememberSaveable { mutableStateOf(false) }
     fun refreshed() {
@@ -60,6 +58,16 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
         ExerciseDetails(detail, back = { selected = null }, edit = { editing = true })
         return
     }
+    browserState.SaveableStateProvider("library") {
+        ExerciseBrowser(exercises, onOpen = { selected = it }, create = { editing = true })
+    }
+}
+
+@Composable
+internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (String) -> Unit, create: (() -> Unit)? = null) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var equipment by rememberSaveable { mutableIntStateOf(0) }
+    var category by rememberSaveable { mutableIntStateOf(0) }
     val resources = LocalContext.current.resources
     val available = exercises.filterNot { it.archived }.map { it.id }.toSet()
     val matches = catalog.filter { it.id in available && (equipment == 0 || it.equipment == equipment) &&
@@ -70,7 +78,7 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
         it.name.contains(query.trim(), ignoreCase = true) }
     val cards = custom.map { ExerciseTile(it.id, it.name, metadataLabel(it.category), metadataLabel(it.equipment), it.media) } +
         matches.map { ExerciseTile(it.id, stringResource(it.name), stringResource(it.category), stringResource(it.equipment), null) }
-    ExerciseGrid(cards, onOpen = { selected = it }) {
+    ExerciseGrid(cards, onOpen = onOpen) {
         Column {
             OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_exercises)) },
                 shape = RoundedCornerShape(16.dp),
@@ -92,7 +100,7 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
                 Text(stringResource(R.string.library_result_count, cards.size),
                     modifier = Modifier.align(androidx.compose.ui.Alignment.CenterVertically),
                     style = MaterialTheme.typography.labelLarge)
-                OutlinedButton(onClick = { editing = true }) { Text(stringResource(R.string.create_exercise)) }
+                if (create != null) OutlinedButton(onClick = create) { Text(stringResource(R.string.create_exercise)) }
             }
             if (cards.isEmpty()) {
                 Text(stringResource(R.string.no_matches))
