@@ -11,6 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
+import dev.saviola.personalworkout.designsystem.WorkoutFormCard
+import dev.saviola.personalworkout.designsystem.WorkoutSaveButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.domain.WorkMode
 import dev.saviola.personalworkout.exercises.catalog
@@ -19,7 +23,7 @@ import dev.saviola.personalworkout.exercises.catalog
 private fun Field(label: Int, value: String, error: String? = null, change: (String) -> Unit) {
     OutlinedTextField(value, change, label = { Text(stringResource(label)) }, singleLine = true,
         isError = error != null, supportingText = error?.let { { Text(it) } },
-        modifier = Modifier.fillMaxWidth())
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
 }
 
 @Composable
@@ -35,11 +39,9 @@ private fun exerciseName(exercise: ExerciseDefinition): String {
 
 @Composable
 private fun EditorCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
-        }
+    WorkoutFormCard {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        content()
     }
 }
 
@@ -124,10 +126,10 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                     list.requestScrollToItem(2 + draft.entries.size)
                 }
             }
-            Button(onClick = {
+            WorkoutSaveButton(stringResource(R.string.save_program), onClick = {
                 if (invalid) list.requestScrollToItem(0)
                 save()
-            }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.save_program)) }
+            }, modifier = Modifier.weight(1f))
         }
     }
 }

@@ -1,4 +1,6 @@
 <resources>
+    <string name="preferences_label">PREFERENCES</string>
+    <string name="program_builder_title">Program builder</string>
     <string name="create_short">Create</string>
     <string name="saved_program_count">Saved routines: %1$d</string>
     <string name="new_program">New program</string>

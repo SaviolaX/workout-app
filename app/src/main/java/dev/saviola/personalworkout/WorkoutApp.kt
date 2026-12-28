@@ -119,11 +119,21 @@ internal fun WorkoutApp(
         }
     }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(WorkoutSpacing.screen)) {
-            if (destination == Destination.Programs && editor.draft == null) {
-                Text(stringResource(R.string.program_studio), color = MaterialTheme.colorScheme.primary,
+            val sectionLabel = when (destination) {
+                Destination.Programs -> R.string.program_studio
+                Destination.Settings -> R.string.preferences_label
+                else -> null
+            }
+            if (sectionLabel != null) {
+                Text(stringResource(sectionLabel), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Text(stringResource(R.string.my_programs), style = MaterialTheme.typography.headlineMedium)
-            } else Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
+            }
+            val title = when {
+                destination != Destination.Programs -> destination.label
+                editor.draft == null -> R.string.my_programs
+                else -> R.string.program_builder_title
+            }
+            Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
             if (destination == Destination.Settings) {
                 AppearanceControls(theme, language, onTheme, onLanguage, cueControls, backupControls, updateControls)
             } else if (destination == Destination.Exercises) {
