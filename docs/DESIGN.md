@@ -1,14 +1,14 @@
 # Design and localization
 
-Status: initial design direction (not finished visuals). Build a distinct minimal interface, designed for personal use and quick operation while exercising. User-selected final style, colors, typography and artwork are not yet fixed.
+Status: the next release targets the owner's Pulse prototype. Programs is the first native screen under visual review; the remaining screens follow after owner acceptance.
 
-Implemented foundation: the shared Material 3 theme has teal primary colors, system/light/dark modes, and common spacing and minimum touch-target tokens. Settings offers scrollable, labeled single-selection groups for theme and language. All current strings have English and Ukrainian resources. AppCompat applies per-app locales; Android 13+ owns language persistence and exposes the supported locales to system Settings.
+The Programs preview uses Pulse's graphite and lime dark palette and pale green light palette through the shared Material 3 theme. System/light/dark modes remain available. Manrope and Space Grotesk are bundled from the [Google Fonts OFL collection](https://github.com/google/fonts/tree/main/ofl); license notices ship under `assets/licenses`. Ukrainian headings use Manrope because Space Grotesk lacks Ukrainian coverage. AppCompat applies per-app locales; Android 13+ owns language persistence.
 
 ## Structure
 
 - Programs: default landing screen, saved program list, create/edit/duplicate/delete, and prominent Start action.
-  With no saved programs, a short hint points to the bottom bar’s Create button. With saved programs the list starts directly with the first card.
-  Each card shows its name and Start button; an overflow menu groups editing, duplication, moving and confirmed deletion.
+  With no saved programs, a short hint points to the bottom bar’s Create button. With saved programs the count and New program action precede numbered cards.
+  Each numbered card shows its name, rounds and start countdown. Start, Edit and Delete are directly accessible; deleting requires confirmation. Overflow holds duplication and reordering.
   The editor separates program settings from numbered exercise cards. Move controls sit beside each card title; adding an exercise scrolls to its card. Cancel stays above the scrolling fields, and Add and Save stay below them.
 - Exercises: searchable local list, filter and detail page with images, technique and add-to-program action.
 - Training: focused full-screen session with phase label, large remaining time or target reps, static exercise media, sets/round position, next exercise, and accessible pause/skip/end controls. Rep confirmation may show editable actual count/weight. The work card leads with the current exercise and remaining seconds or repetition target. The rest card pairs remaining seconds with the next exercise. Controls wrap above set details; each new phase or set starts at the top. Cancellation is explicit and confirms intent.
@@ -16,7 +16,7 @@ Implemented foundation: the shared Material 3 theme has teal primary colors, sys
 - History: Progress opens from the calendar header. Below the month, recorded workout cards show the saved program name, outcome and local timestamp. Opening a card shows the session summary above the individual set results.
 - Settings: four scrolling cards group appearance and language, workout signals, local backup and application updates.
 
-The fixed bottom bar uses icons only: Programs, Exercises, a prominent central Create program button, History and Settings. Each control has a localized accessibility name; the active destination has a selection indicator. Create reopens the current draft after visiting another section. Tapping Programs returns to the saved list: an untouched editor closes immediately; a changed draft offers Save or Don’t save. Save uses the editor’s validation and returns to the list on success. The workout player stays full-screen.
+The fixed bottom bar pairs each icon with a localized visible label: Programs, Exercises, a central lime Create button, History and Settings. Each control has a localized accessibility name; the active destination has a selection indicator. Create reopens the current draft after visiting another section. Tapping Programs returns to the saved list: an untouched editor closes immediately; a changed draft offers Save or Don’t save. Save uses the editor’s validation and returns to the list on success. The workout player stays full-screen.
 
 Navigation should be predictable; back from active session must not silently stop it. Keep active session reachable and avoid unnecessary decorative elements, marketing, empty badges or repeated titles. Show honest empty/validation/error states. In prototype, unavailable features can be omitted rather than inert buttons; scaffold navigation only where task scope requires it.
 

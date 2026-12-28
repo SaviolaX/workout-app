@@ -259,8 +259,8 @@ class OfflineEditorTest {
         try {
             ui.activityRule.scenario.recreate()
             ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
-            ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, name)).performClick()
-            ui.onNodeWithText(label(R.string.edit_item)).performClick()
+            val programId = runBlocking { store.programs().single { it.name == name }.id }
+            ui.onNode(hasText(label(R.string.edit_item)) and hasAnyAncestor(hasTestTag(programId))).performScrollTo().performClick()
             editorControl(R.string.rep_target)
             ui.onNodeWithText("17").assertIsDisplayed()
             runBlocking {

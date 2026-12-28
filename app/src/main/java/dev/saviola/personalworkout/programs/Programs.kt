@@ -3,6 +3,7 @@ package dev.saviola.personalworkout.programs
 import android.database.sqlite.SQLiteException
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
@@ -12,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
@@ -94,7 +97,19 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         }, save = { save(draft) }, cancel = ::close)
         return
     }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+    LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (saved.isNotEmpty()) item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.saved_program_count, saved.size), Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FilledTonalButton(onClick = { editor.open(ProgramDraft()) }, shape = RoundedCornerShape(14.dp)) {
+                    Icon(painterResource(R.drawable.nav_create), null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.new_program))
+                }
+            }
+        }
         if (saved.isEmpty()) item {
             Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
@@ -105,10 +120,22 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         }
         itemsIndexed(saved, key = { _, program -> program.id }) { index, details ->
             val copyName = stringResource(R.string.copy_name, details.name)
-            OutlinedCard(modifier = Modifier.fillMaxWidth().testTag(details.id)) {
-                Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(details.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            OutlinedCard(modifier = Modifier.fillMaxWidth().testTag(details.id), shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                            Box(Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp), contentAlignment = Alignment.Center) {
+                                Text(stringResource(R.string.program_index, index + 1), fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer)
+                            }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(details.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.program_rounds_summary, details.rounds),
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Box {
                             var expanded by remember { mutableStateOf(false) }
                             IconButton(onClick = { expanded = true }) {
@@ -117,9 +144,6 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             }
                             DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                                 fun select(action: () -> Unit) { expanded = false; action() }
-                                DropdownMenuItem(text = { Text(stringResource(R.string.edit_item)) }, onClick = {
-                                    select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it)) } } }
-                                })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.duplicate_program_item)) }, onClick = {
                                     select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it).duplicate(copyName)) } } }
                                 })
@@ -127,19 +151,47 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                                     onClick = { select { perform { repository.moveProgram(details.id, -1) } } })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, enabled = index < saved.lastIndex,
                                     onClick = { select { perform { repository.moveProgram(details.id, 1) } } })
-                                HorizontalDivider()
-                                DropdownMenuItem(text = { Text(stringResource(R.string.remove_item)) },
-                                    onClick = { select { deleting = details } })
                             }
                         }
                     }
-                    Button(onClick = {
-                        perform {
-                            repository.program(details.id)?.let {
-                                if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
+                    Surface(shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Text(stringResource(R.string.program_countdown_chip, details.preparationSeconds),
+                            Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    HorizontalDivider()
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val compact = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                        Button(onClick = {
+                            perform {
+                                repository.program(details.id)?.let {
+                                    if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
+                                }
                             }
+                        }, modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), contentPadding = compact,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer)) {
+                            Icon(painterResource(R.drawable.start_program), null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.player_start), fontWeight = FontWeight.Bold)
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.player_start)) }
+                        FilledTonalButton(onClick = {
+                            perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it)) } }
+                        }, modifier = Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp), contentPadding = compact,
+                            colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                contentColor = MaterialTheme.colorScheme.onSurface)) {
+                            Icon(painterResource(R.drawable.edit_program), null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.edit_item))
+                        }
+                        FilledIconButton(onClick = { deleting = details }, modifier = Modifier.size(48.dp),
+                            shape = RoundedCornerShape(14.dp), colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer)) {
+                            Icon(painterResource(R.drawable.delete_program), stringResource(R.string.delete_program, details.name),
+                                Modifier.size(20.dp))
+                        }
+                    }
                 }
             }
         }

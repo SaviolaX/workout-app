@@ -1,4 +1,12 @@
 <resources>
+    <string name="create_short">Create</string>
+    <string name="saved_program_count">Saved routines: %1$d</string>
+    <string name="new_program">New program</string>
+    <string name="program_studio">PROGRAM STUDIO</string>
+    <string name="my_programs">My programs</string>
+    <string name="program_countdown_chip">Countdown · %1$d s</string>
+    <string name="program_index">%1$02d</string>
+    <string name="program_rounds_summary">Rounds: %1$d</string>
     <string name="create_program_hint">Tap + in the bottom bar to create your first program.</string>
     <string name="program_settings">Program settings</string>
     <string name="editor_exercises">Exercises: %1$d</string>

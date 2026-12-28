@@ -4,7 +4,8 @@ Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next rele
 
 ## Next release — Pulse redesign
 
-- [ ] **UI.2 — Match the Programs screen to the owner's Pulse prototype.** Compare the native screen and prototype side by side at the same viewport width, including typography, surfaces, spacing, program cards and bottom navigation. Review the result with the owner.
+- [x] **UI.2 — Match the Programs screen to the owner's Pulse prototype.** Compared the native screen and prototype side by side at the same viewport width, including typography, surfaces, spacing, program cards and bottom navigation.
+  - Following owner review, Start, Edit and confirmed Delete are visible on the card and all five navigation icons have labels. Both themes compared against Pulse's My Programs screen at 360 logical pixels on the API 30 emulator. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed, including Ukrainian edit and delete-cancellation coverage. No phone or spoken TalkBack run.
 - [ ] **UI.3 — Apply the reviewed Pulse design across the remaining screens.** Preserve native workout behavior, Ukrainian text coverage, theme support and accessible controls; verify against the corresponding prototype screens.
 
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).

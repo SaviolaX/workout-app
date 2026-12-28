@@ -1,4 +1,12 @@
 <resources>
+    <string name="create_short">Створити</string>
+    <string name="saved_program_count">Збережено програм: %1$d</string>
+    <string name="new_program">Нова програма</string>
+    <string name="program_studio">СТУДІЯ ПРОГРАМ</string>
+    <string name="my_programs">Мої програми</string>
+    <string name="program_countdown_chip">Відлік · %1$d с</string>
+    <string name="program_index">%1$02d</string>
+    <string name="program_rounds_summary">Кола: %1$d</string>
     <string name="create_program_hint">Натисніть «+» на нижній панелі, щоб створити першу програму.</string>
     <string name="program_settings">Параметри програми</string>
     <string name="editor_exercises">Вправи: %1$d</string>

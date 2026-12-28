@@ -10,8 +10,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -90,23 +98,32 @@ internal fun WorkoutApp(
     val back = destination.backDestination()
     BackHandler(enabled = back != null) { back?.let(::navigate) }
     Scaffold(bottomBar = {
-        NavigationBar {
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             DestinationItem(Destination.Programs, destination.takeIf { editor.draft == null }, ::navigate)
             DestinationItem(Destination.Exercises, destination, ::navigate)
-            Box(Modifier.weight(1f).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
-                FilledIconButton(onClick = {
+            val createLabel = stringResource(R.string.create_program)
+            NavigationBarItem(selected = destination == Destination.Programs && editor.draft != null,
+                modifier = Modifier.semantics { contentDescription = createLabel },
+                onClick = {
                     if (editor.draft == null) editor.open(ProgramDraft())
                     destination = Destination.Programs
-                }) {
-                    Icon(painterResource(R.drawable.nav_create), stringResource(R.string.create_program))
-                }
-            }
+                }, icon = {
+                    Box(Modifier.size(46.dp, 30.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(11.dp)),
+                        contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.nav_create), null,
+                            Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }, label = { NavLabel(R.string.create_short) })
             DestinationItem(Destination.History, destination, ::navigate)
             DestinationItem(Destination.Settings, destination, ::navigate)
         }
     }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(WorkoutSpacing.screen)) {
-            Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
+            if (destination == Destination.Programs && editor.draft == null) {
+                Text(stringResource(R.string.program_studio), color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Text(stringResource(R.string.my_programs), style = MaterialTheme.typography.headlineMedium)
+            } else Text(stringResource(destination.label), style = MaterialTheme.typography.headlineMedium)
             if (destination == Destination.Settings) {
                 AppearanceControls(theme, language, onTheme, onLanguage, cueControls, backupControls, updateControls)
             } else if (destination == Destination.Exercises) {
@@ -122,9 +139,20 @@ internal fun WorkoutApp(
 
 @Composable
 private fun RowScope.DestinationItem(tab: Destination, selected: Destination?, navigate: (Destination) -> Unit) {
+    val name = stringResource(tab.label)
     NavigationBarItem(
+        modifier = Modifier.semantics { contentDescription = name },
+        colors = NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.onSurface),
         selected = selected == tab,
         onClick = { navigate(tab) },
-        icon = { Icon(painterResource(tab.icon), stringResource(tab.label)) },
+        icon = { Icon(painterResource(tab.icon), null, Modifier.size(20.dp)) },
+        label = { NavLabel(tab.label) },
     )
+}
+
+@Composable
+private fun NavLabel(label: Int) {
+    Text(stringResource(label), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium,
+        fontSize = 10.sp, lineHeight = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 }
