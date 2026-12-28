@@ -19,12 +19,12 @@ internal fun ExerciseDetails(exercise: ExerciseDefinition, back: () -> Unit, edi
             TextButton(onClick = back) { Text(stringResource(R.string.back_library)) }
             if (builtin == null) OutlinedButton(onClick = edit) { Text(stringResource(R.string.edit_item)) }
         }
-        Text(builtin?.let { stringResource(it.name) } ?: exercise.name, style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.exercise_card_metadata, metadataLabel(exercise.category), metadataLabel(exercise.equipment)),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Box(Modifier.fillMaxWidth().padding(WorkoutSpacing.screen)) { ExercisePicture(exercise.media, exercise.id) }
         }
+        Text(builtin?.let { stringResource(it.name) } ?: exercise.name, style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.exercise_card_metadata, metadataLabel(exercise.category), metadataLabel(exercise.equipment)),
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text(stringResource(R.string.exercise_instructions), style = MaterialTheme.typography.titleMedium)
         Text(builtin?.let { stringResource(it.cue) } ?: exercise.instructions, style = MaterialTheme.typography.bodyLarge)
         HorizontalDivider()

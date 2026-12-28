@@ -1,8 +1,10 @@
 package dev.saviola.personalworkout.exercises
 
 import android.database.sqlite.SQLiteException
+import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.ExerciseDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save: suspend (ExerciseDefinition?, ExerciseDefinition) -> Unit) {
@@ -64,11 +68,15 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
         (equipment == 0 || resources.getResourceEntryName(equipment) == it.equipment) &&
         (category == 0 || resources.getResourceEntryName(category) == it.category) &&
         it.name.contains(query.trim(), ignoreCase = true) }
-    val cards = custom.map { ExerciseTile(it.id, it.name, metadataLabel(it.category), metadataLabel(it.equipment)) } +
-        matches.map { ExerciseTile(it.id, stringResource(it.name), stringResource(it.category), stringResource(it.equipment)) }
+    val cards = custom.map { ExerciseTile(it.id, it.name, metadataLabel(it.category), metadataLabel(it.equipment), it.media) } +
+        matches.map { ExerciseTile(it.id, stringResource(it.name), stringResource(it.category), stringResource(it.equipment), null) }
     ExerciseGrid(cards, onOpen = { selected = it }) {
         Column {
             OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_exercises)) },
+                shape = RoundedCornerShape(16.dp),
+                leadingIcon = { Icon(painterResource(R.drawable.search_library), null, Modifier.size(20.dp)) },
+                colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedContainerColor = MaterialTheme.colorScheme.surface, unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
                 trailingIcon = if (query.isEmpty()) null else {
                     {
                         IconButton(onClick = { query = "" }) {
@@ -76,7 +84,7 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
                         }
                     }
                 }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            FlowRow {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterMenu(R.string.all_equipment, exerciseEquipment, equipment) { equipment = it }
                 FilterMenu(R.string.all_categories, exerciseCategories, category) { category = it }
             }
@@ -98,7 +106,7 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
     }
 }
 
-private data class ExerciseTile(val id: String, val name: String, val category: String, val equipment: String)
+private data class ExerciseTile(val id: String, val name: String, val category: String, val equipment: String, val media: String?)
 
 @Composable
 private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, header: @Composable () -> Unit) {
@@ -110,8 +118,14 @@ private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, he
             items(cards.chunked(columns), key = { it.first().id }) { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     for (card in row) {
-                        OutlinedCard(onClick = { onOpen(card.id) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
-                            Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        OutlinedCard(onClick = { onOpen(card.id) }, modifier = Modifier.weight(1f).fillMaxHeight(),
+                            shape = RoundedCornerShape(20.dp), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                                Box(Modifier.fillMaxWidth().height(108.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                    ExerciseThumbnail(card)
+                                }
+                            }
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
                                 Text(card.name, style = MaterialTheme.typography.titleMedium)
                                 Text(stringResource(R.string.exercise_card_metadata, card.category, card.equipment),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -126,10 +140,27 @@ private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, he
 }
 
 @Composable
+private fun ExerciseThumbnail(card: ExerciseTile) {
+    val context = LocalContext.current
+    val picture = catalog.find { it.id == card.id }?.picture
+    val bitmap by produceState<android.graphics.Bitmap?>(null, context, picture, card.media) {
+        value = null
+        value = if (picture != null) withContext(Dispatchers.IO) {
+            BitmapFactory.decodeResource(context.resources, picture, BitmapFactory.Options().apply { inSampleSize = 2 })
+        } else card.media?.let { dev.saviola.personalworkout.data.ExerciseImages(context).read(it) }
+    }
+    val image = bitmap
+    if (image == null) ExercisePlaceholder()
+    else Image(image.asImageBitmap(), null, Modifier.fillMaxSize())
+}
+
+@Composable
 internal fun FilterMenu(all: Int, options: List<Int>, selection: Int, includeAll: Boolean = true, onSelect: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { expanded = true }) { Text(stringResource(if (selection == 0) all else selection)) }
+        OutlinedButton(onClick = { expanded = true }, shape = RoundedCornerShape(14.dp)) {
+            Text(stringResource(if (selection == 0) all else selection))
+        }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             for (option in if (includeAll) listOf(0) + options else options) {
                 DropdownMenuItem(text = { Text(stringResource(if (option == 0) all else option)) },
