@@ -15,6 +15,21 @@ Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next rele
 - [x] **UI.5 — Preview a saved program before starting it.** After UI.4, add a Details button in the space freed on the card. Open a read-only view showing exercises in workout order, sets, target reps or timed duration, configured rest, optional weight and program rounds. Show Start and Edit actions for that program; opening Details alone must neither start a session nor change the program.
   - `NavigationTest.savedProgramPreviewIsReadOnlyUntilStartOrEdit` passed for a mixed three-round program, including ordered targets, rest, weight, no active session or history from preview, and both actions. `OfflineEditorTest#reviewPopulatedWorkoutScreens` passed on the API 30 emulator via Details → Start. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
 
+## Owner review — Pulse follow-up
+
+- [x] **UI.6.1 — Verify the screen background and cover startup states.** The prior Programs screen already matched the Pulse dark shell (#0B0E0C); the shared root now paints the theme background even while loading. On API 30, screenshots of Programs and History matched Pulse's light (#F1F4EE) and dark shell colors. The calendar still needs its own layout pass. Installed the debug update in place, leaving the emulator in Ukrainian/light for review. `./gradlew --offline -q :app:assembleDebug` and `./gradlew --offline -q :domain:test testDebugUnitTest lintDebug` passed.
+- [ ] **UI.6.2 — Shared action styling and spacing.** Equal vertical insets for action blocks including the builder; identifiable navigation buttons and purposeful icons. Apply across subsequent screen tasks.
+- [ ] **UI.6.3 — Create selection.** Change the button itself rather than drawing a second background.
+- [ ] **UI.6.4 — Equal program actions.** Start/Details on cards and Start/Edit in previews share the available width equally.
+- [ ] **UI.6.5 — Illustrate preview entries.** Show the exercise image or local fallback alongside its prescription.
+- [ ] **UI.6.6 — Full-screen exercise picker.** Reuse the library presentation; selecting adds once, Back preserves the unchanged draft.
+- [ ] **UI.6.7 — Estimated duration.** Reflect saved settings on program cards; agree on a manual-rep estimation rule before implementation.
+- [ ] **UI.6.8 — Calendar and filters.** Clear calendar, date indicators and three visible filter buttons in a row.
+- [ ] **UI.6.9 — History rows.** Consistent spacing and actual session duration for completed and unfinished sessions.
+- [ ] **UI.6.10 — Illustrated session results.** Exercise images, clear values and outcomes distinguished by labels and color.
+- [ ] **UI.6.11 — Progress controls and exercises.** Recognizable actions and illustrated exercise items.
+- [ ] **UI.6.12 — Visual acceptance.** Check both themes, Ukrainian labels, spacing, icons and navigation across the updated screens.
+
 Each checkbox is one commit boundary, including any corresponding tests, documentation and verification note. See [AGENTS.md](AGENTS.md).
 
 Work in order unless explicitly agreed otherwise. An item is complete only when its stated acceptance criteria and relevant [testing gates](docs/TESTING.md) pass. Record actual checks, device/API if relevant, and limitations beneath the task. If blocked, add a BLOCKED note and leave it unchecked. No placeholder functionality counts as complete.

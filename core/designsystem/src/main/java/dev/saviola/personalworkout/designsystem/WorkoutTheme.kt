@@ -1,12 +1,15 @@
 package dev.saviola.personalworkout.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -62,5 +65,7 @@ fun WorkoutTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () 
         labelMedium = base.labelMedium.copy(fontFamily = body),
         labelLarge = base.labelLarge.copy(fontFamily = body),
     )
-    MaterialTheme(colorScheme = if (dark) darkPalette else lightPalette, typography = typography, content = content)
+    MaterialTheme(colorScheme = if (dark) darkPalette else lightPalette, typography = typography) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+    }
 }
