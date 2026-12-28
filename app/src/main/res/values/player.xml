@@ -1,4 +1,14 @@
 <resources>
+    <string name="player_extend_rest">Rest +15 s</string>
+    <string name="workout_voice">Spoken workout guidance</string>
+    <string name="voice_prepare">Get ready.</string>
+    <string name="voice_exercise">Exercise: %1$s.</string>
+    <string name="voice_rest">Time to rest.</string>
+    <string name="voice_unavailable">Voice guidance is unavailable. Check that an offline voice for the app language is installed in Android’s text-to-speech settings.</string>
+    <string name="workout_signals">Workout signals</string>
+    <string name="summary_sets">Sets completed: %1$d of %2$d</string>
+    <string name="summary_skipped">Skipped: %1$d</string>
+    <string name="summary_unrecorded">Without a result: %1$d</string>
     <string name="workout_sound">Workout sound cues</string>
     <string name="workout_vibration">Workout vibration</string>
     <string name="workout_channel">Active workout</string>

@@ -25,6 +25,57 @@ class LocalWorkoutsTest {
 
     @After fun close() = db.close()
 
+    @Test fun templateIsInstalledOnlyOnceEvenAfterEditOrDeletion() = runBlocking {
+        val movement = exercise.copy(id = "builtin:press")
+        val template = program.copy(entries = listOf(first.copy(exerciseId = movement.id)))
+        suspend fun load() = store.loadBundledCatalog(listOf(movement), listOf(template))
+        load()
+        assertEquals(template, store.program("p"))
+        val edited = template.copy(details = template.details.copy(name = "Personal program"))
+        store.saveProgram(edited)
+        load()
+        assertEquals(edited, store.program("p"))
+        store.deleteProgram("p")
+        load()
+        assertNull(store.program("p"))
+    }
+
+    @Test fun installedTemplateTitlesFollowLocaleUntilEdited() = runBlocking {
+        val movement = exercise.copy(id = "builtin:press")
+        val uk = program.copy(details = program.details.copy(name = "Ранок", createdAtMillis = 0, updatedAtMillis = 0),
+            entries = listOf(first.copy(exerciseId = movement.id)))
+        val en = uk.copy(details = uk.details.copy(name = "Morning"))
+        suspend fun load(template: WorkoutProgram) = store.loadBundledCatalog(listOf(movement), listOf(template))
+        for (template in listOf(uk, en, uk)) {
+            load(template)
+            assertEquals(template, store.program("p"))
+        }
+        val edited = uk.copy(details = uk.details.copy(name = "Моя програма", updatedAtMillis = 1))
+        store.saveProgram(edited)
+        load(en)
+        assertEquals(edited, store.program("p"))
+    }
+
+    @Test fun revisedTemplateUpdatesOnlyUntouchedEntries() = runBlocking {
+        val original = exercise.copy(id = "builtin:row")
+        val right = original.copy(id = "builtin:row_right")
+        val left = original.copy(id = "builtin:row_left")
+        val old = program.copy(details = program.details.copy(createdAtMillis = 0, updatedAtMillis = 0),
+            entries = listOf(first.copy(exerciseId = original.id)))
+        val revised = old.copy(entries = listOf(first.copy(exerciseId = right.id), second.copy(exerciseId = left.id)))
+        store.loadBundledCatalog(listOf(original), listOf(old))
+        suspend fun upgrade() = store.loadBundledCatalog(listOf(original.copy(archived = true), right, left), listOf(revised))
+        upgrade()
+        assertEquals(revised, store.program("p"))
+        val edited = revised.copy(details = revised.details.copy(updatedAtMillis = 10), entries = revised.entries.reversed())
+        store.saveProgram(edited)
+        upgrade()
+        assertEquals(edited, store.program("p"))
+        store.deleteProgram("p")
+        upgrade()
+        assertNull(store.program("p"))
+    }
+
     @Test fun archivedEntriesRemainEditableButCannotBeAddedAndUsedModesCannotBeRemoved() = runBlocking {
         store.saveExercise(exercise)
         store.saveProgram(program)
@@ -46,7 +97,7 @@ class LocalWorkoutsTest {
         store.startWorkout(ActiveWorkout("s", program, names, initial), 0, java.time.ZoneId.of("UTC"))
         val step = PerformedStep(first.id, exercise.id, exercise.name, 1, 1, first.mode, first.target,
             StepStatus.Completed, 700, 5, 2.5)
-        val rest = PlayerState(Phase.Rest, revision = 1)
+        val rest = PlayerState(Phase.Rest, revision = 1, extendedRestMillis = 16_000)
         repeat(2) { store.checkpoint("s", rest, listOf(step), null, 1000) }
         db.close()
         db = WorkoutDatabase.open(context)
@@ -59,8 +110,11 @@ class LocalWorkoutsTest {
         }.isFailure)
         assertNull(store.session("s"))
         assertEquals(rest, store.activeWorkout()!!.state)
-        repeat(2) { store.checkpoint("s", end, emptyList(), SessionStatus.Interrupted, 3000,
-            listOf(PlayerEffect.RestEnded(0, 100))) }
+        repeat(2) {
+            val recorded = store.checkpoint("s", end, emptyList(), SessionStatus.Interrupted, 3000,
+                listOf(PlayerEffect.RestEnded(0, 100)))
+            assertEquals(listOf(step.copy(restElapsedMillis = 100)), recorded)
+        }
         assertNull(store.activeWorkout())
         assertEquals(SessionStatus.Interrupted, store.sessionLog().single().status)
         assertEquals(listOf(step.copy(restElapsedMillis = 100)), store.session("s")!!.steps)
@@ -95,6 +149,37 @@ class LocalWorkoutsTest {
         assertEquals("Old program", session.details.programName)
         assertEquals(PerformedStep("e", "custom:x", "Old name", 1, 1, WorkMode.Repetitions, 10,
             StepStatus.Completed, 1200, 8, 5.0, null), session.steps.single())
+    }
+
+    @Test fun prototypeUpgradeRetiresOldProgramsAndCanBackUpTheNewCatalog() = runBlocking {
+        legacyDatabase(4) { db ->
+            for (id in listOf("builtin:squat", "custom:squat")) {
+                db.execSQL("INSERT INTO exercises VALUES (?, 'Squat','Cue','strength','bodyweight',0,1,1,NULL,0)", arrayOf(id))
+            }
+            db.execSQL("INSERT INTO programs VALUES (0,'old','Prototype',0,1,0,0)")
+            db.execSQL("INSERT INTO entries VALUES ('old',0,'entry','builtin:squat','Timed',5,1,0,NULL,NULL)")
+            db.execSQL("INSERT INTO sessions VALUES ('s','old','Prototype',0,5000,'1970-01-01','UTC','Completed',1)")
+        }
+        val current = exercise.copy(id = "builtin:gentle_march")
+        val template = program.copy(entries = listOf(first.copy(exerciseId = current.id)))
+        store.loadBundledCatalog(listOf(current), listOf(template))
+        db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+        assertEquals(setOf("custom:squat", current.id), store.exercises().map { it.id }.toSet())
+        assertEquals(listOf(template.details), store.programs())
+        val backups = WorkoutBackups(context, store, listOf(current))
+        val bytes = java.io.ByteArrayOutputStream()
+        backups.export { bytes }
+        val freshDb = androidx.room.Room.inMemoryDatabaseBuilder(context, WorkoutDatabase::class.java).build()
+        try {
+            val freshStore = LocalWorkouts(freshDb)
+            val restore = WorkoutBackups(context, freshStore, listOf(current))
+            restore.restore(restore.preview { bytes.toByteArray().inputStream() })
+            assertEquals(template, freshStore.program(template.details.id))
+            assertEquals("Prototype", freshStore.session("s")!!.details.programName)
+            assertEquals(setOf("custom:squat", current.id), freshStore.exercises().map { it.id }.toSet())
+        } finally {
+            freshDb.close()
+        }
     }
 
     @Test fun versionOneProgramsKeepTheirOrderAndCanBeMovedAfterUpgrade() = runBlocking<Unit> {

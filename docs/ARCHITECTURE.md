@@ -52,9 +52,25 @@ The additive Room 2 → 3 migration introduces one active checkpoint, ordered en
 
 Every cold recovery starts paused, including after reboot or force-stop. No clock anchor crosses process boundaries: only the last committed progress is restored. Time since that save is discarded. The user may explicitly resume or finish as interrupted.
 
+Room 5 → 6 adds a nullable duration override to the active checkpoint. Extending a rest commits its new duration without changing elapsed time or the program snapshot. Legacy checkpoints use the configured rest; entering another phase clears the override.
+
 ### Session history and schema v4
 
 History filters session headers by the original local date, program ID and outcome, and reads performed steps by session ID only when opening details. Names, set positions, targets and actuals come from the recorded snapshots; deleted programs remain filterable. New steps store observed rest following that set, excluding pauses. The engine reports when rest ends (including skip, cancel or interruption), and the checkpoint transaction updates the corresponding staged step before finalization. Room’s 3 → 4 migration adds nullable rest milliseconds to staged and historical steps; old missing measurements remain unknown.
+
+### Bundled program installation (schema v5)
+
+The additive 4 → 5 migration adds a table of installed template IDs. The first catalog load inserts each reviewed template, its entries and its marker in one transaction. While both timestamps are zero, catalog loads refresh the title in the current app language and apply revised entries, preserving the program's position. Saving through the editor sets the update timestamp. Subsequent loads do not overwrite a personal edit or recreate a deleted program. Program source JSON supplies localized Android strings; its checked-in JPEGs are packaged as offline drawables for details and the player. Personal image files remain independent of bundled resources.
+
+### Catalog retirement (schema v7)
+
+Room 6 → 7 retires the 44 pre-submission built-in IDs and programs using those exercises. The migration explicitly removes the affected programs' entries before deleting the programs and exercises, since foreign-key cascades may not yet be enabled during upgrade. It does not delete historical snapshots, custom exercise records or their media. The installed-template markers and current catalog (including the archived unsided row) are independent of the retired IDs.
+
+### Local workout backups
+
+Settings uses the system document picker in local-only mode. The ZIP contains `records.bin` (PWBK magic, format version 1, length-prefixed UTF-8 fields and ordered records) and the referenced private PNGs. Built-in definitions come from the installed catalog; historical exercise snapshots remain independent. App preferences and active checkpoints are outside this format.
+
+Preview checks archive paths, CRCs, sizes, image decoding, field types, IDs and references without changing user data. Limits are 33 MiB on disk, 32 MiB expanded, 8 MiB per image or record stream, 1024 images and 100,000 records including entries and steps. Confirmation uses the validated preview rather than reopening the document. Images receive fresh private filenames before a single Room transaction replaces workout data. Failed replacement removes the new files; old images are removed only after commit. An active checkpoint prevents replacement.
 
 ## Workout execution
 
@@ -64,7 +80,9 @@ One authoritative coordinator owns the domain state machine. Domain inputs inclu
 
 States: Idle, Preparing, TimedWork, RepWork, Resting, Paused(previous phase + remaining), Completed, Cancelled, Interrupted. Expand sets and rounds deterministically at start; omit zero-duration rests and final rest. Manual reps never auto-complete. Time phase deadlines use elapsed monotonic clock, not decrementing UI counter or wall clock. UI derives remaining time from current state. On ordinary delayed ticks during an uninterrupted valid session, reconcile elapsed time with boundaries, suppress stale cues, stop at manual-rep boundary; do not infer completed reps. On unexpected process loss, reboot or invalid anchor, recover a safe paused checkpoint and request user decision rather than accounting for unobserved work. Store performed outcomes before advancing when necessary for reliable recovery.
 
-The visible Start action starts a non-exported, non-sticky foreground service. On API 34+ it declares the [special-use type](https://developer.android.com/develop/background-work/services/fgs/service-types#special-use) for sensor-free workout timing. Notification commands contain the session ID and phase revision; controls and ticks run on the main thread. Only timed phases hold a bounded partial wake lock. While paused or waiting for reps the service waits for input without scheduled ticks. Short tones request transient audio focus after foreground promotion and release it after playback; vibration and sound can be switched off independently. If service startup is refused, the player offers on-screen timing. Denying [notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission) leaves in-app controls available. Force-stop does not continue timing.
+The visible Start action starts a non-exported, non-sticky foreground service. On API 34+ it declares the [special-use type](https://developer.android.com/develop/background-work/services/fgs/service-types#special-use) for sensor-free workout timing. Notification commands contain the session ID and phase revision; controls and ticks run on the main thread. Only timed phases hold a bounded partial wake lock. While paused or waiting for reps the service waits for input without scheduled ticks. The training coordinator samples the engine’s remaining time after each dispatch and remembers the last signalled second per phase and set. A work boundary takes precedence over a coincident countdown tick. Tones request transient audio focus and release it after playback; vibration and sound can be switched off independently. If service startup is refused, the player offers on-screen timing. Denying [notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission) leaves in-app controls available. Force-stop does not continue timing.
+
+Workout narration follows committed player transitions in the application-scoped training coordinator so UI recreation does not restart speech. Timed phases synthesize the current prompt with the installed offline voice into a temporary private clip. Once the player is prepared, its audio duration plus an output margin must fit before the monotonic countdown deadline. Late synthesis therefore skips the whole phrase. Phase changes and pauses discard obsolete clips. Manual sets and terminal prompts have no countdown deadline and use direct TTS. Completion speech can finish after the foreground service stops.
 
 ## Optional updater
 

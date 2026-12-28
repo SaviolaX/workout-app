@@ -1,7 +1,16 @@
 <resources>
+    <string name="create_program_hint">Tap + in the bottom bar to create your first program.</string>
+    <string name="program_settings">Program settings</string>
+    <string name="editor_exercises">Exercises: %1$d</string>
+    <string name="editor_entry_title">%1$d. %2$s</string>
+    <string name="save_program_prompt">Save program?</string>
+    <string name="dont_save">Don’t save</string>
+    <string name="save">Save</string>
+    <string name="program_actions">Actions for “%1$s”</string>
     <string name="create_program">Create program</string>
     <string name="program_name">Program name</string>
-    <string name="preparation">Preparation (seconds)</string>
+    <string name="preparation">Start countdown (seconds)</string>
+    <string name="preparation_hint">Time to get ready before the first exercise. Set to 0 to start immediately.</string>
     <string name="rounds">Rounds</string>
     <string name="sets">Sets</string>
     <string name="seconds_target">Duration (seconds)</string>
@@ -21,5 +30,6 @@
     <string name="delete_program">Delete “%1$s”?</string>
     <string name="empty_draft">You can save an empty draft. Add an exercise before training.</string>
     <string name="program_error">Could not access local programs.</string>
-    <string name="invalid_program">Enter a name. Preparation and rest: 0–3600 seconds; sets and rounds: 1–100; seconds or reps: 1–86400; weight: a non-negative number. Maximum 10000 work sets across all rounds.</string>
+    <string name="program_name_required">Enter a program name.</string>
+    <string name="invalid_program">Preparation and rest: 0–3600 seconds; sets and rounds: 1–100; seconds or reps: 1–86400; weight: a non-negative number. Maximum 10000 work sets across all rounds.</string>
 </resources>

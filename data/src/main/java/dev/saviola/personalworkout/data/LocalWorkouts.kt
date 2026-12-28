@@ -28,10 +28,24 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         if (dao.exercise(updated.id)?.exercise != original) throw ExerciseChangedException()
         saveExercise(updated)
     }
-    suspend fun loadBundledCatalog(definitions: List<ExerciseDefinition>): List<ExerciseDefinition> = db.withTransaction {
+    suspend fun loadBundledCatalog(definitions: List<ExerciseDefinition>, templates: List<WorkoutProgram> = emptyList()): List<ExerciseDefinition> = db.withTransaction {
         definitions.forEach { definition ->
             require(definition.id.startsWith("builtin:"))
             if (dao.exercise(definition.id)?.exercise != definition) dao.putExercise(ExerciseRow(definition))
+        }
+        for (template in templates) {
+            val id = template.details.id
+            val firstInstall = dao.markInstalled(InstalledProgram(id)) != -1L
+            val saved = dao.program(id)?.details
+            if (saved == null) {
+                if (firstInstall) saveProgram(template)
+            } else if (saved.createdAtMillis == 0L && saved.updatedAtMillis == 0L) {
+                // Bundled copies have zero timestamps until the first user save.
+                val localized = saved.copy(name = template.details.name)
+                if (localized != saved || dao.entries(id).map { it.entry } != template.entries) {
+                    saveProgram(template.copy(details = localized))
+                }
+            }
         }
         exercises()
     }
@@ -78,6 +92,37 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
 
     suspend fun sessionLog() = dao.log().map { it.details }
 
+    internal suspend fun backupRecords() = db.withTransaction {
+        BackupRecords(exercises().filter { it.id.startsWith("custom:") },
+            programs().map { requireNotNull(program(it.id)) }, historicalRecords())
+    }
+
+    internal suspend fun replaceRecords(records: BackupRecords, bundled: List<ExerciseDefinition>): List<String> =
+        db.withTransaction {
+            require(dao.checkpoint() == null) { "Workout in progress" }
+            val previousMedia = exercises().filter { it.id.startsWith("custom:") }.mapNotNull { it.media }
+            dao.clearPrograms()
+            dao.clearHistory()
+            dao.clearCustomExercises()
+            for (exercise in bundled + records.exercises) dao.putExercise(ExerciseRow(exercise))
+            records.programs.forEachIndexed { index, program ->
+                dao.putProgram(ProgramRow(program.details, index.toLong()))
+                dao.insertEntries(program.entries.mapIndexed { position, entry -> EntryRow(program.details.id, position, entry) })
+            }
+            for (session in records.sessions) recordSession(session)
+            previousMedia
+        }
+
+    private suspend fun historicalRecords(): List<SessionRecord> {
+        val steps = dao.allSteps().groupBy({ it.sessionId }, { it.step })
+        return dao.log().map { SessionRecord(it.details, steps[it.details.id].orEmpty()) }
+    }
+
+    suspend fun progress(): WorkoutProgress {
+        val records = db.withTransaction { historicalRecords() }
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { calculateProgress(records) }
+    }
+
     suspend fun startWorkout(active: ActiveWorkout, started: Long, zone: ZoneId) = db.withTransaction {
         dao.start(CheckpointRow(sessionId = active.id, started = started, zone = zone.id,
             program = active.program.details, state = active.state))
@@ -95,13 +140,13 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     }
 
     suspend fun checkpoint(id: String, state: PlayerState, steps: List<PerformedStep>,
-        outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList()) = db.withTransaction {
+        outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList()): List<PerformedStep>? = db.withTransaction {
         val row = dao.checkpoint()
         if (row?.sessionId != id) {
             check(outcome != null && dao.session(id)?.details?.status == outcome)
-            return@withTransaction
+            return@withTransaction dao.steps(id).map { it.step }
         }
-        if (row.state == state) return@withTransaction
+        if (row.state == state) return@withTransaction null
         check(state.revision >= row.state.revision && state.finished == (outcome != null))
         if (steps.isNotEmpty()) {
             val first = dao.stepCount()
@@ -110,15 +155,18 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         for (rest in rests) check(dao.recordRest(rest.setIndex, rest.elapsedMillis) == 1)
         if (outcome == null) {
             dao.advance(row.copy(state = state))
+            null
         } else {
             val date = Instant.ofEpochMilli(row.started).atZone(ZoneId.of(row.zone)).toLocalDate()
             val details = SessionDetails(id, row.program.id, row.program.name, row.started, observedAt,
                 date.toString(), row.zone, outcome)
             dao.insertSession(SessionRow(details))
-            dao.insertSteps(dao.pending().map { StepRow(id, it.position, it.step) })
+            val recorded = dao.pending()
+            dao.insertSteps(recorded.map { StepRow(id, it.position, it.step) })
             dao.clearPending()
             dao.clearSnapshot()
             dao.clearCheckpoint()
+            recorded.map { it.step }
         }
     }
 }

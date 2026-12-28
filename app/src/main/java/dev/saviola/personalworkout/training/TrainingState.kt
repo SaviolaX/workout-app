@@ -29,12 +29,19 @@ internal class TrainingState(private val context: Context, private val workouts:
     var sessionId: String? = null
         private set
     var cues = CuePreferences()
+    private var voice: WorkoutVoice? = null
+    private var countdown = CountdownSignals()
+    private val signals by lazy { PhaseSignals(context) }
+    var voiceUnavailable by mutableStateOf(false)
+        private set
     var serviceAttached by mutableStateOf(false)
     var backgroundUnavailable by mutableStateOf(false)
-    var phaseChanged: ((List<PlayerEffect>) -> Unit)? = null
+    var phaseChanged: (() -> Unit)? = null
     var engine by mutableStateOf<WorkoutEngine?>(null)
         private set
     var current by mutableStateOf<PlayerState?>(null)
+        private set
+    var finalSteps by mutableStateOf(emptyList<PerformedStep>())
         private set
 
     init { restore() }
@@ -63,6 +70,7 @@ internal class TrainingState(private val context: Context, private val workouts:
             if (active != null) {
                 val session = WorkoutEngine(ExecutionPlan(active.program), SystemClock::elapsedRealtime)
                 session.recover(active.state)
+                countdown = CountdownSignals().apply { sample(session.state, session.remainingMillis) }
                 names = active.names
                 images = workouts.exercises().associate { it.id to it.media }
                 sessionId = active.id
@@ -90,7 +98,32 @@ internal class TrainingState(private val context: Context, private val workouts:
             sessionId = id
             savedElapsed = 0
             startService()
+            countdown = CountdownSignals()
+            signal(session, vibrate = true)
+            announce(session, starting = true)
         }
+    }
+
+    private fun announce(session: WorkoutEngine, starting: Boolean = false) {
+        if (starting) {
+            signals.cancelPendingSpeech()
+            voice?.close()
+            voice = null
+            voiceUnavailable = false
+        }
+        if (!cues.voice) return
+        val speaker = voice ?: WorkoutVoice(context) { voiceUnavailable = true }.also { voice = it }
+        val state = session.state
+        val id = session.plan.sets[state.index].entry.exerciseId
+        val deadline = session.phaseDeadlineMillis?.let { if (cues.sound) it - 3000L else it }
+        signals.afterTone {
+            if (cues.voice) speaker.announce(state.phase, id, fallbackName(id), state.finished, deadline)
+        }
+    }
+
+    private fun signal(session: WorkoutEngine, vibrate: Boolean) {
+        val tone = countdown.sample(session.state, session.remainingMillis)
+        if (tone != null || vibrate) signals.play(cues, tone, vibrate) { voice?.pause() }
     }
 
     private fun startService() {
@@ -122,14 +155,21 @@ internal class TrainingState(private val context: Context, private val workouts:
                         it.set.number, entry.mode, entry.target, it.status, it.elapsedMillis, it.actualReps, it.actualWeightKg,
                         restElapsedMillis = 0L)
                 }
-                workouts.checkpoint(checkNotNull(sessionId), state, steps,
+                val recorded = workouts.checkpoint(checkNotNull(sessionId), state, steps,
                     effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, System.currentTimeMillis(),
                     effects.filterIsInstance<PlayerEffect.RestEnded>())
+                if (recorded != null) finalSteps = recorded
                 savedElapsed = state.elapsedMillis
             }
             current = state
+            signal(session, vibrate = effects.any { it is PlayerEffect.Cue || it == PlayerEffect.Finished(SessionStatus.Completed) })
             if (changed) {
-                phaseChanged?.invoke(effects)
+                if (state.finished || effects.any { it is PlayerEffect.Cue }) announce(session)
+                else if (state.paused) {
+                    signals.cancelPendingSpeech()
+                    voice?.pause()
+                }
+                phaseChanged?.invoke()
                 if (recovering && !state.paused) {
                     recovering = false
                     if (!state.finished) startService()
@@ -144,5 +184,6 @@ internal class TrainingState(private val context: Context, private val workouts:
         current = null
         sessionId = null
         names = emptyMap()
+        finalSteps = emptyList()
     }
 }

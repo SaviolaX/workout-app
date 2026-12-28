@@ -6,8 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 
 @Composable
@@ -54,28 +53,8 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
         return
     }
     if (detail != null) {
-        val builtin = catalog.find { it.id == detail.id }
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            TextButton(onClick = { selected = null }) { Text(stringResource(R.string.back_library)) }
-            val name = builtin?.let { stringResource(it.name) } ?: detail.name
-            val cue = builtin?.let { stringResource(it.cue) } ?: detail.instructions
-            Text(name, style = MaterialTheme.typography.titleLarge)
-            ExercisePicture(detail.media)
-            Text(cue)
-            Text(builtin?.let { stringResource(it.category) } ?: metadataLabel(detail.category))
-            Text(builtin?.let { stringResource(it.equipment) } ?: metadataLabel(detail.equipment))
-            if (detail.supportsTime) Text(stringResource(R.string.timed))
-            if (detail.supportsReps) Text(stringResource(R.string.reps))
-            if (builtin == null) TextButton(onClick = { editing = true }) { Text(stringResource(R.string.edit_item)) }
-        }
+        ExerciseDetails(detail, back = { selected = null }, edit = { editing = true })
         return
-    }
-    TextButton(onClick = { editing = true }) { Text(stringResource(R.string.create_exercise)) }
-    OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_exercises)) },
-        singleLine = true, modifier = Modifier.fillMaxWidth())
-    Row {
-        FilterMenu(R.string.all_equipment, catalog.map { it.equipment }.distinct(), equipment) { equipment = it }
-        FilterMenu(R.string.all_categories, catalog.map { it.category }.distinct(), category) { category = it }
     }
     val resources = LocalContext.current.resources
     val available = exercises.filterNot { it.archived }.map { it.id }.toSet()
@@ -85,13 +64,63 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
         (equipment == 0 || resources.getResourceEntryName(equipment) == it.equipment) &&
         (category == 0 || resources.getResourceEntryName(category) == it.category) &&
         it.name.contains(query.trim(), ignoreCase = true) }
-    if (matches.isEmpty() && custom.isEmpty()) Text(stringResource(R.string.no_matches))
-    LazyColumn {
-        items(custom, key = { it.id }) { item ->
-            TextButton(onClick = { selected = item.id }, modifier = Modifier.fillMaxWidth()) { Text(item.name) }
+    val cards = custom.map { ExerciseTile(it.id, it.name, metadataLabel(it.category), metadataLabel(it.equipment)) } +
+        matches.map { ExerciseTile(it.id, stringResource(it.name), stringResource(it.category), stringResource(it.equipment)) }
+    ExerciseGrid(cards, onOpen = { selected = it }) {
+        Column {
+            OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_exercises)) },
+                trailingIcon = if (query.isEmpty()) null else {
+                    {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(painterResource(R.drawable.clear_query), stringResource(R.string.clear_exercise_search))
+                        }
+                    }
+                }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            FlowRow {
+                FilterMenu(R.string.all_equipment, exerciseEquipment, equipment) { equipment = it }
+                FilterMenu(R.string.all_categories, exerciseCategories, category) { category = it }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                Text(stringResource(R.string.library_result_count, cards.size),
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.CenterVertically),
+                    style = MaterialTheme.typography.labelLarge)
+                TextButton(onClick = { editing = true }) { Text(stringResource(R.string.create_exercise)) }
+            }
+            if (cards.isEmpty()) {
+                Text(stringResource(R.string.no_matches))
+                if (query.isNotEmpty() || equipment != 0 || category != 0) {
+                    TextButton(onClick = { query = ""; equipment = 0; category = 0 }) {
+                        Text(stringResource(R.string.reset_library_filters))
+                    }
+                }
+            }
         }
-        items(matches, key = { it.id }) { item ->
-            TextButton(onClick = { selected = item.id }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(item.name)) }
+    }
+}
+
+private data class ExerciseTile(val id: String, val name: String, val category: String, val equipment: String)
+
+@Composable
+private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, header: @Composable () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = WorkoutSpacing.optionGap
+        val columns = ((maxWidth + gap) / (160.dp + gap)).toInt().coerceAtLeast(1)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(gap)) {
+            item(key = "header") { header() }
+            items(cards.chunked(columns), key = { it.first().id }) { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (card in row) {
+                        OutlinedCard(onClick = { onOpen(card.id) }, modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(gap)) {
+                                Text(card.name, style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.exercise_card_metadata, card.category, card.equipment),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }
@@ -113,12 +142,17 @@ internal fun FilterMenu(all: Int, options: List<Int>, selection: Int, includeAll
 @Composable
 internal fun metadataLabel(key: String): String {
     val resources = LocalContext.current.resources
-    val label = catalog.flatMap { listOf(it.category, it.equipment) }.find { resources.getResourceEntryName(it) == key }
+    val label = (exerciseCategories + exerciseEquipment).find { resources.getResourceEntryName(it) == key }
     return label?.let { stringResource(it) } ?: key
 }
 
 @Composable
-internal fun ExercisePicture(key: String?) {
+internal fun ExercisePicture(key: String?, exerciseId: String? = null) {
+    val bundled = catalog.find { it.id == exerciseId }
+    if (bundled != null) {
+        Image(painterResource(bundled.picture), contentDescription = null, modifier = Modifier.fillMaxWidth().height(180.dp))
+        return
+    }
     val context = LocalContext.current
     val image by produceState<android.graphics.Bitmap?>(null, key) {
         value = null

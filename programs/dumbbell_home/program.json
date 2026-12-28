@@ -1,0 +1,104 @@
+{
+  "name": {
+    "uk": "Легка домашня зарядка з гантелями",
+    "en": "Light Home Dumbbell Workout"
+  },
+  "exercises": [
+    {
+      "id": "dumbbell_biceps_curl",
+      "name": {
+        "uk": "Згинання рук з гантелями",
+        "en": "Dumbbell Biceps Curl"
+      },
+      "description": {
+        "uk": "Станьте рівно, тримайте гантелі біля стегон долонями вперед. Повільно зігніть руки в ліктях, піднімаючи гантелі до плечей, а потім контрольовано опустіть.",
+        "en": "Stand upright with dumbbells by your thighs and palms facing forward. Slowly bend your elbows to raise the dumbbells toward your shoulders, then lower them with control."
+      },
+      "image": "images/dumbbell_biceps_curl.jpeg"
+    },
+    {
+      "id": "supported_dumbbell_row",
+      "name": {
+        "uk": "Тяга гантелі з опорою",
+        "en": "Supported Dumbbell Row"
+      },
+      "description": {
+        "uk": "Однією рукою обіпріться на стійкий стіл або спинку міцного стільця. Іншою рукою повільно підтягніть гантель до тулуба, тримаючи лікоть близько до тіла. Повторіть іншою рукою.",
+        "en": "Support yourself with one hand on a sturdy table or chair. With the other hand, slowly pull the dumbbell toward your torso, keeping your elbow close to your body. Repeat on the other side."
+      },
+      "image": "images/supported_dumbbell_row.jpeg"
+    },
+    {
+      "id": "dumbbell_floor_press",
+      "name": {
+        "uk": "Жим гантелей лежачи на підлозі",
+        "en": "Dumbbell Floor Press"
+      },
+      "description": {
+        "uk": "Ляжте на спину, зігніть коліна та тримайте гантелі біля грудей. Повільно виштовхніть їх угору, не замикаючи лікті, а потім опустіть, доки плечі легко торкнуться підлоги.",
+        "en": "Lie on your back with knees bent and dumbbells held near your chest. Press them upward slowly without locking your elbows, then lower until your upper arms gently touch the floor."
+      },
+      "image": "images/dumbbell_floor_press.jpeg"
+    },
+    {
+      "id": "seated_dumbbell_press_light",
+      "name": {
+        "uk": "Легкий жим гантелей сидячи",
+        "en": "Seated Light Dumbbell Press"
+      },
+      "description": {
+        "uk": "Сядьте на стілець зі спиною в нейтральному положенні. Тримайте легкі гантелі на рівні плечей і плавно підніміть їх угору лише в комфортній амплітуді. Повільно опустіть.",
+        "en": "Sit on a chair with your back in a neutral position. Hold light dumbbells at shoulder level and press upward only through a comfortable range. Lower them slowly."
+      },
+      "image": "images/seated_dumbbell_press_light.jpeg"
+    },
+    {
+      "id": "dumbbell_lateral_raise",
+      "name": {
+        "uk": "Розведення рук з гантелями в сторони",
+        "en": "Dumbbell Lateral Raise"
+      },
+      "description": {
+        "uk": "Станьте рівно, тримайте легкі гантелі біля стегон. Злегка зігнувши лікті, підніміть руки в сторони приблизно до рівня плечей або нижче, якщо так комфортніше. Повільно опустіть.",
+        "en": "Stand upright with light dumbbells by your thighs. Keeping your elbows slightly bent, raise your arms out to the sides to about shoulder height, or lower if more comfortable. Slowly lower them."
+      },
+      "image": "images/dumbbell_lateral_raise.jpeg"
+    },
+    {
+      "id": "dumbbell_romanian_deadlift",
+      "name": {
+        "uk": "Румунська тяга з гантелями",
+        "en": "Dumbbell Romanian Deadlift"
+      },
+      "description": {
+        "uk": "Тримайте гантелі перед стегнами, злегка зігніть коліна. Відведіть таз назад і нахиліть тулуб із рівною спиною, опускаючи гантелі вздовж ніг. Поверніться у вертикальне положення.",
+        "en": "Hold the dumbbells in front of your thighs with knees slightly bent. Push your hips back and hinge forward with a neutral back, lowering the dumbbells along your legs. Return to standing."
+      },
+      "image": "images/dumbbell_romanian_deadlift.jpeg"
+    },
+    {
+      "id": "goblet_box_squat",
+      "name": {
+        "uk": "Присідання до стільця з гантеллю",
+        "en": "Dumbbell Box Squat"
+      },
+      "description": {
+        "uk": "Тримайте одну легку гантель біля грудей і станьте перед стійким стільцем. Відведіть таз назад, повільно торкніться сидіння та підніміться. За потреби виконуйте рух без гантелі.",
+        "en": "Hold one light dumbbell close to your chest and stand in front of a stable chair. Move your hips back, gently touch the seat, and stand up. Perform without the dumbbell if needed."
+      },
+      "image": "images/goblet_box_squat.jpeg"
+    },
+    {
+      "id": "farmer_carry",
+      "name": {
+        "uk": "Ходьба з гантелями",
+        "en": "Dumbbell Farmer Carry"
+      },
+      "description": {
+        "uk": "Візьміть легкі гантелі в обидві руки та станьте рівно. Спокійно пройдіть невелику відстань, тримаючи плечі розслабленими, а корпус стабільним. Поставте гантелі, не кидаючи їх.",
+        "en": "Hold a light dumbbell in each hand and stand tall. Walk a short distance at an easy pace, keeping your shoulders relaxed and torso steady. Set the dumbbells down carefully."
+      },
+      "image": "images/farmer_carry.jpeg"
+    }
+  ]
+}

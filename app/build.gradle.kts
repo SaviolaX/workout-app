@@ -1,3 +1,7 @@
+import groovy.json.JsonSlurper
+import org.gradle.api.file.DirectoryProperty
+import javax.xml.stream.XMLOutputFactory
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -56,7 +60,58 @@ android {
 
 kotlin { jvmToolchain(17) }
 
+// Only explicitly reviewed submissions are packaged.
+abstract class GenerateProgramResources : DefaultTask() {
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val source: DirectoryProperty
+    @get:OutputDirectory abstract val output: DirectoryProperty
+
+    @TaskAction fun generate() {
+        val folder = source.get().asFile
+        val destination = output.get().asFile
+        destination.deleteRecursively()
+        val program = JsonSlurper().parse(folder.resolve("program.json")) as Map<*, *>
+        val exercises = program["exercises"] as List<*>
+        val translations = mutableMapOf<String, Map<*, *>>()
+        translations["program_${folder.name}"] = program["name"] as Map<*, *>
+        for (item in exercises) {
+            val exercise = item as Map<*, *>
+            val key = exercise["id"] as String
+            require(key.matches(Regex("[a-z][a-z0-9_]*")))
+            translations[key] = exercise["name"] as Map<*, *>
+            translations["${key}_cue"] = exercise["description"] as Map<*, *>
+            require(exercise["image"] == "images/$key.jpeg")
+            val image = folder.resolve("images/$key.jpeg")
+            require(image.isFile) { "Missing program artwork: $image" }
+            image.copyTo(destination.resolve("drawable-nodpi/exercise_$key.jpg"))
+        }
+        for ((language, directory) in mapOf("en" to "values", "uk" to "values-uk")) {
+            val file = destination.resolve("$directory/${folder.name}.xml")
+            file.parentFile.mkdirs()
+            file.writer().use { writer ->
+                val xml = XMLOutputFactory.newFactory().createXMLStreamWriter(writer)
+                xml.writeStartElement("resources")
+                for ((key, text) in translations) {
+                    xml.writeStartElement("string")
+                    xml.writeAttribute("name", key)
+                    xml.writeCharacters((text[language] as String).replace("'", "\\'"))
+                    xml.writeEndElement()
+                }
+                xml.writeEndElement()
+                xml.close()
+            }
+        }
+    }
+}
+
+val reviewedPrograms = listOf("morning_low_impact", "dumbbell_home")
 androidComponents.onVariants { variant ->
+    for (id in reviewedPrograms) {
+        val resources = tasks.register<GenerateProgramResources>("generate_${variant.name}_${id}_resources") {
+            source.set(rootProject.layout.projectDirectory.dir("programs/$id"))
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(resources, GenerateProgramResources::output)
+    }
     val manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
     val testName = "test${variant.name.replaceFirstChar(Char::uppercaseChar)}UnitTest"
     tasks.withType<Test>().matching { it.name == testName }.configureEach {

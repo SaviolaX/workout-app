@@ -1,14 +1,32 @@
 # Releases and application updates
 
-Status: [0.4.0](https://github.com/SaviolaX/workout-app/releases/tag/v0.4.0) is published. From 0.3.1, check for the update in Settings. For a manual upgrade, install `workout-0.4.0.apk` over the existing app. The identical `workout.apk` remains available for installed update clients; the checksum file covers both names. Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
+Latest stable release: [0.5.0 (code 7)](https://github.com/SaviolaX/workout-app/releases/tag/v0.5.0). In a signed release build from 0.3.1 onward, check for updates in Settings, download the update and confirm installation. For a manual upgrade, install [workout-0.5.0.apk](https://github.com/SaviolaX/workout-app/releases/download/v0.5.0/workout-0.5.0.apk) over the existing release. The in-app updater uses the identical `workout.apk`; `workout.apk.sha256` covers both filenames.
 
-## Branches and authorization
+## 0.5.0 release record
 
-Candidate 0.5.0 (code 7) updates 0.4.0 in place. Proposed release notes: create and edit offline programs, run timed or repetition workouts with background controls and interruption recovery, manage personal exercises with local images, and browse recorded sessions by date or calendar. The bilingual built-in catalog now includes 20 exercises. Older history keeps its recorded values; previous versions did not measure per-set rest.
+[PR #6](https://github.com/SaviolaX/workout-app/pull/6) shipped offline program editing, background workout controls and recovery, personal exercises with local images, and session history with filters and a calendar. The bilingual catalog contains 20 built-in exercises. For older sessions, history leaves unmeasured rest times unknown.
+
+The [publication workflow](https://github.com/SaviolaX/workout-app/actions/runs/51025452651) succeeded for tag `v0.5.0` at `271d339`. Both published APKs passed `sha256sum -c` and `cmp`. `release.json` matched the downloaded bytes (10,024,876; SHA-256 `fc80a693af63ad4491f6da04326769e56a15092f5a4db7d24cca58a1876647a8`). `aapt2` confirmed `dev.saviola.personalworkout`, version 0.5.0/code 7; `apksigner` verified the release signer documented below.
 
 Candidate verification: release guard fixtures, debug assembly, JVM tests, debug/release lint and a signed release build passed. `aapt2 dump badging` and `apksigner verify --print-certs` confirmed the stable package, code 7 and existing release signer. On an isolated API 30 emulator, installed the checksum-verified published 0.4.0, selected dark appearance and installed the signed candidate with `adb install -r`. First-install time and the dark selection were retained; cold launch, custom exercise library and History calendar entry passed. This was a manual candidate upgrade, not a live stable-channel download. No candidate installation on the owner’s phone.
 
 **0.3.1 (code 5)** is the first published version with the install action. The 0.3.0 workflow built and signed the APK but stopped before creating a release. Its tag remains unchanged. See [M0.16](../PLAN.md) for the device verification record.
+
+## 0.6.0 candidate
+
+Version 0.6.0 (code 8) includes the two illustrated offline programs, workout narration and countdowns, the current-rest extension, progress statistics and local backup/restore. On upgrade the pre-submission catalog and programs using its exercises are retired. History and personal exercise records remain local. The latest published version is still 0.5.0.
+
+## Post-0.5.0 release rehearsal
+
+On 2026-12-28, the API 30 emulator started with the checksum-verified published 0.5.0 APK: no saved programs and the old exercise library. `adb -e install -r` installed a local signed rehearsal build with temporary Gradle version overrides (0.6.0/code 8). The original install timestamp was unchanged. On launch the Programs screen showed the two submitted workouts and the library showed 17 exercises. One cold launch took 372 ms; the exercise screen sampled 47,949 KiB total PSS. These are observations, not performance thresholds. The temporary emulator install was removed. No stable-channel download of an unpublished update was attempted.
+
+`aapt2 dump permissions` on the signed APK showed the seven declared platform permissions (Internet, foreground service and its special-use type, notifications, vibration, wake lock and package installation) and AndroidX's app-private signature receiver permission. `apksigner verify --print-certs` matched the documented signer. Standard Android backups are disabled; Android 12+ extraction rules also exclude app data from cloud backup and device transfer. User-selected local archives remain available. UI.1 covers two font scales, contrast and touch targets on API 30; TalkBack remains deferred. Release lint reported zero errors and 13 warnings.
+
+**License inventory:** The resolved `:app:releaseRuntimeClasspath` contained 138 external Maven components including platform/variant metadata. AndroidX, Kotlin, coroutines, JetBrains annotations, Okio, JSpecify and Guava ListenableFuture declare Apache-2.0 (Guava inherits its parent POM's license). The DataStore repackaging of protobuf declares BSD-3-Clause. The APK contains Apache license text under `META-INF/androidx/` and the [protobuf notice](../app/src/main/assets/licenses/protobuf.txt) in `assets/licenses/`. The two program submissions supply the 16 reviewed JPEGs under the [owner's recorded permission](../programs/README.md). No prototype browser assets are bundled. Recheck the resolved licenses and packaged notices whenever dependencies or media change.
+
+## Branches and authorization
+
+Source and distribution repository: public `SaviolaX/workout-app`. If it becomes private, stop and agree on public release-only distribution or manual authenticated download; never ship a GitHub token.
 
 Follow the [agent workflow](../AGENTS.md). Work on develop; main receives only owner-authorized release PRs. In this single-maintainer repository the owner can review their own PR diff and merge after required CI succeeds. GitHub requires the PR and check, but zero approving reviews from other accounts. Direct pushes, force pushes and deletion remain blocked, with no bypass actors. The owner must approve the specific scope, commit and version; development approval does not count.
 

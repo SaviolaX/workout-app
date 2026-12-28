@@ -13,7 +13,19 @@ import java.util.UUID
 /** Only generated filenames are stored in Room. No URI grant is needed after import. */
 class ExerciseImages(private val context: Context) {
     private val directory get() = File(context.filesDir, "exercise-images")
-    private fun file(key: String) = key.takeIf { filename.matches(it) }?.let { File(directory, it) }
+    internal fun file(key: String) = key.takeIf { filename.matches(it) }?.let { File(directory, it) }
+
+    internal fun restore(bytes: ByteArray): String {
+        directory.mkdirs()
+        val target = File(directory, "${UUID.randomUUID()}.png")
+        try {
+            target.outputStream().use { it.write(bytes); it.fd.sync() }
+        } catch (e: IOException) {
+            target.delete()
+            throw e
+        }
+        return target.name
+    }
 
     suspend fun read(key: String): Bitmap? = withContext(Dispatchers.IO) {
         file(key)?.let { BitmapFactory.decodeFile(it.path) }
@@ -59,7 +71,7 @@ class ExerciseImages(private val context: Context) {
         file(key)?.delete()
     }
 
-    private companion object {
+    internal companion object {
         val filename = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.png")
     }
 }

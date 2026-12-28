@@ -1,0 +1,128 @@
+package dev.saviola.personalworkout.data
+
+import android.graphics.Bitmap
+import dev.saviola.personalworkout.domain.*
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class WorkoutBackupsTest {
+    private val context = RuntimeEnvironment.getApplication()
+    private val db = WorkoutDatabase.open(context)
+    private val store = LocalWorkouts(db)
+    private val images = ExerciseImages(context)
+    private val custom = ExerciseDefinition("custom:one", "Жим", "Instructions", "strength", "bar",
+        false, false, true, null)
+    private val builtin = custom.copy(id = "builtin:squat", name = "squat")
+    private val backups = WorkoutBackups(context, store, listOf(builtin))
+    private val program = WorkoutProgram(ProgramDetails("p", "Routine", 30, 2, 1, 2), listOf(
+        ProgramEntry("item", custom.id, WorkMode.Repetitions, 5, 2, 60, 2.5, "My note"),
+        ProgramEntry("other", builtin.id, WorkMode.Repetitions, 8, 1, 0)))
+    private val session = SessionRecord(SessionDetails("s", "deleted", "Old program", 0, 5000,
+        "1969-12-31", "America/New_York", SessionStatus.Interrupted), listOf(
+        PerformedStep("gone", "custom:deleted", "Old exercise", 1, 1, WorkMode.Repetitions, 10,
+            StepStatus.Completed, 100, 3, null, null)))
+    private val empty = BackupRecords(emptyList(), emptyList(), emptyList())
+
+    @After fun close() = db.close()
+
+    private suspend fun export(): ByteArray {
+        val stream = ByteArrayOutputStream()
+        backups.export { stream }
+        return stream.toByteArray()
+    }
+
+    private fun recordBytes(data: BackupRecords) = ByteArrayOutputStream().apply {
+        BackupRecordsV1.write(data, this)
+    }.toByteArray()
+
+    private fun archive(vararg entries: Pair<String, ByteArray>) = ByteArrayOutputStream().apply {
+        ZipOutputStream(this).use { zip ->
+            for ((name, bytes) in entries) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(bytes)
+            }
+        }
+    }.toByteArray()
+
+    @Test fun roundTripRestoresOrderArchivedReferencesHistoryAndPrivateImage() = runBlocking {
+        val emptyArchive = export()
+        val png = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(4, 5, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        val originalKey = images.restore(png)
+        store.saveExercise(builtin)
+        store.saveExercise(custom.copy(media = originalKey))
+        store.saveProgram(program)
+        store.saveProgram(program.copy(details = program.details.copy(id = "new"), entries = emptyList()))
+        store.saveExercise(custom.copy(media = originalKey, archived = true))
+        store.recordSession(session)
+        val bytes = export()
+        backups.restore(backups.preview { emptyArchive.inputStream() })
+        assertTrue(store.programs().isEmpty())
+        assertNull(images.read(originalKey))
+        val preview = backups.preview { bytes.inputStream() }
+        assertEquals(listOf(2, 1, 1, 1), listOf(preview.programs, preview.exercises, preview.sessions, preview.images))
+        assertNull(store.session("s"))
+        backups.restore(preview)
+        assertEquals(listOf("new", "p"), store.programs().map { it.id })
+        assertEquals(program, store.program("p"))
+        assertEquals(session, store.session("s"))
+        val restored = store.exercises().single { it.id == custom.id }
+        assertEquals(custom.copy(archived = true), restored.copy(media = null))
+        assertNotEquals(originalKey, restored.media)
+        assertArrayEquals(png, images.file(restored.media!!)!!.readBytes())
+    }
+
+    @Test fun lateInsertFailureRollsBackAndActiveCheckpointPreventsReplacement() = runBlocking {
+        store.recordSession(session)
+        val preview = backups.preview { archive("records.bin" to recordBytes(empty.copy(sessions = listOf(
+            session.copy(details = session.details.copy(id = "new")))))).inputStream() }
+        db.openHelper.writableDatabase.execSQL("CREATE TRIGGER fail_restore BEFORE INSERT ON sessions " +
+            "BEGIN SELECT RAISE(ABORT, 'fixture'); END")
+        assertTrue(runCatching { backups.restore(preview) }.isFailure)
+        assertEquals(session, store.session("s"))
+        db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_restore")
+        store.startWorkout(ActiveWorkout("active", program, emptyMap(), PlayerState(Phase.RepWork)), 0, java.time.ZoneId.of("UTC"))
+        assertTrue(runCatching { backups.restore(preview) }.isFailure)
+        assertEquals(session, store.session("s"))
+        assertEquals("active", store.activeWorkout()?.id)
+    }
+
+    @Test fun refusesInvalidFilesBeforeAnyChange() = runBlocking {
+        store.recordSession(session)
+        val valid = export()
+        val futureVersion = recordBytes(empty).also { it[7] = 2 }
+        val oversizedString = ByteArrayOutputStream().apply {
+            DataOutputStream(this).apply { writeInt(0x5057424B); writeInt(1); writeInt(1); writeInt(Int.MAX_VALUE) }
+        }.toByteArray()
+        val key = "01234567-1234-1234-1234-0123456789ab.png"
+        val media = recordBytes(empty.copy(exercises = listOf(custom.copy(media = key))))
+        val invalid = listOf(
+            byteArrayOf(1, 2), valid.copyOf(valid.size / 2),
+            archive("records.bin" to futureVersion), archive("records.bin" to oversizedString),
+            archive("records.bin" to recordBytes(empty.copy(exercises = listOf(custom, custom)))),
+            archive("records.bin" to recordBytes(empty.copy(programs = listOf(program)))),
+            archive("records.bin" to media), archive("records.bin" to media, "images/$key" to byteArrayOf(1)),
+            archive("records.bin" to recordBytes(empty), "images/../other" to byteArrayOf(1)),
+            archive("records.bin" to ByteArray(8 * 1024 * 1024 + 1)),
+        )
+        for ((index, bytes) in invalid.withIndex()) {
+            assertTrue("Fixture $index", runCatching { backups.preview { bytes.inputStream() } }.isFailure)
+        }
+        assertEquals(session, store.session("s"))
+    }
+}

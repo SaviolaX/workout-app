@@ -30,6 +30,7 @@ data class PlayerState(
     val elapsedMillis: Long = 0,
     val paused: Boolean = false,
     val revision: Long = 0,
+    val extendedRestMillis: Long? = null,
 ) {
     val finished get() = phase == Phase.Completed || phase == Phase.Cancelled || phase == Phase.Interrupted
 }
@@ -39,6 +40,7 @@ sealed interface PlayerAction {
     data object Pause : PlayerAction
     data object Resume : PlayerAction
     data object Skip : PlayerAction
+    data object ExtendRest : PlayerAction
     data object Cancel : PlayerAction
     data object FinishInterrupted : PlayerAction
     data class Confirm(val reps: Int, val weightKg: Double?) : PlayerAction
@@ -59,6 +61,7 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
         private set
 
     val remainingMillis: Long? get() = durationMillis()?.minus(state.elapsedMillis)
+    val phaseDeadlineMillis: Long? get() = if (state.paused) null else remainingMillis?.plus(lastTime)
 
     fun recover(checkpoint: PlayerState) {
         require(!checkpoint.finished && checkpoint.index in plan.sets.indices)
@@ -72,7 +75,7 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
     private fun durationMillis(): Long? = when (state.phase) {
         Phase.Preparation -> plan.program.preparationSeconds * 1000L
         Phase.TimedWork -> plan.sets[state.index].entry.target * 1000L
-        Phase.Rest -> plan.sets[state.index].entry.restSeconds * 1000L
+        Phase.Rest -> state.extendedRestMillis ?: (plan.sets[state.index].entry.restSeconds * 1000L)
         else -> null
     }
 
@@ -82,7 +85,7 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
         require(now >= lastTime) { "Monotonic clock moved backwards" }
         val delta = Math.subtractExact(now, lastTime)
         lastTime = now
-        val before = state.revision
+        val before = state
         return buildList {
             if (!state.paused) advance(delta, this)
             if (revision == state.revision && !state.finished) {
@@ -92,6 +95,10 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
                     PlayerAction.Pause -> if (!state.paused) setPaused(true)
                     PlayerAction.Resume -> if (state.paused) setPaused(false)
                     PlayerAction.Skip -> if (!state.paused) next(StepStatus.Skipped, null, this)
+                    PlayerAction.ExtendRest -> if (state.phase == Phase.Rest && !state.paused) {
+                        state = state.copy(extendedRestMillis = checkNotNull(durationMillis()) + 15_000L,
+                            revision = state.revision + 1)
+                    }
                     is PlayerAction.Confirm -> if (!state.paused && state.phase == Phase.RepWork &&
                         action.reps >= 0 && (action.weightKg == null || (action.weightKg.isFinite() && action.weightKg >= 0))) {
                         next(StepStatus.Completed, action, this)
@@ -99,7 +106,9 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
                     PlayerAction.Tick -> Unit
                 }
             }
-            if (state.revision != before && !state.finished && !state.paused) add(PlayerEffect.Cue(state.phase))
+            if ((state.phase != before.phase || state.index != before.index) && !state.finished) {
+                add(PlayerEffect.Cue(state.phase))
+            }
         }
     }
 

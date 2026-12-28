@@ -1,4 +1,5 @@
 <resources>
+    <string name="recorded_sessions">Recorded workouts</string>
     <string name="workout_calendar">Calendar</string>
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
@@ -21,4 +22,13 @@
     <string name="rest_not_recorded">Rest time not recorded</string>
     <string name="history_reps">Confirmed repetitions: %1$d</string>
     <string name="history_weight">Recorded weight: %1$s kg</string>
+    <string name="workout_progress">Progress</string>
+    <string name="back_progress">Back to progress</string>
+    <string name="progress_workouts">Completed workouts: %1$d</string>
+    <string name="progress_work">Recorded work across all workouts: %1$s s</string>
+    <string name="no_exercise_progress">No recorded exercise sets yet.</string>
+    <string name="progress_trend">Completed sets by session, newest first</string>
+    <string name="progress_session">%1$s · %2$s</string>
+    <string name="progress_sets">Completed sets: %1$d</string>
+    <string name="progress_weight">Heaviest recorded weight: %1$s kg</string>
 </resources>

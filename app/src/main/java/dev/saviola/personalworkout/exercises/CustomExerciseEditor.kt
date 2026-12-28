@@ -87,8 +87,8 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
     Column(Modifier.verticalScroll(rememberScrollState())) {
         OutlinedTextField(name, { name = it }, enabled = !busy, singleLine = true, label = { Text(stringResource(R.string.exercise_name)) })
         OutlinedTextField(instructions, { instructions = it }, enabled = !busy, label = { Text(stringResource(R.string.exercise_instructions)) })
-        val categories = catalog.map { it.category }.distinct()
-        val tools = catalog.map { it.equipment }.distinct()
+        val categories = exerciseCategories
+        val tools = exerciseEquipment
         FilterMenu(R.string.all_categories, categories, categories.find { resources.getResourceEntryName(it) == category } ?: 0,
             includeAll = false) { category = resources.getResourceEntryName(it) }
         FilterMenu(R.string.all_equipment, tools, tools.find { resources.getResourceEntryName(it) == equipment } ?: 0,

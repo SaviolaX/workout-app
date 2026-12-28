@@ -1,7 +1,16 @@
 <resources>
+    <string name="create_program_hint">Натисніть «+» на нижній панелі, щоб створити першу програму.</string>
+    <string name="program_settings">Параметри програми</string>
+    <string name="editor_exercises">Вправи: %1$d</string>
+    <string name="editor_entry_title">%1$d. %2$s</string>
+    <string name="save_program_prompt">Зберегти програму?</string>
+    <string name="dont_save">Не зберігати</string>
+    <string name="save">Зберегти</string>
+    <string name="program_actions">Дії з програмою «%1$s»</string>
     <string name="create_program">Створити програму</string>
     <string name="program_name">Назва програми</string>
-    <string name="preparation">Підготовка (секунди)</string>
+    <string name="preparation">Відлік до старту (секунди)</string>
+    <string name="preparation_hint">Час на підготовку перед першою вправою. Вкажіть 0, щоб почати одразу.</string>
     <string name="rounds">Кола</string>
     <string name="sets">Підходи</string>
     <string name="seconds_target">Тривалість (секунди)</string>
@@ -21,5 +30,6 @@
     <string name="delete_program">Видалити «%1$s»?</string>
     <string name="empty_draft">Порожню чернетку можна зберегти. Перед тренуванням додайте вправу.</string>
     <string name="program_error">Не вдалося отримати доступ до збережених програм.</string>
-    <string name="invalid_program">Введіть назву. Підготовка й відпочинок: 0–3600 секунд; підходи й кола: 1–100; секунди або повторення: 1–86400; вага: невід’ємне число. Максимум 10000 підходів за всі кола.</string>
+    <string name="program_name_required">Введіть назву програми.</string>
+    <string name="invalid_program">Підготовка й відпочинок: 0–3600 секунд; підходи й кола: 1–100; секунди або повторення: 1–86400; вага: невід’ємне число. Максимум 10000 підходів за всі кола.</string>
 </resources>

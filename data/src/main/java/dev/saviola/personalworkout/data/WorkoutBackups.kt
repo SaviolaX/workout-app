@@ -1,0 +1,147 @@
+package dev.saviola.personalworkout.data
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import dev.saviola.personalworkout.domain.ExerciseDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import java.io.*
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+class BackupPreview internal constructor(
+    internal val records: BackupRecords,
+    internal val media: Map<String, ByteArray>,
+) {
+    val programs get() = records.programs.size
+    val exercises get() = records.exercises.size
+    val sessions get() = records.sessions.size
+    val images get() = media.size
+}
+
+class WorkoutBackups(context: Context, private val store: LocalWorkouts,
+    private val bundled: List<ExerciseDefinition>) {
+    private val images = ExerciseImages(context)
+    private val cache = context.cacheDir
+
+    suspend fun export(destination: () -> OutputStream) = withContext(Dispatchers.IO) {
+        val archive = File.createTempFile("workout-export-", ".zip", cache)
+        try {
+            val records = store.backupRecords()
+            ZipOutputStream(archive.outputStream().buffered()).use { zip ->
+                zip.putNextEntry(ZipEntry(RECORDS))
+                val bounded = LimitedOutput(zip, MAX_RECORD_BYTES)
+                BackupRecordsV1.write(records, bounded)
+                var total = bounded.written
+                for (key in records.exercises.mapNotNull { it.media }.distinct()) {
+                    val file = requireNotNull(images.file(key))
+                    zip.putNextEntry(ZipEntry("images/$key"))
+                    val image = LimitedOutput(zip, minOf(MAX_IMAGE_BYTES, MAX_TOTAL_BYTES - total))
+                    file.inputStream().use { it.copyTo(image) }
+                    total += image.written
+                }
+            }
+            // Never replace a selected document with an archive we cannot read back.
+            readArchive(archive)
+            destination().use { out -> archive.inputStream().use { it.copyTo(out) } }
+            Unit
+        } finally {
+            archive.delete()
+        }
+    }
+
+    suspend fun preview(source: () -> InputStream): BackupPreview = withContext(Dispatchers.IO) {
+        val archive = File.createTempFile("workout-preview-", ".zip", cache)
+        try {
+            archive.outputStream().use { out -> source().use { it.copyTo(LimitedOutput(out, MAX_FILE_BYTES)) } }
+            readArchive(archive)
+        } finally {
+            archive.delete()
+        }
+    }
+
+    /** Restore the exact bytes previewed, even if the selected document has since changed. */
+    suspend fun restore(preview: BackupPreview) = withContext(Dispatchers.IO + NonCancellable) {
+        val newKeys = mutableMapOf<String, String>()
+        val oldKeys = try {
+            for ((key, bytes) in preview.media) newKeys[key] = images.restore(bytes)
+            val records = preview.records
+            val remapped = records.exercises.map { it.copy(media = it.media?.let(newKeys::getValue)) }
+            store.replaceRecords(records.copy(exercises = remapped), bundled)
+        } catch (failure: Exception) {
+            newKeys.values.forEach { images.remove(it) }
+            throw failure
+        }
+        oldKeys.forEach { images.remove(it) }
+    }
+
+    private fun readArchive(file: File): BackupPreview {
+        require(file.length() in 1..MAX_FILE_BYTES)
+        return ZipFile(file).use { zip ->
+            require(zip.size() in 1..1025)
+            val names = mutableSetOf<String>()
+            val media = mutableMapOf<String, ByteArray>()
+            var records: BackupRecords? = null
+            var total = 0L
+            for (entry in zip.entries()) {
+                require(names.add(entry.name))
+                val key = entry.name.removePrefix("images/")
+                val isRecords = entry.name == RECORDS
+                require(isRecords || (entry.name.startsWith("images/") && ExerciseImages.filename.matches(key)))
+                val limit = if (isRecords) MAX_RECORD_BYTES else MAX_IMAGE_BYTES
+                require(entry.size in 1..limit && total + entry.size <= MAX_TOTAL_BYTES)
+                total += entry.size
+                val bytes = ByteArray(entry.size.toInt())
+                DataInputStream(zip.getInputStream(entry)).use {
+                    it.readFully(bytes)
+                    require(it.read() == -1 && CRC32().apply { update(bytes) }.value == entry.crc)
+                }
+                if (isRecords) records = BackupRecordsV1.read(bytes.inputStream())
+                else {
+                    validateImage(bytes)
+                    media[key] = bytes
+                }
+            }
+            val data = requireNotNull(records)
+            data.validate(bundled)
+            require(media.keys == data.exercises.mapNotNull { it.media }.toSet())
+            BackupPreview(data, media)
+        }
+    }
+
+    private fun validateImage(bytes: ByteArray) {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        // The image importer samples down to at most 1025 px (rounding odd source dimensions).
+        require(bounds.outMimeType == "image/png" && bounds.outWidth in 1..1025 && bounds.outHeight in 1..1025)
+        requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)).recycle()
+    }
+
+    private companion object {
+        const val RECORDS = "records.bin"
+        const val MAX_RECORD_BYTES = 8L * 1024 * 1024
+        const val MAX_IMAGE_BYTES = 8L * 1024 * 1024
+        const val MAX_TOTAL_BYTES = 32L * 1024 * 1024
+        const val MAX_FILE_BYTES = MAX_TOTAL_BYTES + 1024 * 1024
+    }
+}
+
+private class LimitedOutput(private val target: OutputStream, private val limit: Long) : OutputStream() {
+    var written = 0L
+        private set
+
+    override fun write(b: Int) {
+        require(written < limit)
+        target.write(b)
+        written++
+    }
+
+    override fun write(bytes: ByteArray, offset: Int, length: Int) {
+        require(written + length <= limit)
+        target.write(bytes, offset, length)
+        written += length
+    }
+}

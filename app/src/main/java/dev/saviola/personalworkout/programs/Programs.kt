@@ -2,29 +2,47 @@ package dev.saviola.personalworkout.programs
 
 import android.database.sqlite.SQLiteException
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.*
 import kotlinx.coroutines.launch
 
 internal class ProgramEditorState : ViewModel() {
     var draft by mutableStateOf<ProgramDraft?>(null)
+    private var original: ProgramDraft? = null
+    val hasUnsavedChanges get() = draft != null && draft != original
+
+    fun open(value: ProgramDraft) {
+        original = value
+        draft = value
+    }
+
+    fun close() {
+        draft = null
+        original = null
+    }
 }
 
 @Composable
 internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -> List<ExerciseDefinition>,
-    editor: ProgramEditorState, start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
+    editor: ProgramEditorState, askToSave: Boolean, dismissSavePrompt: () -> Unit,
+    start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
     var programs by remember { mutableStateOf<List<ProgramDetails>?>(null) }
     var exercises by remember { mutableStateOf(emptyList<ExerciseDefinition>()) }
     var refresh by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableIntStateOf(0) }
+    var error by remember(editor.draft?.id) { mutableIntStateOf(0) }
     var deleting by remember { mutableStateOf<ProgramDetails?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(refresh) {
@@ -46,12 +64,23 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             finally { busy = false }
         }
     }
-    fun close() { editor.draft = null; error = 0 }
+    fun close() { editor.close(); error = 0 }
     val draft = editor.draft
     BackHandler(enabled = draft != null) { if (!busy) close() }
-    if (error != 0) {
+    if (error != 0 && error != R.string.invalid_program) {
         Text(stringResource(error), color = MaterialTheme.colorScheme.error)
         if (error == R.string.program_error) Action(R.string.retry) { error = 0; refresh++ }
+    }
+    fun save(value: ProgramDraft) {
+        val program = value.validated()
+        if (program == null) error = R.string.invalid_program
+        else perform { repository.saveProgram(program); close() }
+    }
+    if (draft != null && askToSave && !busy) {
+        AlertDialog(onDismissRequest = dismissSavePrompt,
+            title = { Text(stringResource(R.string.save_program_prompt)) },
+            confirmButton = { Action(R.string.save) { dismissSavePrompt(); save(draft) } },
+            dismissButton = { Action(R.string.dont_save) { dismissSavePrompt(); close() } })
     }
     val saved = programs
     if (busy || saved == null) {
@@ -59,38 +88,59 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         return
     }
     if (draft != null) {
-        ProgramEditor(draft, exercises, change = { editor.draft = it; error = 0 }, save = {
-            val program = draft.validated()
-            if (program == null) error = R.string.invalid_program
-            else perform { repository.saveProgram(program); close() }
-        }, cancel = ::close)
+        ProgramEditor(draft, exercises, invalid = error == R.string.invalid_program, change = { updated ->
+            editor.draft = updated
+            if (error != R.string.invalid_program || draft.name.isNotBlank() || updated.name.isNotBlank()) error = 0
+        }, save = { save(draft) }, cancel = ::close)
         return
     }
-    Action(R.string.create_program) { editor.draft = ProgramDraft() }
-    if (saved.isEmpty()) Text(stringResource(R.string.no_programs))
-    LazyColumn {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+        if (saved.isEmpty()) item {
+            Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    Text(stringResource(R.string.no_programs), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.create_program_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         itemsIndexed(saved, key = { _, program -> program.id }) { index, details ->
             val copyName = stringResource(R.string.copy_name, details.name)
-            Text(details.name, style = MaterialTheme.typography.titleMedium)
-            Button(onClick = {
-                perform {
-                    repository.program(details.id)?.let {
-                        if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
+            OutlinedCard(modifier = Modifier.fillMaxWidth().testTag(details.id)) {
+                Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(details.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        Box {
+                            var expanded by remember { mutableStateOf(false) }
+                            IconButton(onClick = { expanded = true }) {
+                                Icon(painterResource(R.drawable.more_vertical),
+                                    contentDescription = stringResource(R.string.program_actions, details.name))
+                            }
+                            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                                fun select(action: () -> Unit) { expanded = false; action() }
+                                DropdownMenuItem(text = { Text(stringResource(R.string.edit_item)) }, onClick = {
+                                    select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it)) } } }
+                                })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.duplicate_program_item)) }, onClick = {
+                                    select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it).duplicate(copyName)) } } }
+                                })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, enabled = index > 0,
+                                    onClick = { select { perform { repository.moveProgram(details.id, -1) } } })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, enabled = index < saved.lastIndex,
+                                    onClick = { select { perform { repository.moveProgram(details.id, 1) } } })
+                                HorizontalDivider()
+                                DropdownMenuItem(text = { Text(stringResource(R.string.remove_item)) },
+                                    onClick = { select { deleting = details } })
+                            }
+                        }
                     }
+                    Button(onClick = {
+                        perform {
+                            repository.program(details.id)?.let {
+                                if (it.entries.isEmpty()) error = R.string.empty_draft else start(it, exercises)
+                            }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.player_start)) }
                 }
-            }) { Text(stringResource(R.string.player_start)) }
-            Row {
-                Action(R.string.edit_item) {
-                    perform { editor.draft = repository.program(details.id)?.let(::ProgramDraft) }
-                }
-                Action(R.string.duplicate_program_item) {
-                    perform { editor.draft = repository.program(details.id)?.let { ProgramDraft(it).duplicate(copyName) } }
-                }
-                Action(R.string.remove_item) { deleting = details }
-            }
-            Row {
-                Action(R.string.move_up, index > 0) { perform { repository.moveProgram(details.id, -1) } }
-                Action(R.string.move_down, index < saved.lastIndex) { perform { repository.moveProgram(details.id, 1) } }
             }
         }
     }

@@ -23,8 +23,13 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.saviola.personalworkout.data.WorkoutBackups
 import dev.saviola.personalworkout.programs.ProgramEditorState
 import dev.saviola.personalworkout.settings.CueOption
+import dev.saviola.personalworkout.settings.BackupControls
+import dev.saviola.personalworkout.settings.BackupState
 import dev.saviola.personalworkout.designsystem.WorkoutTheme
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
@@ -50,6 +55,12 @@ class MainActivity : AppCompatActivity() {
         val settings = (application as WorkoutApplication).appearance
         val checks = (application as WorkoutApplication).updateChecks
         val programEditor = ViewModelProvider(this)[ProgramEditorState::class.java]
+        val app = application as WorkoutApplication
+        val backupState = ViewModelProvider(this, viewModelFactory {
+            initializer {
+                BackupState(WorkoutBackups(app, app.workouts, catalog.map { it.definition(app.resources) }), app.contentResolver)
+            }
+        })[BackupState::class.java]
         val training = (application as WorkoutApplication).training
         lifecycleScope.launch { checks.check(manual = false) }
         setContent {
@@ -82,14 +93,24 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.System -> isSystemInDarkTheme()
             }
             WorkoutTheme(dark) {
-                androidx.compose.runtime.SideEffect { training.cues = appearance.cues }
+                androidx.compose.runtime.SideEffect {
+                    training.cues = appearance.cues
+                    androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
                 WorkoutApp(appearance.theme, language,
                     programs = (application as WorkoutApplication).workouts,
                     sessionLog = (application as WorkoutApplication).workouts::sessionLog,
+                    progress = (application as WorkoutApplication).workouts::progress,
                     session = (application as WorkoutApplication).workouts::session,
                     editor = programEditor,
                     training = training,
                     cueControls = {
+                        CueOption(R.string.workout_voice, appearance.cues.voice) { enabled ->
+                            save({ settings.setVoice(enabled) }, { failed = true })
+                        }
                         CueOption(R.string.workout_sound, appearance.cues.sound) { enabled ->
                             save({ settings.setSound(enabled) }, { failed = true })
                         }
@@ -104,8 +125,9 @@ class MainActivity : AppCompatActivity() {
                             onCheck = { lifecycleScope.launch { checks.check(manual = true) } },
                             configure = { auto, days -> lifecycleScope.launch { checks.configure(auto, days) } })
                     },
+                    backupControls = { BackupControls(backupState) { programEditor.close() } },
                     loadExercises = {
-                        (application as WorkoutApplication).workouts.loadBundledCatalog(catalog.map { it.definition(resources) })
+                        app.loadCatalog(resources)
                     },
                     saveExercise = (application as WorkoutApplication).workouts::saveCustomExercise,
                     onTheme = { save({ settings.setTheme(it) }, { failed = true }) },

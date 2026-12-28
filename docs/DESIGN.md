@@ -7,16 +7,30 @@ Implemented foundation: the shared Material 3 theme has teal primary colors, sys
 ## Structure
 
 - Programs: default landing screen, saved program list, create/edit/duplicate/delete, and prominent Start action.
+  With no saved programs, a short hint points to the bottom bar’s Create button. With saved programs the list starts directly with the first card.
+  Each card shows its name and Start button; an overflow menu groups editing, duplication, moving and confirmed deletion.
+  The editor separates program settings from numbered exercise cards. Move controls sit beside each card title; adding an exercise scrolls to its card. Cancel stays above the scrolling fields, and Add and Save stay below them.
 - Exercises: searchable local list, filter and detail page with images, technique and add-to-program action.
-- Training: focused full-screen session with phase label, large remaining time or target reps, static exercise media, sets/round position, next exercise, and accessible pause/skip/end controls. Rep confirmation may show editable actual count/weight. Rest screen previews next exercise. Cancellation is explicit and confirms intent.
-- History: destinations for session list, calendar and progress chart as M2 is implemented.
-- Settings: language, light/dark/system, cues and backup once available.
+- Training: focused full-screen session with phase label, large remaining time or target reps, static exercise media, sets/round position, next exercise, and accessible pause/skip/end controls. Rep confirmation may show editable actual count/weight. The work card leads with the current exercise and remaining seconds or repetition target. The rest card pairs remaining seconds with the next exercise. Controls wrap above set details; each new phase or set starts at the top. Cancellation is explicit and confirms intent.
+  The final screen keeps the session outcome separate from set results. It counts completed sets against all planned sets across rounds and shows skipped sets separately from sets without a recorded outcome (including a set stopped mid-work).
+- History: Progress opens from the calendar header. Below the month, recorded workout cards show the saved program name, outcome and local timestamp. Opening a card shows the session summary above the individual set results.
+- Settings: four scrolling cards group appearance and language, workout signals, local backup and application updates.
+
+The fixed bottom bar uses icons only: Programs, Exercises, a prominent central Create program button, History and Settings. Each control has a localized accessibility name; the active destination has a selection indicator. Create reopens the current draft after visiting another section. Tapping Programs returns to the saved list: an untouched editor closes immediately; a changed draft offers Save or Don’t save. Save uses the editor’s validation and returns to the list on success. The workout player stays full-screen.
 
 Navigation should be predictable; back from active session must not silently stop it. Keep active session reachable and avoid unnecessary decorative elements, marketing, empty badges or repeated titles. Show honest empty/validation/error states. In prototype, unavailable features can be omitted rather than inert buttons; scaffold navigation only where task scope requires it.
 
-History’s calendar groups sessions by the local date recorded at workout start, even after travel. Month and weekday labels and the first day of the week follow the active locale. Marked dates have a dot and a spoken workout indicator. Selecting a date shows every session that day, independently of the history list’s program/outcome filters. Opening the calendar with a date filter starts on that date; returning from a session keeps the selected day.
+History’s calendar groups sessions by the local date recorded at workout start, even after travel. Month and weekday labels and the first day of the week follow the active locale. Marked dates have a dot and a spoken workout indicator. History opens on the current month even when empty. Selecting a day filters the list alongside program and outcome; choosing All dates restores the full date range. Returning from a session preserves the filters and list position.
+
+History → Progress covers all recorded sessions independently of the list filters. The workout count includes only completed sessions; work time includes measured exercise time even on skipped sets and in partial sessions, excluding rest. Choose an exercise to compare completed sets by session. Bars share a scale within that exercise. Each row shows measured work time and any confirmed reps and maximum recorded weight; opening the session shows individual sets and targets.
 
 ## Visual system
+
+Use the owner's clickable browser prototype as a visual reference for layout, navigation and control placement in native Compose screens. Its demo programs, settings, repetition timing and completion rules do not define Android behavior; the requirements and workout engine remain authoritative.
+
+The exercise library adapts Pulse's search-first layout and card grid to the native catalog. Cards wrap long names and show category and equipment; the grid adapts to available width. Search and filters show a result count, with a reset action when nothing matches.
+
+Each row stretches to its tallest card, including when larger fonts wrap Ukrainian names. Exercise details group the name and metadata above the local image, followed by instructions and badges for the supported tracking modes.
 
 Use Material 3 semantic color roles and centrally managed typography, spacing, shapes and iconography. Compose theme provides light/dark/system mode; use a single coherent palette for first version (proposed neutral charcoal/slate with teal accent, subject to owner preference). No arbitrary hard-coded colors or duplicated typography inside screens. Theme customization later should change token values, not copy UI. Ensure phase state uses text/icons as well as color. Prefer clear contrast and large controls (at least standard Android touch-target guidance), readable numeric timer and scaling at larger font sizes. Dynamic color and alternative accents may be added later.
 
@@ -26,10 +40,12 @@ Settings shows the installed version, manual check and persisted automatic check
 
 English default/fallback and Ukrainian (uk) translation from first UI implementation. Use Android string/plural resources and locale-aware formatting. Keep user-created names, notes and IDs unchanged. Natural Ukrainian translations, not transliteration; avoid assembling translated strings via concatenation. Provide language selection using the supported Android locale mechanism, with compatible fallback as needed; allow follow-system, English or Ukrainian. Test both languages and text expansion. Use local date/time formatting and clearly labeled kg, seconds, repetitions. Icons/media must not require baked-in English text.
 
+For built-in exercise names, prefer the term used for the same movement in contemporary Ukrainian coaching or physical therapy sources. Check the movement description: similar names can refer to different exercises. If no established Ukrainian term can be found, render the English name in Ukrainian letters. This review changes display labels, not stable exercise IDs or user-entered names.
+
 ## Exercise media and accessibility
 
-Every built-in exercise uses the same decorative, theme-tinted neutral icon. The localized name and instructions convey the exercise information to all users, including screen-reader users. Exercise-specific illustrations and their technique review are deferred.
+Program submissions supply local still images for movement review. Use the decorative, theme-tinted neutral icon when no image is available. The localized name and instructions must convey the movement independently of the image.
 
 For local animation experiments, the owner supplied [five test samples](../design/exercise-media/samples/): `jumping-jack-v2`, `mountain-climbers`, `push-ups`, `reverse-lunges` and `squats`. Each has an animated SVG and a GIF with the same basename. The owner identified ChatGPT Astra 6.3 as the generator and approved publishing the files in this repository. The samples are outside the Android source sets and are not bundled in the APK. Review the movements before using them as exercise guidance.
 
-Training signals should be configurable; visual state changes always supplement audio/vibration. Avoid flashing. Use local bundled cue files with valid rights, short sound signals and appropriate audio focus. Voice cues are optional later and must work offline or degrade to text/sound.
+Training signals are configurable. Spoken guidance announces workout transitions independently of the short tone and vibration. It uses an installed offline Android voice; when speech is unavailable, the player explains why and its visual controls remain usable.

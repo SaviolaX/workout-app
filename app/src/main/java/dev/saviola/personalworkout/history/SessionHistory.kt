@@ -2,9 +2,9 @@ package dev.saviola.personalworkout.history
 
 import android.database.sqlite.SQLiteException
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,19 +24,28 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspend (String) -> SessionRecord?) {
+internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspend (String) -> SessionRecord?,
+    loadProgress: suspend () -> WorkoutProgress) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var date by rememberSaveable { mutableStateOf<String?>(null) }
     var program by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf<SessionStatus?>(null) }
-    var calendar by rememberSaveable { mutableStateOf(false) }
+    val historyList = rememberLazyListState()
+    var progress by rememberSaveable { mutableStateOf(false) }
+    var exercise by rememberSaveable { mutableStateOf<String?>(null) }
     var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var retry by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf<List<SessionDetails>?>(null) }
     var record by remember(selected) { mutableStateOf<SessionRecord?>(null) }
     var failed by remember(selected, retry) { mutableStateOf(false) }
     val id = selected
-    BackHandler(id != null || calendar) { if (id != null) selected = null else calendar = false }
+    BackHandler(id != null || progress) {
+        when {
+            id != null -> selected = null
+            progress && exercise != null -> exercise = null
+            else -> progress = false
+        }
+    }
     LaunchedEffect(id, retry) {
         try {
             if (id == null) rows = log()
@@ -58,9 +67,8 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
             Button(onClick = { retry++ }) { Text(stringResource(R.string.retry)) }
         }
         id != null -> record?.let { SessionView(it, timestamp(it.details)) } ?: CircularProgressIndicator()
+        progress -> ProgressView(loadProgress, exercise, { exercise = it }, { progress = false }, ::timestamp) { selected = it }
         sessions == null -> CircularProgressIndicator()
-        calendar -> SessionCalendar(sessions, LocalDate.parse(day), { day = it.toString() },
-            { calendar = false }) { row -> HistoryRow(row, timestamp(row)) { selected = row.id } }
         else -> {
             val programs = remember(sessions) { sessions.distinctBy { it.programId }.associate { it.programId to it.programName } }
             val days = remember(sessions) { sessions.map { it.localDate }.distinct().sortedDescending() }
@@ -68,20 +76,36 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
                 (program == null || program == it.programId) && (date == null || date == it.localDate) &&
                     (status == null || status == it.status)
             } }
-            LazyColumn {
+            LazyColumn(state = historyList, verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                 item {
-                    TextButton(onClick = { date?.let { day = it }; calendar = true }) { Text(stringResource(R.string.workout_calendar)) }
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        itemVerticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(stringResource(R.string.workout_calendar), style = MaterialTheme.typography.titleLarge)
+                        OutlinedButton(onClick = { progress = true }) { Text(stringResource(R.string.workout_progress)) }
+                    }
                 }
+                item {
+                    SessionCalendar(sessions, LocalDate.parse(day), date?.let(LocalDate::parse)) {
+                        day = it.toString()
+                        date = day
+                    }
+                }
+                item { Text(stringResource(R.string.recorded_sessions), style = MaterialTheme.typography.titleLarge) }
                 if (sessions.isEmpty()) {
                     item { Text(stringResource(R.string.no_history)) }
                     return@LazyColumn
                 }
                 item {
-                    HistoryFilter(R.string.history_dates, days, date, { dates.format(LocalDate.parse(it)) }) { date = it }
+                    HistoryFilter(R.string.history_dates, days, date, { dates.format(LocalDate.parse(it)) }) {
+                        date = it
+                        if (it != null) day = it
+                    }
                     HistoryFilter(R.string.history_programs, programs.keys.toList(), program, { programs.getValue(it) }) { program = it }
                     HistoryFilter(R.string.history_statuses, SessionStatus.entries, status, { stringResource(it.label()) }) { status = it }
                 }
-                if (matches.isEmpty()) item { Text(stringResource(R.string.no_filtered_history)) }
+                if (matches.isEmpty()) item {
+                    Text(stringResource(if (date != null && date !in days) R.string.empty_day else R.string.no_filtered_history))
+                }
                 items(matches, key = { it.id }) { row ->
                     HistoryRow(row, timestamp(row)) { selected = row.id }
                 }
@@ -92,12 +116,13 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
 
 @Composable
 private fun HistoryRow(row: SessionDetails, timestamp: String, open: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = WorkoutSpacing.screen)) {
-        Text(row.programName, style = MaterialTheme.typography.titleMedium)
-        Text(timestamp)
-        Text(stringResource(row.status.label()))
+    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(WorkoutSpacing.screen)) {
+            Text(row.programName, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(row.status.label()))
+            Text(timestamp, style = MaterialTheme.typography.bodySmall)
+        }
     }
-    HorizontalDivider()
 }
 
 private fun SessionStatus.label() = when (this) {
@@ -126,12 +151,17 @@ private fun SessionView(session: SessionRecord, timestamp: String) {
     val locale = LocalConfiguration.current.locales[0]
     val number = remember(locale) { NumberFormat.getNumberInstance(locale) }
     val completed = remember(session) { session.steps.count { it.status == StepStatus.Completed } }
-    LazyColumn {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
         item {
-            Text(session.details.programName, style = MaterialTheme.typography.titleLarge)
-            Text(timestamp)
-            Text(stringResource(session.details.status.label()))
-            Text(stringResource(R.string.history_counts, completed, session.steps.size - completed))
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer) {
+                Column(Modifier.padding(WorkoutSpacing.screen)) {
+                    Text(session.details.programName, style = MaterialTheme.typography.titleLarge)
+                    Text(timestamp, style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(session.details.status.label()), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.history_counts, completed, session.steps.size - completed))
+                }
+            }
         }
         items(session.steps) { step ->
             val builtin = catalog.find { it.id == step.exerciseId && it.key == step.exerciseName }

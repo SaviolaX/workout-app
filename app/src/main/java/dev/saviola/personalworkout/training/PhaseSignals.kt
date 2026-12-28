@@ -4,9 +4,11 @@ import android.content.Context
 import android.media.*
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import dev.saviola.personalworkout.domain.CuePreferences
+import dev.saviola.personalworkout.domain.WorkoutTone
 
 internal class PhaseSignals(context: Context) {
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -17,24 +19,49 @@ internal class PhaseSignals(context: Context) {
     private var focus: AudioFocusRequest? = null
     private var tone: ToneGenerator? = null
     private val release = Runnable { stopSound() }
+    private var speechAfter = 0L
+    private var pendingSpeech: Runnable? = null
 
-    fun play(cues: CuePreferences) {
-        if (cues.vibration && vibrator.hasVibrator()) {
+    fun cancelPendingSpeech() {
+        pendingSpeech?.let(handler::removeCallbacks)
+        pendingSpeech = null
+    }
+
+    fun afterTone(speak: () -> Unit) {
+        cancelPendingSpeech()
+        if (SystemClock.uptimeMillis() >= speechAfter) speak() else {
+            val pending = Runnable { pendingSpeech = null; speak() }
+            pendingSpeech = pending
+            handler.postAtTime(pending, speechAfter)
+        }
+    }
+
+    fun play(cues: CuePreferences, signal: WorkoutTone?, vibrate: Boolean, silenceVoice: () -> Unit = {}) {
+        if (vibrate && cues.vibration && vibrator.hasVibrator()) {
             vibrator.vibrate(VibrationEffect.createOneShot(100, VibrationEffect.DEFAULT_AMPLITUDE), attributes)
         }
-        if (!cues.sound || audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
+        if (signal == null || !cues.sound || audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
         stopSound()
         lateinit var request: AudioFocusRequest
         request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(attributes).setOnAudioFocusChangeListener { change ->
-                if (change < 0 && focus === request) stopSound()
+                if ((change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+                    && focus === request) stopSound()
             }.build()
         if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
         focus = request
         try {
-            tone = ToneGenerator(AudioManager.STREAM_MUSIC, 65)
-            tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 120)
-            handler.postDelayed(release, 160)
+            tone = ToneGenerator(AudioManager.STREAM_MUSIC, 98)
+            silenceVoice()
+            if (tone?.startTone(ToneGenerator.TONE_SUP_DIAL, signal.durationMillis) == true) {
+                val gap = if (signal == WorkoutTone.Boundary) 300L else 50L
+                speechAfter = SystemClock.uptimeMillis() + signal.durationMillis + gap
+                pendingSpeech?.let {
+                    handler.removeCallbacks(it)
+                    handler.postAtTime(it, speechAfter)
+                }
+            }
+            handler.postDelayed(release, signal.durationMillis + 40L)
         } catch (_: RuntimeException) {
             // A busy/unavailable audio output must not interrupt the workout.
             stopSound()
@@ -47,10 +74,5 @@ internal class PhaseSignals(context: Context) {
         tone = null
         focus?.let(audio::abandonAudioFocusRequest)
         focus = null
-    }
-
-    fun close() {
-        stopSound()
-        vibrator.cancel()
     }
 }

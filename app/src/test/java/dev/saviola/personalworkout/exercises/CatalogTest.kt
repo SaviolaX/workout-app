@@ -31,12 +31,5 @@ class CatalogTest {
                 assertNotEquals(item.id, en.getString(resource), uk.getString(resource))
             }
         }
-        val newExercises = mapOf("wall_push_up" to R.string.wall, "shoulder_tap" to R.string.bodyweight,
-            "march_in_place" to R.string.bodyweight, "side_leg_raise" to R.string.bodyweight)
-        for ((key, equipment) in newExercises) {
-            val item = catalog.single { it.id == "builtin:$key" }
-            assertEquals(equipment, item.equipment)
-            assertTrue(item.definition(en).supportsTime && item.definition(en).supportsReps)
-        }
     }
 }

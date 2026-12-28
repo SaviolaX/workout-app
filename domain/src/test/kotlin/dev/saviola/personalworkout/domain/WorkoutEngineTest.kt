@@ -28,6 +28,54 @@ class WorkoutEngineTest {
         assertThrows(IllegalArgumentException::class.java) { engine(timed.copy(sets = 100), manual, rounds = 100) }
     }
 
+    @Test fun extensionsSurviveRecoveryAndApplyOnlyToTheCurrentRest() {
+        val entry = timed.copy(sets = 3)
+        val session = engine(entry, prep = 0)
+        session.send(PlayerAction.ExtendRest)
+        assertEquals(2000L, session.remainingMillis)
+        session.send(delay = 2000)
+        val revision = session.state.revision
+        session.send(PlayerAction.ExtendRest, delay = 500)
+        session.send(PlayerAction.ExtendRest, revision = revision)
+        assertEquals(15_500L, session.remainingMillis)
+        session.send(PlayerAction.ExtendRest)
+        val restored = engine(entry, prep = 0)
+        restored.recover(session.state)
+        restored.send(PlayerAction.Resume, delay = 60_000)
+        assertEquals(30_500L, restored.remainingMillis)
+        val effects = restored.send(PlayerAction.ExtendRest, delay = 30_500)
+        assertEquals(PlayerEffect.RestEnded(0, 31_000), effects.filterIsInstance<PlayerEffect.RestEnded>().single())
+        assertEquals(Phase.TimedWork, restored.state.phase)
+        restored.send(delay = 2000)
+        assertEquals(1000L, restored.remainingMillis)
+    }
+
+    @Test fun countdownRespectsPauseAndCombinesCoincidentBoundaries() {
+        val session = engine(timed.copy(target = 4, restSeconds = 2), manual, prep = 4)
+        val signals = CountdownSignals()
+        fun sample() = signals.sample(session.state, session.remainingMillis)
+        fun tick(ms: Long): WorkoutTone? { session.send(delay = ms); return sample() }
+        assertNull(sample())
+        assertEquals(WorkoutTone.Short, tick(1000))
+        assertNull(tick(300))
+        session.send(PlayerAction.Pause)
+        assertNull(tick(5000))
+        assertTrue(session.send(PlayerAction.Resume).isEmpty())
+        assertNull(sample())
+        assertEquals(WorkoutTone.Short, tick(700))
+        assertEquals(WorkoutTone.Short, tick(1000))
+        assertEquals(WorkoutTone.Boundary, tick(1000))
+        repeat(3) { assertEquals(WorkoutTone.Short, tick(1000)) }
+        assertEquals(WorkoutTone.Boundary, tick(1000)) // Work ends, two-second rest begins.
+        assertNull(tick(200))
+        assertEquals(WorkoutTone.Short, tick(800))
+        assertEquals(WorkoutTone.Boundary, tick(1000))
+        assertNull(tick(120000)) // Manual set has no deadline.
+        session.send(PlayerAction.Confirm(10, null))
+        assertEquals(WorkoutTone.Boundary, sample())
+        assertNull(sample())
+    }
+
     @Test fun recoveryUsesSavedProgressEvenWithAnUnrelatedClockAnchor() {
         val original = engine(timed, prep = 0)
         original.send(delay = 1250)

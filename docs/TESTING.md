@@ -1,6 +1,6 @@
 # Testing strategy
 
-Status: `:app:testDebugUnitTest` checks the merged debug manifest for Internet permission, including permissions contributed by libraries. Further layers below are planned. Add tests alongside each behavior and favor fast deterministic domain tests and focused integration/UI tests.
+The 0.5.0 release was checked with domain tests, Room migration and persistence tests, Robolectric UI tests, lint and signed APK verification. Device checks and their limits are recorded per task in [PLAN](../PLAN.md); see the [release record](RELEASES.md#050-release-record) for upgrade and published-asset verification.
 
 ## Required layers
 
