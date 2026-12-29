@@ -85,6 +85,7 @@ internal fun BackupControls(state: BackupState, afterRestore: () -> Unit) {
     val create = rememberLauncherForActivityResult(CreateBackup) { it?.let(state::export) }
     val open = rememberLauncherForActivityResult(OpenBackup) { it?.let(state::inspect) }
     Text(stringResource(R.string.workout_backup), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.backup_local_hint), style = MaterialTheme.typography.bodyMedium)
     TextButton(onClick = { create.launch("workout-backup.zip") }) { Text(stringResource(R.string.export_backup)) }
     TextButton(onClick = { open.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.open_backup)) }
     if (state.message != 0) Text(stringResource(state.message))

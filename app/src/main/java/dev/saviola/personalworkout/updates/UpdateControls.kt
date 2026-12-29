@@ -4,15 +4,22 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.saviola.personalworkout.BuildConfig
 import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 
 @Composable
 internal fun UpdateControls(state: CheckState, onCheck: () -> Unit, configure: (Boolean, Int) -> Unit, activeWorkout: Boolean = false) {
     Text(stringResource(R.string.updates), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.installed_version, BuildConfig.VERSION_NAME))
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Text(stringResource(R.string.installed_version, BuildConfig.VERSION_NAME),
+            Modifier.padding(WorkoutSpacing.optionGap), style = MaterialTheme.typography.labelLarge)
+    }
     Text(stringResource(R.string.update_confirmation_hint))
     TextButton(onClick = { configure(!state.automatic, state.days) }) {
         Text(stringResource(if (state.automatic) R.string.auto_enabled else R.string.auto_disabled))

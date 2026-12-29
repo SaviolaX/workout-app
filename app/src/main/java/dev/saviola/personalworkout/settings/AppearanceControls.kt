@@ -5,12 +5,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +38,8 @@ internal fun AppearanceControls(
                 Choice(R.string.light, theme == ThemeMode.Light) { onTheme(ThemeMode.Light) }
                 Choice(R.string.dark, theme == ThemeMode.Dark) { onTheme(ThemeMode.Dark) }
             }
-            HorizontalDivider()
+        }
+        WorkoutFormCard {
             Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium)
             Column(Modifier.selectableGroup()) {
                 Choice(R.string.system_language, language == Language.System) { onLanguage(Language.System) }
