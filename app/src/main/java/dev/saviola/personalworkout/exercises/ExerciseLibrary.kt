@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import dev.saviola.personalworkout.WorkoutSheet
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -92,7 +93,7 @@ internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (Strin
         it.name.contains(query.trim(), ignoreCase = true) }
     val cards = custom.map { ExerciseTile(it.id, it.name, metadataLabel(it.category), metadataLabel(it.equipment), it.media) } +
         matches.map { ExerciseTile(it.id, stringResource(it.name), stringResource(it.category), stringResource(it.equipment), null) }
-    ExerciseGrid(cards, onOpen, cardAction) {
+    val header: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             OutlinedTextField(query, { filters.query = it }, label = { Text(stringResource(R.string.search_exercises)) },
                 shape = RoundedCornerShape(16.dp),
@@ -126,13 +127,36 @@ internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (Strin
             }
         }
     }
+    if (cardAction == null) {
+        ExerciseGrid(cards, onOpen, header)
+    } else {
+        LazyColumn {
+            item(key = "header") { header() }
+            items(cards, key = { it.id }) { exercise ->
+                Row(Modifier.fillMaxWidth().clickable { onOpen(exercise.id) }.padding(vertical = 8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    Surface(Modifier.size(48.dp), shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer) {
+                        ExerciseThumbnail(exercise.id, exercise.media)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.exercise_card_metadata, exercise.category, exercise.equipment),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    cardAction(exercise.id, exercise.name)
+                }
+                HorizontalDivider()
+            }
+        }
+    }
 }
 
 private data class ExerciseTile(val id: String, val name: String, val category: String, val equipment: String, val media: String?)
 
 @Composable
-private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit,
-    cardAction: (@Composable (String, String) -> Unit)?, header: @Composable () -> Unit) {
+private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, header: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = 12.dp
         val columns = ((maxWidth + gap) / (156.dp + gap)).toInt().coerceAtLeast(1)
@@ -155,7 +179,6 @@ private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit,
                                         Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                         style = MaterialTheme.typography.labelMedium)
                                 }
-                                cardAction?.invoke(card.id, card.name)
                             }
                         }
                     }

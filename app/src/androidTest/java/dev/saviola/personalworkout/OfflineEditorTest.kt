@@ -207,6 +207,7 @@ class OfflineEditorTest {
             ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, title)).performClick()
             ui.onNodeWithText(label(R.string.duplicate_program_item)).performClick()
             editorControl(R.string.program_name).performTextReplacement(name)
+            expandEntry(1, label(R.string.gentle_march))
             val replace = hasText(label(R.string.replace_exercise))
             ui.onNode(hasScrollToIndexAction()).performScrollToNode(replace)
             ui.onAllNodes(replace).onFirst().performScrollTo().performClick()
@@ -245,6 +246,12 @@ class OfflineEditorTest {
         editorControl(R.string.empty_draft).assertIsDisplayed()
     }
 
+    private fun expandEntry(index: Int, name: String) {
+        val title = ui.activity.getString(R.string.editor_entry_title, index, name)
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(title))
+        ui.onNodeWithText(title).performScrollTo().performClick()
+    }
+
     @Test fun saveReorderAndReopenMixedProgram() {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         addTestExercises()
@@ -255,11 +262,13 @@ class OfflineEditorTest {
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
         ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA squat"))
         ui.onNodeWithText("QA squat").performScrollTo().performClick()
+        expandEntry(1, "QA squat")
         editorControl(R.string.reps).performClick()
         editorControl(R.string.rep_target).performTextReplacement("17")
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
         ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA plank"))
         ui.onNodeWithText("QA plank").performScrollTo().performClick()
+        expandEntry(2, "QA plank")
         val up = hasText(label(R.string.move_up)) and isEnabled()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(up)
         ui.onNode(up).performScrollTo().performClick()
@@ -270,6 +279,7 @@ class OfflineEditorTest {
             ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
             ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, name)).performScrollTo().performClick()
             ui.onNodeWithText(label(R.string.edit_item)).performClick()
+            expandEntry(2, "QA squat")
             editorControl(R.string.rep_target)
             ui.onNodeWithText("17").assertIsDisplayed()
             runBlocking {

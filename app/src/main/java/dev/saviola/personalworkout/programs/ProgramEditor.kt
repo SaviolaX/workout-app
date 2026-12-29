@@ -1,6 +1,7 @@
 package dev.saviola.personalworkout.programs
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -11,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.designsystem.WorkoutFormCard
@@ -50,18 +52,24 @@ internal fun exerciseName(exercise: ExerciseDefinition): String {
 }
 
 @Composable
-private fun EditorCard(title: String, exercise: ExerciseDefinition? = null, content: @Composable ColumnScope.() -> Unit) {
+@OptIn(ExperimentalMaterial3Api::class)
+private fun EntryCard(title: String, exercise: ExerciseDefinition?, expanded: Boolean, toggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit) {
+    val state = stringResource(if (expanded) R.string.entry_expanded else R.string.entry_collapsed)
     WorkoutFormCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = WorkoutSpacing.minimumTarget)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = toggle).semantics { stateDescription = state },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             if (exercise != null) {
                 Surface(modifier = Modifier.size(52.dp), shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surfaceContainer) {
                     ExerciseThumbnail(exercise.id, exercise.media)
                 }
             }
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
         }
-        content()
+        if (expanded) content()
     }
 }
 
@@ -70,6 +78,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
     invalid: Boolean, change: (ProgramDraft) -> Unit, save: () -> Unit, cancel: () -> Unit) {
     val list = rememberLazyListState()
     var adding by rememberSaveable(draft.id) { mutableStateOf(false) }
+    var expandedId by rememberSaveable(draft.id) { mutableStateOf<String?>(null) }
     if (adding) {
         fun appendExercise(id: String) {
             val exercise = exercises.first { it.id == id }
@@ -87,7 +96,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                     val added = draft.entries.any { it.exerciseId == id }
                     val description = stringResource(if (added) R.string.picker_added_name else R.string.picker_add_name, name)
                     FilledTonalButton(onClick = { appendExercise(id) }, enabled = !added,
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = description }) {
+                        modifier = Modifier.semantics { contentDescription = description }) {
                         Text(stringResource(if (added) R.string.picker_added else R.string.picker_add))
                     }
                 })
@@ -103,7 +112,8 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
         LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             if (invalid && !missingName) item { Text(stringResource(R.string.invalid_program), color = MaterialTheme.colorScheme.error) }
             item {
-                EditorCard(stringResource(R.string.program_settings)) {
+                WorkoutFormCard {
+                    Text(stringResource(R.string.program_settings), style = MaterialTheme.typography.titleMedium)
                     val nameError = if (missingName) stringResource(R.string.program_name_required) else null
                     remember(draft.entries, draft.rounds) { draft.estimatedSeconds() }?.let { seconds ->
                         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -128,7 +138,8 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                     change(draft.copy(entries = draft.entries.toMutableList().apply { set(index, updated) }))
                 }
                 val name = exercise?.let { exerciseName(it) } ?: entry.exerciseId
-                EditorCard(stringResource(R.string.editor_entry_title, index + 1, name), exercise) {
+                EntryCard(stringResource(R.string.editor_entry_title, index + 1, name), exercise, expandedId == entry.id,
+                    toggle = { expandedId = if (expandedId == entry.id) null else entry.id }) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                         for (offset in listOf(-1, 1)) {
                             Action(if (offset < 0) R.string.move_up else R.string.move_down, index + offset in draft.entries.indices) {
