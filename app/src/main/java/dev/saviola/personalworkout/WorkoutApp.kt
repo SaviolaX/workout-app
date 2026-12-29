@@ -14,6 +14,9 @@ import dev.saviola.personalworkout.exercises.rememberExerciseFilters
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -173,16 +176,20 @@ internal fun WorkoutApp(
                         style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
                 val title = if (destination == Destination.Create && builder) R.string.program_builder_title else destination.label
-                Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
+                if (destination == Destination.Home) {
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(stringResource(title), Modifier.align(Alignment.CenterVertically),
+                            style = MaterialTheme.typography.headlineMedium)
+                        androidx.compose.material3.TextButton(onClick = ::showPrograms) { Text(stringResource(R.string.all_programs)) }
+                    }
+                } else Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
                 if (destination == Destination.Settings) {
                     AppearanceControls(theme, language, onTheme, onLanguage, cueControls, backupControls, updateControls)
                 } else if (destination == Destination.Exercises) {
                     ExerciseLibrary(exerciseFilters, loadExercises, saveExercise)
                 } else if (destination == Destination.Home || destination == Destination.Create) {
-                    if (destination == Destination.Home) {
-                        androidx.compose.material3.TextButton(onClick = ::showPrograms) { Text(stringResource(R.string.all_programs)) }
-                    } else {
-                        androidx.compose.foundation.layout.Row {
+                    if (destination == Destination.Create) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                             androidx.compose.material3.FilterChip(selected = builder, onClick = ::showBuilder,
                                 label = { Text(stringResource(R.string.builder)) })
                             androidx.compose.material3.FilterChip(selected = !builder, onClick = ::showPrograms,

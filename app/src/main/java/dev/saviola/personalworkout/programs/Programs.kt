@@ -185,13 +185,12 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             }
                         }
                     }
-                    Surface(shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-                        Text(stringResource(R.string.program_countdown_chip, details.preparationSeconds),
-                            Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
+                        verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                        val seconds = estimatedSeconds(program.entries, details.rounds)
+                        ProgramBadge(stringResource(R.string.estimate_minutes, (seconds + 59) / 60), emphasized = true)
+                        ProgramBadge(stringResource(R.string.program_countdown_chip, details.preparationSeconds))
                     }
-                    val seconds = estimatedSeconds(program.entries, details.rounds)
-                    Text(stringResource(R.string.estimate_minutes, (seconds + 59) / 60))
                     HorizontalDivider()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                         ProgramStartButton(Modifier.weight(1f)) { perform { repository.program(details.id)?.let(::startProgram) } }
@@ -217,6 +216,16 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                 }) { Text(stringResource(R.string.remove_item), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { Action(R.string.cancel_edit) { deletingId = null } })
+    }
+}
+
+@Composable
+internal fun ProgramBadge(text: String, emphasized: Boolean = false) {
+    val palette = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.extraLarge,
+        color = if (emphasized) palette.secondaryContainer else palette.surfaceContainer,
+        contentColor = if (emphasized) palette.onSecondaryContainer else palette.onSurfaceVariant) {
+        Text(text, Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelLarge)
     }
 }
 

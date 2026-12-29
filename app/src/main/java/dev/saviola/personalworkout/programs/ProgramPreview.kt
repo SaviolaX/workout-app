@@ -30,25 +30,40 @@ internal fun ProgramPreview(program: WorkoutProgram, exercises: List<ExerciseDef
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = WorkoutSpacing.optionGap),
             verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             item {
-                Text(program.details.name, style = MaterialTheme.typography.headlineMedium)
-                val seconds = estimatedSeconds(program.entries, program.details.rounds)
-                Text(stringResource(R.string.estimate_clock, seconds / 60, seconds % 60))
-                Text(stringResource(R.string.program_rounds_summary, program.details.rounds))
-                if (program.entries.isEmpty()) Text(stringResource(R.string.empty_draft))
+                Column(Modifier.padding(vertical = WorkoutSpacing.optionGap),
+                    verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    Text(program.details.name, style = MaterialTheme.typography.headlineMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
+                        verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                        val seconds = estimatedSeconds(program.entries, program.details.rounds)
+                        ProgramBadge(stringResource(R.string.estimate_clock, seconds / 60, seconds % 60), emphasized = true)
+                        ProgramBadge(stringResource(R.string.program_rounds_summary, program.details.rounds))
+                    }
+                    if (program.entries.isEmpty()) Text(stringResource(R.string.empty_draft))
+                }
             }
             itemsIndexed(program.entries, key = { _, entry -> entry.id }) { index, entry ->
                 WorkoutFormCard {
                     val exercise = byId[entry.exerciseId]
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                        Box(Modifier.size(80.dp)) { ExerciseThumbnail(entry.exerciseId, exercise?.media) }
+                        Surface(Modifier.size(56.dp), shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainer) {
+                            ExerciseThumbnail(entry.exerciseId, exercise?.media)
+                        }
                         val name = exercise?.let { exerciseName(it) } ?: entry.exerciseId
-                        Text(stringResource(R.string.editor_entry_title, index + 1, name), style = MaterialTheme.typography.titleMedium)
+                        Column {
+                            Text(stringResource(R.string.editor_entry_title, index + 1, name), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(if (entry.mode == WorkMode.Timed) R.string.player_seconds else R.string.player_target, entry.target),
+                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
-                    Text(stringResource(if (entry.mode == WorkMode.Timed) R.string.player_seconds else R.string.player_target, entry.target))
-                    Text(stringResource(R.string.preview_sets, entry.sets))
-                    Text(stringResource(R.string.preview_rest, entry.restSeconds))
-                    entry.weightKg?.let { Text(stringResource(R.string.preview_weight, number.format(it))) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
+                        verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                        ProgramBadge(stringResource(R.string.preview_sets, entry.sets))
+                        ProgramBadge(stringResource(R.string.preview_rest, entry.restSeconds))
+                        entry.weightKg?.let { ProgramBadge(stringResource(R.string.preview_weight, number.format(it))) }
+                    }
                     entry.note?.takeIf { it.isNotBlank() }?.let { Text(it) }
                 }
             }
