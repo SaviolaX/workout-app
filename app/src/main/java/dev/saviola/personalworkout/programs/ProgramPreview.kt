@@ -17,6 +17,7 @@ import dev.saviola.personalworkout.domain.WorkMode
 import dev.saviola.personalworkout.domain.WorkoutProgram
 import androidx.compose.ui.unit.dp
 import dev.saviola.personalworkout.exercises.ExerciseThumbnail
+import dev.saviola.personalworkout.domain.estimatedSeconds
 import java.text.NumberFormat
 
 @Composable
@@ -30,6 +31,8 @@ internal fun ProgramPreview(program: WorkoutProgram, exercises: List<ExerciseDef
             verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             item {
                 Text(program.details.name, style = MaterialTheme.typography.headlineMedium)
+                val seconds = estimatedSeconds(program.entries, program.details.rounds)
+                Text(stringResource(R.string.estimate_clock, seconds / 60, seconds % 60))
                 Text(stringResource(R.string.program_rounds_summary, program.details.rounds))
                 if (program.entries.isEmpty()) Text(stringResource(R.string.empty_draft))
             }

@@ -49,7 +49,7 @@ internal class ProgramEditorState : ViewModel() {
 internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -> List<ExerciseDefinition>,
     editor: ProgramEditorState, builder: Boolean, showBuilder: () -> Unit, showPrograms: () -> Unit, notify: (Int) -> Unit,
     start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
-    var programs by remember { mutableStateOf<List<ProgramDetails>?>(null) }
+    var programs by remember { mutableStateOf<List<WorkoutProgram>?>(null) }
     var exercises by remember { mutableStateOf(emptyList<ExerciseDefinition>()) }
     var refresh by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
@@ -60,7 +60,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
     LaunchedEffect(refresh) {
         try {
             exercises = loadExercises()
-            programs = repository.programs()
+            programs = repository.orderedPrograms()
         } catch (_: SQLiteException) { error = R.string.program_error }
     }
     fun perform(operation: suspend () -> Unit) {
@@ -70,7 +70,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         scope.launch {
             try {
                 operation()
-                programs = repository.programs()
+                programs = repository.orderedPrograms()
             } catch (_: IllegalArgumentException) { error = R.string.exercise_unavailable }
             catch (_: SQLiteException) { error = R.string.program_error }
             finally { busy = false }
@@ -143,7 +143,8 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                 }
             }
         }
-        itemsIndexed(saved, key = { _, program -> program.id }) { index, details ->
+        itemsIndexed(saved, key = { _, program -> program.details.id }) { index, program ->
+            val details = program.details
             val copyName = stringResource(R.string.copy_name, details.name)
             OutlinedCard(modifier = Modifier.fillMaxWidth().testTag(details.id), shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -189,6 +190,8 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    val seconds = estimatedSeconds(program.entries, details.rounds)
+                    Text(stringResource(R.string.estimate_minutes, (seconds + 59) / 60))
                     HorizontalDivider()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                         ProgramStartButton(Modifier.weight(1f)) { perform { repository.program(details.id)?.let(::startProgram) } }
@@ -201,7 +204,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             }
         }
     }
-    saved.find { it.id == deletingId }?.let { program ->
+    saved.find { it.details.id == deletingId }?.details?.let { program ->
         AlertDialog(onDismissRequest = { deletingId = null }, title = { Text(stringResource(R.string.delete_program, program.name)) },
             confirmButton = {
                 TextButton(onClick = {

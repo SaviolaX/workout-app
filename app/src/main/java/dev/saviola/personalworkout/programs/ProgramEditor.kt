@@ -80,6 +80,9 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
             item {
                 EditorCard(stringResource(R.string.program_settings)) {
                     val nameError = if (missingName) stringResource(R.string.program_name_required) else null
+                    remember(draft.entries, draft.rounds) { draft.estimatedSeconds() }?.let { seconds ->
+                        Text(stringResource(R.string.estimate_minutes, (seconds + 59) / 60))
+                    }
                     Field(R.string.program_name, draft.name, nameError) { change(draft.copy(name = it)) }
                     Field(R.string.preparation, draft.preparation) { change(draft.copy(preparation = it)) }
                     Text(stringResource(R.string.preparation_hint), style = MaterialTheme.typography.bodySmall,

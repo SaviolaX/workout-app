@@ -20,6 +20,16 @@ class ProgramDraftTest {
         }
     }
 
+    @Test fun estimatesPulseExampleAndLegacyRoundsWithoutFinalRest() {
+        val reps = entry.copy(mode = dev.saviola.personalworkout.domain.WorkMode.Repetitions, target = "8", rest = "30")
+        val timed = entry.copy(id = freshId(), target = "20", rest = "15")
+        val mixed = draft.copy(name = "", entries = listOf(reps, timed))
+        assertEquals(82L, mixed.estimatedSeconds())
+        assertEquals(179L, mixed.copy(rounds = "2").estimatedSeconds())
+        assertEquals(0L, mixed.copy(entries = emptyList()).estimatedSeconds())
+        assertNull(mixed.copy(rounds = "").estimatedSeconds())
+    }
+
     @Test fun copyCanBeEditedWithoutSharingEntryIds() {
         val copy = ProgramDraft(draft.validated()!!).duplicate("Copy")
         assertNotEquals(draft.id, copy.id)

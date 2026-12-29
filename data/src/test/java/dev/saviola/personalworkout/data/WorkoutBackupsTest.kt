@@ -78,7 +78,7 @@ class WorkoutBackupsTest {
         assertEquals(listOf(2, 1, 1, 1), listOf(preview.programs, preview.exercises, preview.sessions, preview.images))
         assertNull(store.session("s"))
         backups.restore(preview)
-        assertEquals(listOf("new", "p"), store.programs().map { it.id })
+        assertEquals(listOf("p", "new"), store.programs().map { it.id })
         assertEquals(program, store.program("p"))
         assertEquals(session, store.session("s"))
         val restored = store.exercises().single { it.id == custom.id }

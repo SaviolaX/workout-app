@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material3.Snackbar
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -136,7 +135,10 @@ internal fun WorkoutApp(
         dismissal = scope.launch { delay(2400); message = 0 }
     }
     Scaffold(snackbarHost = {
-        if (message != 0) Snackbar { Text(stringResource(message)) }
+        if (message != 0) Text(stringResource(message),
+            modifier = Modifier.padding(WorkoutSpacing.optionGap)
+                .background(MaterialTheme.colorScheme.inverseSurface, MaterialTheme.shapes.medium)
+                .padding(WorkoutSpacing.optionGap), color = MaterialTheme.colorScheme.inverseOnSurface)
     }, bottomBar = {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             DestinationItem(Destination.Home, destination, ::navigate)

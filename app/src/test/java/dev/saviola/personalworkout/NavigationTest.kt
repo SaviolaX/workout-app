@@ -173,7 +173,8 @@ class NavigationTest {
             org.junit.Assert.assertEquals(12, entry.target)
         }
         tapNavigation("Home")
-        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Start workout")
+        ui.onNodeWithText("Start workout").performScrollTo().assertIsDisplayed().performClick()
         waitFor("Get ready")
     }
 

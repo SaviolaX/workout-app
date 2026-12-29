@@ -40,7 +40,13 @@ The [exported Room schema](../data/schemas/dev.saviola.personalworkout.data.Work
 
 ### Program editing and schema v2
 
-The constructor keeps unsaved input in an Activity-scoped editor ViewModel across tab switches and configuration changes. Save converts it to validated domain objects before replacing the program transactionally. Copying assigns new IDs to the program and each entry. The v1 → v2 migration adds a program position, preserving the old list order (last update descending, then ID). New programs appear first; edits retain position. Moving a program swaps adjacent positions in one transaction. Entry order and historical records are unchanged.
+The constructor keeps unsaved input in an Activity-scoped editor ViewModel across tab switches and configuration changes. Save converts it to validated domain objects before replacing the program transactionally. Copying assigns new IDs to the program and each entry. The v1 → v2 migration adds a program position, preserving the old list order (last update descending, then ID). On Pulse builds new programs append; edits retain position. Existing rows keep their order. Moving a program swaps adjacent positions in one transaction. Entry order and historical records are unchanged.
+
+### Pulse screen data
+
+Home and My programs use the same ordered `WorkoutProgram` snapshots: Room reads program positions and ordered entries together, keyed by stable program and entry IDs. Built-in exercise labels, cues and media resolve through `CatalogItem` by exercise ID. Personal exercise text and media come from `ExerciseDefinition`; neither source requires reference/demo data. Catalog and picker filters are independent. Builder and program selection share the Activity-owned `ProgramEditorState`; only Save/Update changes the repository. Session and performed-step snapshots remain the source for history and statistics, independent of edits to the catalog or program.
+
+Estimated plan seconds use four seconds per repetition or the timed target, plus configured rests between sets only. Existing sets, rounds and per-entry rest are included, with no preparation or final rest. Builder and cards round up to minutes, preview shows minutes:seconds. Estimates do not represent measured work in history.
 
 ### Personal exercises and media
 

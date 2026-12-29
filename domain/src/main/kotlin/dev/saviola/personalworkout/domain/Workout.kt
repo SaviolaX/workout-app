@@ -59,6 +59,16 @@ data class WorkoutProgram(val details: ProgramDetails, val entries: List<Program
     }
 }
 
+/** Pulse plan time excludes preparation and the rest following the last set. */
+fun estimatedSeconds(entries: List<ProgramEntry>, rounds: Int): Long {
+    if (entries.isEmpty()) return 0
+    val secondsPerRound = entries.sumOf { entry ->
+        val work = if (entry.mode == WorkMode.Repetitions) entry.target * 4L else entry.target.toLong()
+        (work + entry.restSeconds) * entry.sets
+    }
+    return secondsPerRound * rounds - entries.last().restSeconds
+}
+
 enum class SessionStatus { Completed, Cancelled, Interrupted }
 enum class StepStatus { Completed, Skipped }
 
@@ -114,6 +124,7 @@ interface ProgramRepository {
     suspend fun saveProgram(program: WorkoutProgram)
     suspend fun program(id: String): WorkoutProgram?
     suspend fun programs(): List<ProgramDetails>
+    suspend fun orderedPrograms(): List<WorkoutProgram>
     suspend fun moveProgram(id: String, offset: Int)
     suspend fun deleteProgram(id: String)
 }

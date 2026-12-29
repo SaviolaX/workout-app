@@ -1,4 +1,6 @@
 <resources>
+    <string name="estimate_minutes">Estimated: %1$d min</string>
+    <string name="estimate_clock">Estimated: %1$02d:%2$02d</string>
     <string name="program_saved_notice">Program saved</string>
     <string name="program_removed_notice">Program deleted</string>
     <string name="home">Home</string>

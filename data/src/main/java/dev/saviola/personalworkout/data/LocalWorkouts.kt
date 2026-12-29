@@ -51,6 +51,10 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     }
     override suspend fun exercises() = dao.exercises().map { it.exercise }
     override suspend fun programs() = dao.programs().map { it.details }
+    override suspend fun orderedPrograms(): List<WorkoutProgram> = db.withTransaction {
+        val entries = dao.orderedEntries().groupBy({ it.programId }, { it.entry })
+        dao.programs().map { WorkoutProgram(it.details, entries[it.details.id].orEmpty()) }
+    }
     override suspend fun deleteProgram(id: String) = dao.deleteProgram(id)
 
     override suspend fun moveProgram(id: String, offset: Int) = db.withTransaction {
@@ -65,7 +69,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
 
     override suspend fun saveProgram(program: WorkoutProgram) = db.withTransaction {
         val id = program.details.id
-        val position = dao.program(id)?.position ?: ((dao.firstPosition() ?: 0L) - 1L)
+        val position = dao.program(id)?.position ?: ((dao.lastPosition() ?: -1L) + 1L)
         val previous = dao.entries(id).associate { it.entry.id to it.entry.exerciseId }
         dao.putProgram(ProgramRow(program.details, position))
         dao.clearEntries(id)
@@ -94,7 +98,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
 
     internal suspend fun backupRecords() = db.withTransaction {
         BackupRecords(exercises().filter { it.id.startsWith("custom:") },
-            programs().map { requireNotNull(program(it.id)) }, historicalRecords())
+            orderedPrograms(), historicalRecords())
     }
 
     internal suspend fun replaceRecords(records: BackupRecords, bundled: List<ExerciseDefinition>): List<String> =
