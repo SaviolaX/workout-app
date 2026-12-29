@@ -34,12 +34,11 @@ private val lightPalette = lightColorScheme(
     outlineVariant = Color(0xFFD3DCCA),
     errorContainer = Color(0xFFF9EAE8), onErrorContainer = Color(0xFFA22C26),
 )
-private val darkShell = Color(0xFF151A15)
 private val darkPalette = darkColorScheme(
     primary = Color(0xFFC8F235), onPrimary = Color(0xFF10140A),
     primaryContainer = Color(0xFFC8F235), onPrimaryContainer = Color(0xFF10140A),
-    background = darkShell, onBackground = Color(0xFFF3F5EF),
-    surface = darkShell, onSurface = Color(0xFFF3F5EF),
+    background = Color(0xFF101510), onBackground = Color(0xFFF3F5EF),
+    surface = Color(0xFF151A15), onSurface = Color(0xFFF3F5EF),
     surfaceContainer = Color(0xFF1C221B), onSurfaceVariant = Color(0xFFB7BEB2),
     secondaryContainer = Color(0xFF303B20), onSecondaryContainer = Color(0xFFC8F235),
     outlineVariant = Color(0xFF30382D),
