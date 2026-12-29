@@ -48,12 +48,13 @@ import dev.saviola.personalworkout.training.TrainingState
 import dev.saviola.personalworkout.training.WorkoutPlayer
 
 internal enum class Destination(val label: Int, val icon: Int) {
-    Programs(R.string.programs, R.drawable.nav_home),
+    Home(R.string.home, R.drawable.nav_home),
+    Create(R.string.create_short, R.drawable.nav_create),
     Exercises(R.string.exercises, R.drawable.nav_exercises),
     Statistics(R.string.statistics, R.drawable.nav_history),
     Settings(R.string.settings, R.drawable.nav_settings);
 
-    fun backDestination(): Destination? = if (this == Programs) null else Programs
+    fun backDestination(): Destination? = if (this == Home) null else Home
 }
 
 @Composable
@@ -74,7 +75,7 @@ internal fun WorkoutApp(
     updateControls: @Composable () -> Unit,
     backupControls: @Composable () -> Unit,
 ) {
-    var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
+    var destination by rememberSaveable { mutableStateOf(Destination.Home) }
     if (!training.ready) {
         Column(Modifier.padding(WorkoutSpacing.screen)) {
             if (training.storageError) {
@@ -87,7 +88,7 @@ internal fun WorkoutApp(
     if (training.engine != null) {
         androidx.compose.material3.Surface {
             WorkoutPlayer(training, onHome = {
-                destination = Destination.Programs
+                destination = Destination.Home
                 training.close()
             }, onStatistics = {
                 destination = Destination.Statistics
@@ -96,30 +97,33 @@ internal fun WorkoutApp(
         }
         return
     }
-    var askToSave by rememberSaveable(editor.draft?.id) { mutableStateOf(false) }
+    var builder by rememberSaveable { mutableStateOf(true) }
     fun navigate(target: Destination) {
-        if (target == Destination.Programs) {
-            if (editor.hasUnsavedChanges) askToSave = true else editor.close()
-        }
+        if (target == Destination.Create && builder && editor.draft == null) editor.open(ProgramDraft())
         editor.preview = null
         destination = target
+    }
+    fun showBuilder() {
+        builder = true
+        navigate(Destination.Create)
+    }
+    fun showPrograms() {
+        builder = false
+        navigate(Destination.Create)
     }
     val back = destination.backDestination()
     BackHandler(enabled = back != null) { back?.let(::navigate) }
     Scaffold(bottomBar = {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-            DestinationItem(Destination.Programs, destination.takeIf { editor.draft == null }, ::navigate)
+            DestinationItem(Destination.Home, destination, ::navigate)
             DestinationItem(Destination.Exercises, destination, ::navigate)
             val createLabel = stringResource(R.string.create_program)
-            val creating = destination == Destination.Programs && editor.draft != null
+            val creating = destination == Destination.Create
             val palette = MaterialTheme.colorScheme
             NavigationBarItem(selected = creating,
                 colors = NavigationBarItemDefaults.colors(indicatorColor = androidx.compose.ui.graphics.Color.Transparent),
                 modifier = Modifier.semantics { contentDescription = createLabel },
-                onClick = {
-                    if (editor.draft == null) editor.open(ProgramDraft())
-                    destination = Destination.Programs
-                }, icon = {
+                onClick = { navigate(Destination.Create) }, icon = {
                     Box(Modifier.size(46.dp, 30.dp).background(
                         if (creating) palette.inverseSurface else palette.primaryContainer, RoundedCornerShape(11.dp)),
                         contentAlignment = Alignment.Center) {
@@ -133,7 +137,7 @@ internal fun WorkoutApp(
     }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).padding(WorkoutSpacing.screen)) {
             val sectionLabel = when (destination) {
-                Destination.Programs -> R.string.program_studio
+                Destination.Create -> R.string.program_studio
                 Destination.Settings -> R.string.preferences_label
                 else -> null
             }
@@ -141,18 +145,25 @@ internal fun WorkoutApp(
                 Text(stringResource(sectionLabel), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             }
-            val title = when {
-                destination != Destination.Programs -> destination.label
-                editor.draft == null -> R.string.my_programs
-                else -> R.string.program_builder_title
-            }
+            val title = if (destination == Destination.Create && builder) R.string.program_builder_title else destination.label
             Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
             if (destination == Destination.Settings) {
                 AppearanceControls(theme, language, onTheme, onLanguage, cueControls, backupControls, updateControls)
             } else if (destination == Destination.Exercises) {
                 ExerciseLibrary(loadExercises, saveExercise)
-            } else if (destination == Destination.Programs) {
-                Programs(programs, loadExercises, editor, askToSave, { askToSave = false }, training::start)
+            } else if (destination == Destination.Home || destination == Destination.Create) {
+                if (destination == Destination.Home) {
+                    androidx.compose.material3.TextButton(onClick = ::showPrograms) { Text(stringResource(R.string.all_programs)) }
+                } else {
+                    androidx.compose.foundation.layout.Row {
+                        androidx.compose.material3.FilterChip(selected = builder, onClick = ::showBuilder,
+                            label = { Text(stringResource(R.string.builder)) })
+                        androidx.compose.material3.FilterChip(selected = !builder, onClick = ::showPrograms,
+                            label = { Text(stringResource(R.string.my_programs)) })
+                    }
+                }
+                Programs(programs, loadExercises, editor, destination == Destination.Create && builder,
+                    ::showBuilder, ::showPrograms, training::start)
             } else {
                 SessionHistory(sessionLog, session, progress)
             }

@@ -1,7 +1,6 @@
 package dev.saviola.personalworkout.programs
 
 import android.database.sqlite.SQLiteException
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +24,7 @@ import kotlinx.coroutines.launch
 internal class ProgramEditorState : ViewModel() {
     var draft by mutableStateOf<ProgramDraft?>(null)
     var preview by mutableStateOf<WorkoutProgram?>(null)
+    var replacement by mutableStateOf<ProgramDraft?>(null)
     private var original: ProgramDraft? = null
     val hasUnsavedChanges get() = draft != null && draft != original
 
@@ -37,6 +37,7 @@ internal class ProgramEditorState : ViewModel() {
     fun close() {
         preview = null
         draft = null
+        replacement = null
         original = null
     }
 }
@@ -44,7 +45,7 @@ internal class ProgramEditorState : ViewModel() {
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -> List<ExerciseDefinition>,
-    editor: ProgramEditorState, askToSave: Boolean, dismissSavePrompt: () -> Unit,
+    editor: ProgramEditorState, builder: Boolean, showBuilder: () -> Unit, showPrograms: () -> Unit,
     start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
     var programs by remember { mutableStateOf<List<ProgramDetails>?>(null) }
     var exercises by remember { mutableStateOf(emptyList<ExerciseDefinition>()) }
@@ -73,9 +74,13 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             finally { busy = false }
         }
     }
-    fun close() { editor.close(); error = 0 }
-    val draft = editor.draft
-    BackHandler(enabled = draft != null) { if (!busy) close() }
+    fun close() { editor.close(); error = 0; showPrograms() }
+    fun open(value: ProgramDraft) { editor.open(value); showBuilder() }
+    fun requestOpen(value: ProgramDraft) {
+        if (editor.hasUnsavedChanges) editor.replacement = value else open(value)
+    }
+    val draft = editor.draft.takeIf { builder }
+
     if (error != 0 && error != R.string.invalid_program) {
         Text(stringResource(error), color = MaterialTheme.colorScheme.error)
         if (error == R.string.program_error) Action(R.string.retry) { error = 0; refresh++ }
@@ -85,11 +90,11 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         if (program == null) error = R.string.invalid_program
         else perform { repository.saveProgram(program); close() }
     }
-    if (draft != null && askToSave && !busy) {
-        AlertDialog(onDismissRequest = dismissSavePrompt,
-            title = { Text(stringResource(R.string.save_program_prompt)) },
-            confirmButton = { Action(R.string.save) { dismissSavePrompt(); save(draft) } },
-            dismissButton = { Action(R.string.dont_save) { dismissSavePrompt(); close() } })
+    editor.replacement?.let { replacement ->
+        AlertDialog(onDismissRequest = { editor.replacement = null },
+            title = { Text(stringResource(R.string.replace_draft)) },
+            confirmButton = { Action(R.string.discard_draft) { editor.replacement = null; open(replacement) } },
+            dismissButton = { Action(R.string.keep_draft) { editor.replacement = null } })
     }
     val saved = programs
     if (busy || saved == null) {
@@ -109,7 +114,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             start(program, exercises)
         }
     }
-    editor.preview?.let { program ->
+    editor.preview?.takeIf { editor.replacement == null }?.let { program ->
         val dismiss = { editor.preview = null }
         ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             dragHandle = null) {
@@ -122,7 +127,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                         Icon(painterResource(R.drawable.clear_query), stringResource(R.string.close_program_details))
                     }
                 }
-                ProgramPreview(program, exercises, start = { startProgram(program) }, edit = { editor.open(ProgramDraft(program)) })
+                ProgramPreview(program, exercises, start = { startProgram(program) }, edit = { requestOpen(ProgramDraft(program)) })
             }
         }
     }
@@ -132,7 +137,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.saved_program_count, saved.size), Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FilledTonalButton(onClick = { editor.open(ProgramDraft()) }, shape = RoundedCornerShape(14.dp)) {
+                FilledTonalButton(onClick = { requestOpen(ProgramDraft()) }, shape = RoundedCornerShape(14.dp)) {
                     Icon(painterResource(R.drawable.nav_create), null, Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.new_program))
@@ -174,10 +179,10 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                             DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
                                 fun select(action: () -> Unit) { expanded = false; action() }
                                 DropdownMenuItem(text = { Text(stringResource(R.string.edit_item)) }, onClick = {
-                                    select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it)) } } }
+                                    select { perform { repository.program(details.id)?.let { requestOpen(ProgramDraft(it)) } } }
                                 })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.duplicate_program_item)) }, onClick = {
-                                    select { perform { repository.program(details.id)?.let { editor.open(ProgramDraft(it).duplicate(copyName)) } } }
+                                    select { perform { repository.program(details.id)?.let { requestOpen(ProgramDraft(it).duplicate(copyName)) } } }
                                 })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, enabled = index > 0,
                                     onClick = { select { perform { repository.moveProgram(details.id, -1) } } })

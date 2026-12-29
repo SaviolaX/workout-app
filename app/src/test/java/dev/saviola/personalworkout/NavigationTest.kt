@@ -88,29 +88,20 @@ class NavigationTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    @Test fun homeClosesUntouchedProgramAndOffersToSaveChanges() {
-        waitFor("No saved programs yet.")
+    @Test fun homeAndCreateSectionsPreserveTheDraft() {
+        waitFor("All programs")
         tapNavigation("Create program")
         waitFor("Program name")
-        tapNavigation("Programs")
-        waitFor("No saved programs yet.")
-        ui.onNodeWithText("Program name").assertDoesNotExist()
-
-        tapNavigation("Create program")
         ui.onNodeWithText("Program name").performTextInput("Unfinished")
-        tapNavigation("Programs")
-        ui.onNodeWithText("Save program?").assertIsDisplayed()
-        ui.onNodeWithText("Don’t save").performClick()
+        tapNavigation("Home")
+        ui.onNodeWithText("All programs").performClick()
         waitFor("No saved programs yet.")
+        tapNavigation("Settings")
         tapNavigation("Create program")
-        ui.onNodeWithText("Program name").performTextInput("Save from Home")
-        tapNavigation("Statistics")
-        tapNavigation("Programs")
-        ui.onNodeWithText("Save").performClick()
-        waitFor("Start workout")
+        waitFor("No saved programs yet.")
         ui.activityRule.scenario.recreate()
-        waitFor("Save from Home")
-        ui.onNodeWithText("Unfinished").assertDoesNotExist()
+        ui.onNodeWithText("Builder").performClick()
+        waitFor("Unfinished")
     }
 
     @Test fun blankProgramNameShowsAnInlineErrorUntilCorrected() {
@@ -181,7 +172,7 @@ class NavigationTest {
             org.junit.Assert.assertEquals("custom:press", entry.exerciseId)
             org.junit.Assert.assertEquals(12, entry.target)
         }
-        tapNavigation("Programs")
+        tapNavigation("Home")
         ui.onNodeWithText("Start workout").performClick()
         waitFor("Get ready")
     }
@@ -286,7 +277,7 @@ class NavigationTest {
         ui.onNode(hasText("Archive exercise") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog())).performClick()
         waitFor("Search exercises")
         ui.onNodeWithText("Wall press").assertDoesNotExist()
-        tapNavigation("Programs")
+        tapNavigation("Home")
         waitFor("Start workout")
         ui.onNodeWithText("Start workout").performClick()
         waitFor("Wall press")
@@ -343,7 +334,7 @@ class NavigationTest {
         }
         ui.onNodeWithText("Statistics").performScrollTo().performClick()
         waitFor("Completed workouts: 1")
-        tapNavigation("Programs")
+        tapNavigation("Home")
         waitFor("Start workout")
         ui.onNodeWithText("Start workout").performClick()
         waitFor("Pause")
@@ -531,7 +522,7 @@ class NavigationTest {
         tapNavigation("Settings")
         ui.onNodeWithText("Check for updates").performScrollTo().performClick()
         waitFor("Could not reach the update server. Check your connection and try again.")
-        tapNavigation("Programs")
+        tapNavigation("Home")
         waitFor("No saved programs yet.")
     }
 

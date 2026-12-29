@@ -1,4 +1,10 @@
 <resources>
+    <string name="home">Головна</string>
+    <string name="all_programs">Усі програми</string>
+    <string name="builder">Конструктор</string>
+    <string name="replace_draft">Замінити поточну чернетку?</string>
+    <string name="discard_draft">Відкинути зміни</string>
+    <string name="keep_draft">Залишити чернетку</string>
     <string name="close_program_details">Закрити деталі програми</string>
     <string name="preferences_label">УПОДОБАННЯ</string>
     <string name="program_builder_title">Редактор програми</string>

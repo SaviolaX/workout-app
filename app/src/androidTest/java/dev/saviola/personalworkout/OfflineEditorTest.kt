@@ -69,7 +69,7 @@ class OfflineEditorTest {
         navigationControl(R.string.exercises).performClick()
         waitForText(ui.activity.getString(R.string.library_result_count, 17))
         capture("library")
-        navigationControl(R.string.programs).performClick()
+        navigationControl(R.string.home).performClick()
         val details = hasText(label(R.string.program_details)) and hasAnyAncestor(hasTestTag("template:morning_low_impact"))
         fun tapControl(control: SemanticsNodeInteraction) {
             control.performScrollTo().assertIsDisplayed()
@@ -108,7 +108,7 @@ class OfflineEditorTest {
                 navigationControl(R.string.settings).performClick()
                 ui.onNodeWithText(label(language)).performScrollTo().performClick()
                 waitForText(heading)
-                navigationControl(R.string.programs).performClick()
+                navigationControl(R.string.home).performClick()
                 waitForText(label(R.string.program_morning_low_impact))
                 waitForText(label(R.string.program_dumbbell_home))
             }
@@ -199,7 +199,7 @@ class OfflineEditorTest {
         try {
             // Reopen Programs to load the new personal exercise into the picker.
             navigationControl(R.string.exercises).performClick()
-            navigationControl(R.string.programs).performClick()
+            navigationControl(R.string.home).performClick()
             waitForText(title)
             ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, title)).performClick()
             ui.onNodeWithText(label(R.string.duplicate_program_item)).performClick()

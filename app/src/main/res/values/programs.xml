@@ -1,4 +1,10 @@
 <resources>
+    <string name="home">Home</string>
+    <string name="all_programs">All programs</string>
+    <string name="builder">Builder</string>
+    <string name="replace_draft">Replace the current draft?</string>
+    <string name="discard_draft">Discard changes</string>
+    <string name="keep_draft">Keep draft</string>
     <string name="close_program_details">Close program details</string>
     <string name="preferences_label">PREFERENCES</string>
     <string name="program_builder_title">Program builder</string>
