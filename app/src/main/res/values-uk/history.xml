@@ -1,4 +1,5 @@
 <resources>
+    <string name="progress_all_time">За весь час</string>
     <string name="weekly_completed">Завершені тренування · Останні 7 днів</string>
     <string name="recorded_sessions">Записані тренування</string>
     <string name="workout_calendar">Календар</string>

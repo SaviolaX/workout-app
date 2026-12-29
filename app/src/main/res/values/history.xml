@@ -1,4 +1,5 @@
 <resources>
+    <string name="progress_all_time">All time</string>
     <string name="weekly_completed">Completed workouts · Last 7 days</string>
     <string name="recorded_sessions">Recorded workouts</string>
     <string name="workout_calendar">Calendar</string>

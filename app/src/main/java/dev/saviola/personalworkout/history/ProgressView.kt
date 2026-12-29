@@ -32,8 +32,12 @@ internal fun ProgressView(load: suspend () -> WorkoutProgress, exercise: String?
     LaunchedEffect(attempt) {
         try { result = load() } catch (_: SQLiteException) { failed = true }
     }
-    TextButton(onClick = { if (exercise == null) close() else select(null) }) {
-        Text(stringResource(if (exercise == null) R.string.history else R.string.back_progress))
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.workout_progress), style = MaterialTheme.typography.titleLarge)
+        OutlinedButton(onClick = { if (exercise == null) close() else select(null) }) {
+            Text(stringResource(if (exercise == null) R.string.history else R.string.back_progress))
+        }
     }
     val progress = result
     if (failed) {
@@ -51,8 +55,9 @@ internal fun ProgressView(load: suspend () -> WorkoutProgress, exercise: String?
     LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
         if (history == null || exercise == null) {
             item {
-                Text(stringResource(R.string.workout_progress), style = MaterialTheme.typography.titleLarge)
                 WorkoutFormCard {
+                    Text(stringResource(R.string.progress_all_time), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary)
                     Text(stringResource(R.string.progress_workouts, progress.completedWorkouts),
                         style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.progress_work, number.format(progress.workMillis / 1000.0)))
@@ -60,16 +65,20 @@ internal fun ProgressView(load: suspend () -> WorkoutProgress, exercise: String?
             }
             item { WeeklyActivity(sessions) }
             if (progress.exercises.isEmpty()) item { Text(stringResource(R.string.no_exercise_progress)) }
+            else item { Text(stringResource(R.string.exercises), style = MaterialTheme.typography.titleMedium) }
             items(progress.exercises.keys.toList(), key = { it }) { id ->
-                TextButton(onClick = { select(id) }) {
-                    Text(exerciseLabel(id, progress.exercises.getValue(id).first().exerciseName))
+                OutlinedCard(onClick = { select(id) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(exerciseLabel(id, progress.exercises.getValue(id).first().exerciseName),
+                        Modifier.padding(WorkoutSpacing.screen), style = MaterialTheme.typography.titleMedium)
                 }
             }
         } else {
             val maxSets = history.maxOf { it.completedSets }.coerceAtLeast(1)
             item {
-                Text(exerciseLabel(exercise, history.first().exerciseName), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.progress_trend))
+                WorkoutFormCard {
+                    Text(exerciseLabel(exercise, history.first().exerciseName), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.progress_trend), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             items(history, key = { it.session.id }) { row ->
                 WorkoutFormCard {
@@ -111,8 +120,11 @@ private fun WeeklyActivity(sessions: List<SessionDetails>) {
                             .background(if (count == 0) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.primary,
                                 RoundedCornerShape(6.dp)))
                     }
-                    Text(date.dayOfWeek.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
-                        style = MaterialTheme.typography.labelMedium)
+                    Surface(shape = MaterialTheme.shapes.small, color = if (date == today)
+                        MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
+                        Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, locale),
+                            Modifier.padding(horizontal = 2.dp), style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }
