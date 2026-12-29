@@ -45,6 +45,12 @@
     <string name="move_up">Вище</string>
     <string name="move_down">Нижче</string>
     <string name="add_exercise">Додати вправу</string>
+    <string name="picker_add">Додати</string>
+    <string name="picker_added">Додано</string>
+    <string name="picker_add_name">Додати: %1$s</string>
+    <string name="picker_added_name">Додано: %1$s</string>
+    <string name="picker_done">Готово (%1$d)</string>
+    <string name="close_picker">Закрити вибір вправ</string>
     <string name="save_program">Зберегти програму</string>
     <string name="cancel_edit">Скасувати</string>
     <string name="copy_name">%1$s (копія)</string>

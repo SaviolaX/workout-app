@@ -78,7 +78,7 @@ internal fun ExerciseLibrary(filters: ExerciseFilters, load: suspend () -> List<
 
 @Composable
 internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (String) -> Unit, create: (() -> Unit)? = null,
-    filters: ExerciseFilters = rememberExerciseFilters()) {
+    filters: ExerciseFilters = rememberExerciseFilters(), cardAction: (@Composable (String, String) -> Unit)? = null) {
     val query = filters.query
     val equipment = filters.equipment
     val category = filters.category
@@ -92,7 +92,7 @@ internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (Strin
         it.name.contains(query.trim(), ignoreCase = true) }
     val cards = custom.map { ExerciseTile(it.id, it.name, metadataLabel(it.category), metadataLabel(it.equipment), it.media) } +
         matches.map { ExerciseTile(it.id, stringResource(it.name), stringResource(it.category), stringResource(it.equipment), null) }
-    ExerciseGrid(cards, onOpen = onOpen) {
+    ExerciseGrid(cards, onOpen, cardAction) {
         Column(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             OutlinedTextField(query, { filters.query = it }, label = { Text(stringResource(R.string.search_exercises)) },
                 shape = RoundedCornerShape(16.dp),
@@ -131,7 +131,8 @@ internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (Strin
 private data class ExerciseTile(val id: String, val name: String, val category: String, val equipment: String, val media: String?)
 
 @Composable
-private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, header: @Composable () -> Unit) {
+private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit,
+    cardAction: (@Composable (String, String) -> Unit)?, header: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = 12.dp
         val columns = ((maxWidth + gap) / (156.dp + gap)).toInt().coerceAtLeast(1)
@@ -154,6 +155,7 @@ private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, he
                                         Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                         style = MaterialTheme.typography.labelMedium)
                                 }
+                                cardAction?.invoke(card.id, card.name)
                             }
                         }
                     }

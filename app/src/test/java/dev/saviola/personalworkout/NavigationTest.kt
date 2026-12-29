@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextReplacement
@@ -133,6 +134,43 @@ class NavigationTest {
         }
     }
 
+    @Test fun addsMultipleExercisesWithoutReopeningPicker() {
+        addExercise("squat", "Squat")
+        addExercise("press", "Press")
+        addExercise("row", "Row")
+        addExercise("lunge", "Lunge")
+        fun label(id: Int, vararg args: Any) = ui.activity.getString(id, *args)
+        tapNavigation(label(R.string.create_program))
+        ui.onNodeWithText(label(R.string.program_name)).performTextInput("Pair")
+        ui.onNodeWithText(label(R.string.add_exercise)).performClick()
+        fun addInPicker(name: String) {
+            val add = hasContentDescription(label(R.string.picker_add_name, name))
+            ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(add)
+            ui.onNode(add).performScrollTo().performClick()
+            ui.onNodeWithContentDescription(label(R.string.picker_added_name, name)).assertIsNotEnabled()
+        }
+        addInPicker("Press")
+        addInPicker("Squat")
+        ui.onNodeWithText(label(R.string.picker_done, 2)).performClick()
+        ui.onNodeWithText(label(R.string.save_program)).performClick()
+        waitFor("Pair")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val initial = runBlocking { requireNotNull(store.program(store.programs().single().id)) }
+        org.junit.Assert.assertEquals(listOf("custom:press", "custom:squat"), initial.entries.map { it.exerciseId })
+        ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, "Pair")).performClick()
+        ui.onNodeWithText(label(R.string.edit_item)).performClick()
+        waitFor(label(R.string.program_name))
+        ui.onNodeWithText(label(R.string.add_exercise)).performClick()
+        addInPicker("Row")
+        addInPicker("Lunge")
+        ui.onNodeWithText(label(R.string.picker_done, 4)).performClick()
+        ui.onNodeWithText(label(R.string.save_program)).performClick()
+        waitFor("Pair")
+        val updated = runBlocking { requireNotNull(store.program(initial.details.id)) }
+        org.junit.Assert.assertEquals(initial.entries, updated.entries.take(2))
+        org.junit.Assert.assertEquals(listOf("custom:row", "custom:lunge"), updated.entries.drop(2).map { it.exerciseId })
+    }
+
     @Test fun savesAndReopensAnEditedProgram() {
         addExercise("squat", "Squat")
         addExercise("press", "Press")
@@ -143,7 +181,7 @@ class NavigationTest {
         tapNavigation("Create program")
         waitFor("Morning")
         ui.onNodeWithText("Add exercise").performClick()
-        ui.onNodeWithContentDescription("Cancel").performClick()
+        ui.onNodeWithContentDescription("Close exercise picker").performClick()
         waitFor("Morning")
         ui.onNodeWithText("Add exercise").performClick()
         ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("Squat"))

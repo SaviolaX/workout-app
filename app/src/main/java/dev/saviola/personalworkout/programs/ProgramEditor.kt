@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.designsystem.WorkoutFormCard
@@ -69,15 +71,29 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
     val list = rememberLazyListState()
     var adding by rememberSaveable(draft.id) { mutableStateOf(false) }
     if (adding) {
-        WorkoutSheet(R.string.add_exercise, R.string.cancel_edit, { adding = false }, height = .88f) {
-            ExerciseBrowser(exercises, onOpen = { id ->
-                val exercise = exercises.first { it.id == id }
-                val entry = if (exercise.supportsTime) EntryDraft(id)
-                    else EntryDraft(id, mode = WorkMode.Repetitions, target = "10")
-                change(draft.copy(entries = draft.entries + entry))
-                list.requestScrollToItem(2 + draft.entries.size)
-                adding = false
-            })
+        fun appendExercise(id: String) {
+            val exercise = exercises.first { it.id == id }
+            val entry = if (exercise.supportsTime) EntryDraft(id)
+                else EntryDraft(id, mode = WorkMode.Repetitions, target = "10")
+            change(draft.copy(entries = draft.entries + entry))
+        }
+        WorkoutSheet(R.string.add_exercise, R.string.close_picker, { adding = false }, height = .88f) {
+            Box(Modifier.weight(1f)) {
+                ExerciseBrowser(exercises, onOpen = { id ->
+                    appendExercise(id)
+                    list.requestScrollToItem(2 + draft.entries.size)
+                    adding = false
+                }, cardAction = { id, name ->
+                    val added = draft.entries.any { it.exerciseId == id }
+                    val description = stringResource(if (added) R.string.picker_added_name else R.string.picker_add_name, name)
+                    FilledTonalButton(onClick = { appendExercise(id) }, enabled = !added,
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = description }) {
+                        Text(stringResource(if (added) R.string.picker_added else R.string.picker_add))
+                    }
+                })
+            }
+            WorkoutSaveButton(stringResource(R.string.picker_done, draft.entries.size), onClick = { adding = false },
+                modifier = Modifier.fillMaxWidth().padding(vertical = WorkoutSpacing.optionGap))
         }
     }
     val missingName = invalid && draft.name.isBlank()

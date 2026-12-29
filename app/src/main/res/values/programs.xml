@@ -45,6 +45,12 @@
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="add_exercise">Add exercise</string>
+    <string name="picker_add">Add</string>
+    <string name="picker_added">Added</string>
+    <string name="picker_add_name">Add: %1$s</string>
+    <string name="picker_added_name">Added: %1$s</string>
+    <string name="picker_done">Done (%1$d)</string>
+    <string name="close_picker">Close exercise picker</string>
     <string name="save_program">Save program</string>
     <string name="cancel_edit">Cancel</string>
     <string name="copy_name">%1$s (copy)</string>
