@@ -135,7 +135,6 @@ internal fun WorkoutApp(
             }
             val title = when {
                 destination != Destination.Programs -> destination.label
-                editor.preview != null -> R.string.program_details
                 editor.draft == null -> R.string.my_programs
                 else -> R.string.program_builder_title
             }

@@ -1,4 +1,5 @@
 <resources>
+    <string name="close_program_details">Close program details</string>
     <string name="preferences_label">PREFERENCES</string>
     <string name="program_builder_title">Program builder</string>
     <string name="create_short">Create</string>

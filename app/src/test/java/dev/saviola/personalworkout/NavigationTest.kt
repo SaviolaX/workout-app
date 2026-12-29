@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onAllNodesWithText
@@ -203,9 +205,15 @@ class NavigationTest {
         waitFor("Strength")
         ui.onNodeWithText("Details").performClick()
         waitFor("1. Press")
+        ui.activityRule.scenario.recreate()
+        waitFor("1. Press")
+        ui.onNodeWithContentDescription("Close program details").performClick()
+        ui.onNodeWithText("Details").performClick()
+        waitFor("1. Press")
+        val inPreview = hasAnyAncestor(isDialog())
         for (text in listOf("Rounds: 3", "8 reps", "Sets: 2", "Rest: 15 s", "Weight: 2.5 kg", "2. Squat", "45 s")) {
-            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
-            ui.onNodeWithText(text).assertIsDisplayed()
+            ui.onNode(hasScrollToIndexAction() and inPreview).performScrollToNode(hasText(text))
+            ui.onNode(hasText(text) and inPreview).assertIsDisplayed()
         }
         runBlocking {
             org.junit.Assert.assertEquals(program.entries, store.program("preview")!!.entries)
@@ -218,7 +226,7 @@ class NavigationTest {
         ui.onNodeWithText("Cancel").performClick()
         ui.onNodeWithText("Details").performClick()
         waitFor("1. Press")
-        ui.onNodeWithText("Start workout").performClick()
+        ui.onNode(hasText("Start workout") and inPreview).performClick()
         waitFor("Get ready")
     }
 

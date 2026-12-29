@@ -8,6 +8,7 @@ The owner's local `design/Pulse-Kotlin/PULSE_SPEC.md` defines the new interface 
 
 - [x] **PK.0 — Import and review the reference.** Verified all 13 extracted files byte-for-byte against the ZIP, read the specification and moved the earlier follow-up queue to inactive status.
 - [ ] **PK.1 — Shell, navigation and layers (§1).** Map the existing routes and draft ownership; establish Home / Exercises / Create / Statistics / Settings, restoration, modal return-to-source, Back and inset behavior. Verify navigation and overlays on the emulator.
+  - [x] Program preview layer: the saved list stays mounted behind a fully expanded details sheet. API 30 Ukrainian/light: opened a saved card, verified the close, Start and Edit controls, then returned to the list with system Back. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed, including recreation, dismissal, edit and start in `NavigationTest`.
 - [ ] **PK.2 — Shared data and presentation rules (§§2–4, 7).** Map catalog metadata, program IDs, ordered entries, saved history and shared draft to the existing repositories. Implement consistent estimates (4 s per rep; the §4.1 example is 82 s). Preserve existing data.
 - [ ] **PK.3 — Catalog and builder (§§3–4.3).** Search and filters, exercise detail sheet, add-to-draft, multi-select picker, editing, validation and discard confirmations.
 - [ ] **PK.4 — My programs and Home (§§4.4, 2).** Program sheets and ID-based actions, daily activity, totals, featured start and horizontal program list.

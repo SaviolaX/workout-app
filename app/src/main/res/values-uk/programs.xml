@@ -1,4 +1,5 @@
 <resources>
+    <string name="close_program_details">Закрити деталі програми</string>
     <string name="preferences_label">УПОДОБАННЯ</string>
     <string name="program_builder_title">Редактор програми</string>
     <string name="create_short">Створити</string>

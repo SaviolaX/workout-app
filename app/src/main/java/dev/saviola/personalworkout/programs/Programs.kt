@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,6 +42,7 @@ internal class ProgramEditorState : ViewModel() {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -> List<ExerciseDefinition>,
     editor: ProgramEditorState, askToSave: Boolean, dismissSavePrompt: () -> Unit,
     start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
@@ -51,6 +53,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
     var error by remember(editor.draft?.id) { mutableIntStateOf(0) }
     var deleting by remember { mutableStateOf<ProgramDetails?>(null) }
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
     LaunchedEffect(refresh) {
         try {
             exercises = loadExercises()
@@ -107,11 +110,23 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         }
     }
     editor.preview?.let { program ->
-        BackHandler { editor.close() }
-        ProgramPreview(program, exercises, start = { startProgram(program) }, edit = { editor.open(ProgramDraft(program)) })
-        return
+        val dismiss = { editor.preview = null }
+        ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            dragHandle = null) {
+            Column(Modifier.fillMaxHeight(.9f).padding(horizontal = WorkoutSpacing.screen)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.program_details), style = MaterialTheme.typography.titleMedium)
+                    BottomSheetDefaults.DragHandle()
+                    IconButton(onClick = dismiss) {
+                        Icon(painterResource(R.drawable.clear_query), stringResource(R.string.close_program_details))
+                    }
+                }
+                ProgramPreview(program, exercises, start = { startProgram(program) }, edit = { editor.open(ProgramDraft(program)) })
+            }
+        }
     }
-    LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (saved.isNotEmpty()) item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {

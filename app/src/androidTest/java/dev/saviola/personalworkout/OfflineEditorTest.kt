@@ -81,7 +81,7 @@ class OfflineEditorTest {
         tapControl(ui.onNode(details))
         waitForText(label(R.string.edit_item))
         capture("program-details")
-        ui.onNodeWithText(label(R.string.player_start)).assertIsDisplayed().performClick()
+        ui.onNode(hasText(label(R.string.player_start)) and hasAnyAncestor(isDialog())).assertIsDisplayed().performClick()
         waitForText(label(R.string.player_prepare))
         ui.onNodeWithText(label(R.string.player_skip)).assertIsDisplayed().performClick()
         waitForText(label(R.string.gentle_march))
