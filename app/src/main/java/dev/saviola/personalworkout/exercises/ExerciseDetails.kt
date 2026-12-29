@@ -9,29 +9,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
+import dev.saviola.personalworkout.designsystem.WorkoutFormCard
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 
 @Composable
 internal fun ExerciseDetails(exercise: ExerciseDefinition, edit: () -> Unit) {
     val builtin = catalog.find { it.id == exercise.id }
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-            if (builtin == null) OutlinedButton(onClick = edit) { Text(stringResource(R.string.edit_item)) }
-        }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = WorkoutSpacing.optionGap),
+        verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.screen)) {
+        if (builtin == null) OutlinedButton(onClick = edit) { Text(stringResource(R.string.edit_item)) }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Box(Modifier.fillMaxWidth().padding(WorkoutSpacing.screen)) { ExercisePicture(exercise.media, exercise.id) }
         }
         Text(builtin?.let { stringResource(it.name) } ?: exercise.name, style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(R.string.exercise_card_metadata, metadataLabel(exercise.category), metadataLabel(exercise.equipment)),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text(stringResource(R.string.exercise_instructions), style = MaterialTheme.typography.titleMedium)
-        Text(builtin?.let { stringResource(it.cue) } ?: exercise.instructions, style = MaterialTheme.typography.bodyLarge)
-        HorizontalDivider()
-        Text(stringResource(R.string.exercise_tracking), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
-            verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-            if (exercise.supportsTime) ModeBadge(R.string.timed)
-            if (exercise.supportsReps) ModeBadge(R.string.reps)
+        WorkoutFormCard {
+            Text(stringResource(R.string.exercise_instructions), style = MaterialTheme.typography.titleMedium)
+            Text(builtin?.let { stringResource(it.cue) } ?: exercise.instructions, style = MaterialTheme.typography.bodyLarge)
+        }
+        WorkoutFormCard {
+            Text(stringResource(R.string.exercise_tracking), style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
+                verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                if (exercise.supportsTime) ModeBadge(R.string.timed)
+                if (exercise.supportsReps) ModeBadge(R.string.reps)
+            }
         }
     }
 }

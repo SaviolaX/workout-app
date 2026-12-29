@@ -20,6 +20,7 @@ import dev.saviola.personalworkout.domain.WorkMode
 import dev.saviola.personalworkout.WorkoutSheet
 import androidx.compose.runtime.saveable.rememberSaveable
 import dev.saviola.personalworkout.exercises.ExerciseBrowser
+import dev.saviola.personalworkout.exercises.ExerciseThumbnail
 import dev.saviola.personalworkout.exercises.catalog
 
 @Composable
@@ -47,9 +48,17 @@ internal fun exerciseName(exercise: ExerciseDefinition): String {
 }
 
 @Composable
-private fun EditorCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun EditorCard(title: String, exercise: ExerciseDefinition? = null, content: @Composable ColumnScope.() -> Unit) {
     WorkoutFormCard {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+            if (exercise != null) {
+                Surface(modifier = Modifier.size(52.dp), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainer) {
+                    ExerciseThumbnail(exercise.id, exercise.media)
+                }
+            }
+            Text(title, style = MaterialTheme.typography.titleMedium)
+        }
         content()
     }
 }
@@ -81,7 +90,10 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                 EditorCard(stringResource(R.string.program_settings)) {
                     val nameError = if (missingName) stringResource(R.string.program_name_required) else null
                     remember(draft.entries, draft.rounds) { draft.estimatedSeconds() }?.let { seconds ->
-                        Text(stringResource(R.string.estimate_minutes, (seconds + 59) / 60))
+                        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+                            Text(stringResource(R.string.estimate_minutes, (seconds + 59) / 60),
+                                Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                     Field(R.string.program_name, draft.name, nameError) { change(draft.copy(name = it)) }
                     Field(R.string.preparation, draft.preparation) { change(draft.copy(preparation = it)) }
@@ -100,7 +112,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                     change(draft.copy(entries = draft.entries.toMutableList().apply { set(index, updated) }))
                 }
                 val name = exercise?.let { exerciseName(it) } ?: entry.exerciseId
-                EditorCard(stringResource(R.string.editor_entry_title, index + 1, name)) {
+                EditorCard(stringResource(R.string.editor_entry_title, index + 1, name), exercise) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                         for (offset in listOf(-1, 1)) {
                             Action(if (offset < 0) R.string.move_up else R.string.move_down, index + offset in draft.entries.indices) {

@@ -93,7 +93,7 @@ internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (Strin
     val cards = custom.map { ExerciseTile(it.id, it.name, metadataLabel(it.category), metadataLabel(it.equipment), it.media) } +
         matches.map { ExerciseTile(it.id, stringResource(it.name), stringResource(it.category), stringResource(it.equipment), null) }
     ExerciseGrid(cards, onOpen = onOpen) {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             OutlinedTextField(query, { filters.query = it }, label = { Text(stringResource(R.string.search_exercises)) },
                 shape = RoundedCornerShape(16.dp),
                 leadingIcon = { Icon(painterResource(R.drawable.search_library), null, Modifier.size(20.dp)) },
@@ -133,24 +133,27 @@ private data class ExerciseTile(val id: String, val name: String, val category: 
 @Composable
 private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, header: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val gap = WorkoutSpacing.optionGap
-        val columns = ((maxWidth + gap) / (160.dp + gap)).toInt().coerceAtLeast(1)
+        val gap = 12.dp
+        val columns = ((maxWidth + gap) / (156.dp + gap)).toInt().coerceAtLeast(1)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(gap)) {
             item(key = "header") { header() }
             items(cards.chunked(columns), key = { it.first().id }) { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     for (card in row) {
                         OutlinedCard(onClick = { onOpen(card.id) }, modifier = Modifier.weight(1f).fillMaxHeight(),
-                            shape = RoundedCornerShape(20.dp), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            shape = RoundedCornerShape(22.dp), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                                Box(Modifier.fillMaxWidth().height(108.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                                Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
                                     ExerciseThumbnail(card.id, card.media)
                                 }
                             }
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
                                 Text(card.name, style = MaterialTheme.typography.titleMedium)
-                                Text(stringResource(R.string.exercise_card_metadata, card.category, card.equipment),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+                                    Text(stringResource(R.string.exercise_card_metadata, card.category, card.equipment),
+                                        Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        style = MaterialTheme.typography.labelMedium)
+                                }
                             }
                         }
                     }
@@ -180,7 +183,9 @@ internal fun ExerciseThumbnail(exerciseId: String, media: String?) {
 internal fun FilterMenu(all: Int, options: List<Int>, selection: Int, includeAll: Boolean = true, onSelect: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { expanded = true }, shape = RoundedCornerShape(14.dp)) {
+        OutlinedButton(onClick = { expanded = true }, shape = MaterialTheme.shapes.extraLarge,
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selection == 0)
+                MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.secondaryContainer)) {
             Text(stringResource(if (selection == 0) all else selection))
         }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {

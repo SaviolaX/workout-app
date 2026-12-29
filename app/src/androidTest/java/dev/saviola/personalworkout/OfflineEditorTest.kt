@@ -37,8 +37,11 @@ class OfflineEditorTest {
     }
 
     @Test fun installShowsSubmittedProgramsAndLibrary() {
-        waitForText(label(R.string.program_morning_low_impact))
-        waitForText(label(R.string.program_dumbbell_home))
+        navigationControl(R.string.exercises)
+        for (program in listOf(R.string.program_morning_low_impact, R.string.program_dumbbell_home)) {
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label(program)))
+            ui.onNodeWithText(label(program)).assertIsDisplayed()
+        }
         val store = (ui.activity.application as WorkoutApplication).workouts
         val entries = runBlocking { requireNotNull(store.program("template:dumbbell_home")).entries }
         assertEquals(9, entries.size)
