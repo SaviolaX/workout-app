@@ -9,6 +9,7 @@ The owner's local `design/Pulse-Kotlin/PULSE_SPEC.md` defines the new interface 
 - [x] **PK.0 — Import and review the reference.** Verified all 13 extracted files byte-for-byte against the ZIP, read the specification and moved the earlier follow-up queue to inactive status.
 - [ ] **PK.1 — Shell, navigation and layers (§1).** Map the existing routes and draft ownership; establish Home / Exercises / Create / Statistics / Settings, restoration, modal return-to-source, Back and inset behavior. Verify navigation and overlays on the emulator.
   - [x] Program preview layer: the saved list stays mounted behind a fully expanded details sheet. API 30 Ukrainian/light: opened a saved card, verified the close, Start and Edit controls, then returned to the list with system Back. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed, including recreation, dismissal, edit and start in `NavigationTest`.
+  - [x] Result exits and recording prerequisite: Home always returns to the current landing screen; Statistics opens progress only after at least one completed set. On API 30, stopped in preparation, saw zero completed and Home only, and returned to the program list. The full offline debug build, unit tests and lint passed, including all-skipped finalization, retries and both result routes. The redesigned Home and Statistics layouts remain pending.
 - [ ] **PK.2 — Shared data and presentation rules (§§2–4, 7).** Map catalog metadata, program IDs, ordered entries, saved history and shared draft to the existing repositories. Implement consistent estimates (4 s per rep; the §4.1 example is 82 s). Preserve existing data.
 - [ ] **PK.3 — Catalog and builder (§§3–4.3).** Search and filters, exercise detail sheet, add-to-draft, multi-select picker, editing, validation and discard confirmations.
 - [ ] **PK.4 — My programs and Home (§§4.4, 2).** Program sheets and ID-based actions, daily activity, totals, featured start and horizontal program list.
@@ -17,7 +18,7 @@ The owner's local `design/Pulse-Kotlin/PULSE_SPEC.md` defines the new interface 
 - [ ] **PK.7 — Settings (§8).** Persistent theme, sound, default rest and version; retain existing local settings and update controls. Hide demo reset outside an isolated demo mode.
 - [ ] **PK.8 — Acceptance (§9).** Record results for scenarios 01–18, including rotation, timer boundaries, midnight, compact layouts, both themes, larger fonts and keyboard access. Install verified UI increments on the emulator for owner review.
 
-Before changing business logic, resolve differences with the owner: the native app supports preparation, manual repetition confirmation, sets/rounds and per-entry rest; Pulse starts immediately and times repetitions. Empty saved drafts, duplicate entries, skipping while paused and recording zero-completion sessions also differ. The estimate rule alone does not change execution or historical records.
+Owner direction: follow Pulse wherever the existing interaction or workout rules differ. Implement the differences in the corresponding tasks, including immediate start, timed repetitions, builder validation, pause/skip behavior and result recording. Preserve existing programs, exercises and historical records; never substitute demo data.
 
 ## Previous Pulse redesign — completed work
 

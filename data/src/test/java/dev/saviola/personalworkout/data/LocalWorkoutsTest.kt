@@ -120,6 +120,18 @@ class LocalWorkoutsTest {
         assertEquals(listOf(step.copy(restElapsedMillis = 100)), store.session("s")!!.steps)
     }
 
+    @Test fun skippingEverySetReturnsResultsWithoutSavingHistory() = runBlocking {
+        val initial = PlayerState(Phase.RepWork)
+        store.startWorkout(ActiveWorkout("skips", program, emptyMap(), initial), 0, java.time.ZoneId.of("UTC"))
+        val skipped = PerformedStep(first.id, exercise.id, exercise.name, 1, 1, first.mode, first.target,
+            StepStatus.Skipped, 100, null, null)
+        val end = PlayerState(Phase.Completed, revision = 1)
+        assertEquals(listOf(skipped), store.checkpoint("skips", end, listOf(skipped), SessionStatus.Completed, 100))
+        assertNull(store.checkpoint("skips", end, listOf(skipped), SessionStatus.Completed, 100))
+        assertNull(store.activeWorkout())
+        assertTrue(store.sessionLog().isEmpty())
+    }
+
     private fun legacyDatabase(version: Int, seed: (android.database.sqlite.SQLiteDatabase) -> Unit) {
         db.close()
         val schema = javaClass.getResource("/dev.saviola.personalworkout.data.WorkoutDatabase/$version.json")!!.readText()

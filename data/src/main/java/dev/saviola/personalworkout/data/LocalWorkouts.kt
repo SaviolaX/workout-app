@@ -143,7 +143,10 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList()): List<PerformedStep>? = db.withTransaction {
         val row = dao.checkpoint()
         if (row?.sessionId != id) {
-            check(outcome != null && dao.session(id)?.details?.status == outcome)
+            check(outcome != null)
+            // A terminal retry after an unrecorded workout has nothing left to commit.
+            val existing = dao.session(id) ?: return@withTransaction null
+            check(existing.details.status == outcome)
             return@withTransaction dao.steps(id).map { it.step }
         }
         if (row.state == state) return@withTransaction null
@@ -157,12 +160,14 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
             dao.advance(row.copy(state = state))
             null
         } else {
-            val date = Instant.ofEpochMilli(row.started).atZone(ZoneId.of(row.zone)).toLocalDate()
-            val details = SessionDetails(id, row.program.id, row.program.name, row.started, observedAt,
-                date.toString(), row.zone, outcome)
-            dao.insertSession(SessionRow(details))
             val recorded = dao.pending()
-            dao.insertSteps(recorded.map { StepRow(id, it.position, it.step) })
+            if (recorded.any { it.step.status == StepStatus.Completed }) {
+                val date = Instant.ofEpochMilli(row.started).atZone(ZoneId.of(row.zone)).toLocalDate()
+                val details = SessionDetails(id, row.program.id, row.program.name, row.started, observedAt,
+                    date.toString(), row.zone, outcome)
+                dao.insertSession(SessionRow(details))
+                dao.insertSteps(recorded.map { StepRow(id, it.position, it.step) })
+            }
             dao.clearPending()
             dao.clearSnapshot()
             dao.clearCheckpoint()

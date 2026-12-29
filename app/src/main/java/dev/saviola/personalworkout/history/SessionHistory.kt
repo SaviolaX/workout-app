@@ -25,13 +25,13 @@ import java.time.format.FormatStyle
 
 @Composable
 internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspend (String) -> SessionRecord?,
-    loadProgress: suspend () -> WorkoutProgress) {
+    loadProgress: suspend () -> WorkoutProgress, openProgress: Boolean) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var date by rememberSaveable { mutableStateOf<String?>(null) }
     var program by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf<SessionStatus?>(null) }
     val historyList = rememberLazyListState()
-    var progress by rememberSaveable { mutableStateOf(false) }
+    var progress by rememberSaveable(openProgress) { mutableStateOf(openProgress) }
     var exercise by rememberSaveable { mutableStateOf<String?>(null) }
     var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var retry by remember { mutableIntStateOf(0) }

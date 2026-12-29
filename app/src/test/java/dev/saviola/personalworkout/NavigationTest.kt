@@ -342,7 +342,9 @@ class NavigationTest {
             org.junit.Assert.assertEquals(listOf(StepStatus.Skipped, StepStatus.Completed), record.steps.map { it.status })
             org.junit.Assert.assertEquals(4, record.steps.last().actualReps)
         }
-        ui.onNodeWithText("Back to programs").performClick()
+        ui.onNodeWithText("Statistics").performScrollTo().performClick()
+        waitFor("Completed workouts: 1")
+        tapNavigation("Programs")
         waitFor("Start workout")
         ui.onNodeWithText("Start workout").performClick()
         waitFor("Pause")
@@ -353,10 +355,11 @@ class NavigationTest {
         ui.onNodeWithText("Sets completed: 0 of 2").assertExists()
         ui.onNodeWithText("Skipped: 0").assertExists()
         ui.onNodeWithText("Without a result: 2").assertExists()
-        ui.onNodeWithText("Back to programs").performClick()
+        ui.onNodeWithText("Statistics").assertDoesNotExist()
+        ui.onNodeWithText("Home").performScrollTo().performClick()
         tapNavigation("History")
         waitFor("Next month")
-        scrollHistoryTo("Workout stopped")
+        org.junit.Assert.assertEquals(1, runBlocking { store.sessionLog().size })
         scrollHistoryTo("Workout complete")
     }
 

@@ -35,7 +35,7 @@ M1.1 persistence limits: preparation/rest 0–3600 seconds; sets and rounds 1–
 - Spoken workout guidance is on by default and has its own Settings switch. Announce preparation, each exercise by name, rest and the final outcome in the app language using installed offline speech. With no preparation, announce the first exercise directly. Leave a 300 ms gap after a long tone before narrating. In a timed phase, play a phrase only if it can finish before the three-second countdown (or before the phase ends if sound cues are off). Otherwise skip the phrase and keep the countdown on time. If no compatible voice is installed, keep the visual and configured nonverbal cues.
 - Timer is accurate across UI recreation, rotation, screen lock and background execution within supported Android conditions. Provide persistent notification controls while active if permitted. For explicitly paused sessions no work time accrues.
 - Save checkpoints and final outcomes exactly once. Following process loss/reboot/long interruption, offer safe resume or finish as interrupted, never assume the user performed missed work while the app could not observe it. Device force-stop is not guaranteed to continue timing or notification delivery.
-- Completed, cancelled and interrupted statuses distinguish outcomes. Keep a local session log even before full history UI ships.
+- Completed, cancelled and interrupted statuses distinguish outcomes. On Pulse development builds, only sessions with at least one completed set enter history. A zero-completion result still shows skipped and unreached sets and offers Home only; recorded results also offer Statistics. Existing records are preserved.
 
 ## M2 — History and customization
 

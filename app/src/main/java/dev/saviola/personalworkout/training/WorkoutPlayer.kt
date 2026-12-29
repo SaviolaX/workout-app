@@ -37,7 +37,7 @@ private fun name(id: String, training: TrainingState): String =
     catalog.find { it.id == id }?.let { stringResource(it.name) } ?: training.fallbackName(id)
 
 @Composable
-internal fun WorkoutPlayer(training: TrainingState) {
+internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatistics: () -> Unit) {
     val engine = training.engine ?: return
     val state = training.current ?: return
     val owner = LocalLifecycleOwner.current
@@ -70,7 +70,7 @@ internal fun WorkoutPlayer(training: TrainingState) {
         }
     }
     var stopping by rememberSaveable { mutableStateOf(false) }
-    BackHandler { if (state.finished) training.close() else stopping = true }
+    BackHandler { if (state.finished) onHome() else stopping = true }
     fun send(action: PlayerAction) = training.dispatch(engine, state.revision, action)
     val scroll = key(state.phase, state.index) { rememberScrollState() }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
@@ -105,7 +105,11 @@ internal fun WorkoutPlayer(training: TrainingState) {
                     Text(stringResource(R.string.summary_skipped, steps.size - completed))
                     Text(stringResource(R.string.summary_unrecorded, total - steps.size))
                 }
-                WorkoutSaveButton(stringResource(R.string.player_done), training::close, Modifier.fillMaxWidth())
+                if (completed == 0) Text(stringResource(R.string.session_not_recorded))
+                WorkoutSaveButton(stringResource(R.string.player_done), onHome, Modifier.fillMaxWidth())
+                if (completed > 0) OutlinedButton(onClick = onStatistics, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.statistics))
+                }
                 return@body
             }
             if (training.recovering) {

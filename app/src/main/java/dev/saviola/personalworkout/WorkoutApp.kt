@@ -75,6 +75,7 @@ internal fun WorkoutApp(
     backupControls: @Composable () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
+    var showProgressOnEntry by rememberSaveable { mutableStateOf(false) }
     if (!training.ready) {
         Column(Modifier.padding(WorkoutSpacing.screen)) {
             if (training.storageError) {
@@ -85,11 +86,21 @@ internal fun WorkoutApp(
         return
     }
     if (training.engine != null) {
-        androidx.compose.material3.Surface { WorkoutPlayer(training) }
+        androidx.compose.material3.Surface {
+            WorkoutPlayer(training, onHome = {
+                destination = Destination.Programs
+                training.close()
+            }, onStatistics = {
+                showProgressOnEntry = true
+                destination = Destination.History
+                training.close()
+            })
+        }
         return
     }
     var askToSave by rememberSaveable(editor.draft?.id) { mutableStateOf(false) }
     fun navigate(target: Destination) {
+        showProgressOnEntry = false
         if (target == Destination.Programs) {
             if (editor.hasUnsavedChanges) askToSave = true else editor.close()
         }
@@ -146,7 +157,7 @@ internal fun WorkoutApp(
             } else if (destination == Destination.Programs) {
                 Programs(programs, loadExercises, editor, askToSave, { askToSave = false }, training::start)
             } else {
-                SessionHistory(sessionLog, session, progress)
+                SessionHistory(sessionLog, session, progress, showProgressOnEntry)
             }
         }
     }
