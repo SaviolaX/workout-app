@@ -96,7 +96,7 @@ class WorkoutBackupsTest {
         assertTrue(runCatching { backups.restore(preview) }.isFailure)
         assertEquals(session, store.session("s"))
         db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_restore")
-        store.startWorkout(ActiveWorkout("active", program, emptyMap(), PlayerState(Phase.RepWork)), 0, java.time.ZoneId.of("UTC"))
+        store.startWorkout(ActiveWorkout("active", program, emptyMap(), PlayerState(Phase.RepWork), 0), java.time.ZoneId.of("UTC"))
         assertTrue(runCatching { backups.restore(preview) }.isFailure)
         assertEquals(session, store.session("s"))
         assertEquals("active", store.activeWorkout()?.id)

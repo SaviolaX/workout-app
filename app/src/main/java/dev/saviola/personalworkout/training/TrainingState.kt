@@ -20,6 +20,10 @@ internal class TrainingState(private val context: Context, private val workouts:
     private var names = emptyMap<String, String>()
     private var images = emptyMap<String, String?>()
     private var savedElapsed = 0L
+    var startedAtMillis = 0L
+        private set
+    var finishedAtMillis = 0L
+        private set
     var ready by mutableStateOf(false)
         private set
     var storageError by mutableStateOf(false)
@@ -74,6 +78,7 @@ internal class TrainingState(private val context: Context, private val workouts:
                 names = active.names
                 images = workouts.exercises().associate { it.id to it.media }
                 sessionId = active.id
+                startedAtMillis = active.startedAtMillis
                 engine = session
                 current = session.state
                 savedElapsed = session.state.elapsedMillis
@@ -91,7 +96,8 @@ internal class TrainingState(private val context: Context, private val workouts:
             val id = UUID.randomUUID().toString()
             val plan = ExecutionPlan(program)
             val initial = WorkoutEngine(plan, SystemClock::elapsedRealtime).state
-            workouts.startWorkout(ActiveWorkout(id, program, names, initial), System.currentTimeMillis(), ZoneId.systemDefault())
+            startedAtMillis = System.currentTimeMillis()
+            workouts.startWorkout(ActiveWorkout(id, program, names, initial, startedAtMillis), ZoneId.systemDefault())
             val session = WorkoutEngine(plan, SystemClock::elapsedRealtime)
             engine = session
             current = session.state
@@ -155,10 +161,12 @@ internal class TrainingState(private val context: Context, private val workouts:
                         it.set.number, entry.mode, entry.target, it.status, it.elapsedMillis, it.actualReps, it.actualWeightKg,
                         restElapsedMillis = 0L)
                 }
+                val observedAt = System.currentTimeMillis()
                 val recorded = workouts.checkpoint(checkNotNull(sessionId), state, steps,
-                    effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, System.currentTimeMillis(),
+                    effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, observedAt,
                     effects.filterIsInstance<PlayerEffect.RestEnded>())
                 if (recorded != null) finalSteps = recorded
+                if (state.finished) finishedAtMillis = observedAt
                 savedElapsed = state.elapsedMillis
             }
             current = state

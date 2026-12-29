@@ -33,7 +33,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-private fun name(id: String, training: TrainingState): String =
+internal fun name(id: String, training: TrainingState): String =
     catalog.find { it.id == id }?.let { stringResource(it.name) } ?: training.fallbackName(id)
 
 @Composable
@@ -71,6 +71,10 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
     }
     var stopping by rememberSaveable { mutableStateOf(false) }
     BackHandler { if (state.finished) onHome() else stopping = true }
+    if (state.finished) {
+        WorkoutSummary(engine.plan, training, state.phase, onHome, onStatistics)
+        return
+    }
     fun send(action: PlayerAction) = training.dispatch(engine, state.revision, action)
     val scroll = key(state.phase, state.index) { rememberScrollState() }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
@@ -78,7 +82,7 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
             verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) body@{
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(engine.plan.program.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                if (!state.finished && !training.recovering) {
+                if (!training.recovering) {
                     TextButton(onClick = { stopping = true }) { Text(stringResource(R.string.player_stop)) }
                 }
             }
@@ -87,31 +91,10 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                 Phase.TimedWork -> R.string.timed
                 Phase.RepWork -> R.string.reps
                 Phase.Rest -> R.string.player_rest
-                Phase.Completed -> R.string.player_complete
-                Phase.Cancelled -> R.string.player_cancelled
-                Phase.Interrupted -> R.string.player_interrupted
+                else -> error("Expected an active workout phase")
             })
             val activePhase = state.phase == Phase.TimedWork || state.phase == Phase.RepWork || state.phase == Phase.Rest
             if (training.recovering) Text(phaseLabel, style = MaterialTheme.typography.headlineMedium)
-            if (state.finished) {
-                val steps = training.finalSteps
-                val total = engine.plan.sets.size
-                val completed = remember(steps) { steps.count { it.status == StepStatus.Completed } }
-                WorkoutFormCard {
-                    Text(phaseLabel, style = MaterialTheme.typography.headlineMedium)
-                    Text(stringResource(R.string.summary_sets, completed, total), style = MaterialTheme.typography.titleMedium)
-                    LinearProgressIndicator(progress = { completed.toFloat() / total }, modifier = Modifier.fillMaxWidth())
-                    HorizontalDivider()
-                    Text(stringResource(R.string.summary_skipped, steps.size - completed))
-                    Text(stringResource(R.string.summary_unrecorded, total - steps.size))
-                }
-                if (completed == 0) Text(stringResource(R.string.session_not_recorded))
-                WorkoutSaveButton(stringResource(R.string.player_done), onHome, Modifier.fillMaxWidth())
-                if (completed > 0) OutlinedButton(onClick = onStatistics, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.statistics))
-                }
-                return@body
-            }
             if (training.recovering) {
                 Text(stringResource(R.string.workout_recovery))
                 Button(onClick = { send(PlayerAction.Resume) }) { Text(stringResource(R.string.player_resume)) }
@@ -187,7 +170,7 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
             if (training.backgroundUnavailable) Text(stringResource(R.string.foreground_only))
             if (showDenied) Text(stringResource(R.string.notifications_hidden))
         }
-        if (!state.finished && !training.recovering) {
+        if (!training.recovering) {
             HorizontalDivider()
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(WorkoutSpacing.screen),
                 horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
@@ -200,7 +183,7 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
             }
         }
     }
-    if (stopping && !state.finished) AlertDialog(onDismissRequest = { stopping = false },
+    if (stopping) AlertDialog(onDismissRequest = { stopping = false },
         title = { Text(stringResource(R.string.confirm_stop)) },
         confirmButton = { TextButton(onClick = { stopping = false; send(if (training.recovering) PlayerAction.FinishInterrupted else PlayerAction.Cancel) }) { Text(stringResource(R.string.player_stop)) } },
         dismissButton = { TextButton(onClick = { stopping = false }) { Text(stringResource(R.string.keep_workout)) } })

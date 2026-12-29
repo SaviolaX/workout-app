@@ -1,4 +1,6 @@
 <resources>
+    <string name="summary_duration">Тривалість: %1$s</string>
+    <string name="set_without_result">Підхід без результату</string>
     <string name="player_extend_rest">Відпочинок +15 с</string>
     <string name="workout_voice">Голосовий супровід тренування</string>
     <string name="voice_prepare">Підготовка.</string>

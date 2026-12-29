@@ -7,7 +7,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 data class ActiveWorkout(val id: String, val program: WorkoutProgram, val names: Map<String, String>,
-    val state: PlayerState)
+    val state: PlayerState, val startedAtMillis: Long)
 
 class ExerciseChangedException : IllegalStateException()
 
@@ -127,8 +127,8 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { calculateProgress(records) }
     }
 
-    suspend fun startWorkout(active: ActiveWorkout, started: Long, zone: ZoneId) = db.withTransaction {
-        dao.start(CheckpointRow(sessionId = active.id, started = started, zone = zone.id,
+    suspend fun startWorkout(active: ActiveWorkout, zone: ZoneId) = db.withTransaction {
+        dao.start(CheckpointRow(sessionId = active.id, started = active.startedAtMillis, zone = zone.id,
             program = active.program.details, state = active.state))
         dao.snapshot(active.program.entries.mapIndexed { i, entry ->
             SnapshotEntry(i, active.names[entry.exerciseId] ?: entry.exerciseId, entry)
@@ -139,7 +139,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         dao.checkpoint()?.let { row ->
             val entries = dao.snapshot()
             ActiveWorkout(row.sessionId, WorkoutProgram(row.program, entries.map { it.entry }),
-                entries.associate { it.entry.exerciseId to it.name }, row.state)
+                entries.associate { it.entry.exerciseId to it.name }, row.state, row.started)
         }
     }
 
