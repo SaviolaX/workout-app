@@ -2,7 +2,9 @@ package dev.saviola.personalworkout.exercises
 
 import android.database.sqlite.SQLiteException
 import android.graphics.BitmapFactory
-import dev.saviola.personalworkout.WorkoutSheet
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -67,19 +69,20 @@ internal fun ExerciseLibrary(filters: ExerciseFilters, load: suspend () -> List<
         CustomExerciseEditor(detail, save, ::refreshed) { editing = false }
         return
     }
-    if (detail != null) {
-        WorkoutSheet(R.string.exercise_details, R.string.back_library, { selected = null }) {
-            ExerciseDetails(detail, edit = { editing = true })
-        }
-    }
+    BackHandler(enabled = detail != null) { selected = null }
     browserState.SaveableStateProvider("library") {
-        ExerciseBrowser(exercises, filters = filters, onOpen = { selected = it }, create = { editing = true })
+        ExerciseBrowser(exercises, filters = filters, expandedId = selected,
+            onOpen = { selected = if (selected == it) null else it },
+            create = { selected = null; editing = true },
+            details = { if (detail != null) ExerciseDetails(detail, edit = { editing = true }) })
     }
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (String) -> Unit, create: (() -> Unit)? = null,
-    filters: ExerciseFilters = rememberExerciseFilters(), cardAction: (@Composable (String, String) -> Unit)? = null) {
+    filters: ExerciseFilters = rememberExerciseFilters(), cardAction: (@Composable (String, String) -> Unit)? = null,
+    expandedId: String? = null, details: (@Composable () -> Unit)? = null) {
     val query = filters.query
     val equipment = filters.equipment
     val category = filters.category
@@ -127,67 +130,34 @@ internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (Strin
             }
         }
     }
-    if (cardAction == null) {
-        ExerciseGrid(cards, onOpen, header)
-    } else {
-        LazyColumn {
-            item(key = "header") { header() }
-            items(cards, key = { it.id }) { exercise ->
-                Row(Modifier.fillMaxWidth().clickable { onOpen(exercise.id) }.padding(vertical = 8.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                    Surface(Modifier.size(48.dp), shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainer) {
-                        ExerciseThumbnail(exercise.id, exercise.media)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(exercise.name, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.exercise_card_metadata, exercise.category, exercise.equipment),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    cardAction(exercise.id, exercise.name)
+    LazyColumn {
+        item(key = "header") { header() }
+        items(cards, key = { it.id }) { exercise ->
+            val expanded = exercise.id == expandedId
+            val state = stringResource(if (expanded) R.string.entry_expanded else R.string.entry_collapsed)
+            Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpen(exercise.id) }
+                .semantics { if (details != null) stateDescription = state }.padding(vertical = 8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                Surface(Modifier.size(48.dp), shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainer) {
+                    ExerciseThumbnail(exercise.id, exercise.media)
                 }
-                HorizontalDivider()
+                Column(Modifier.weight(1f)) {
+                    Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.exercise_card_metadata, exercise.category, exercise.equipment),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (cardAction != null) cardAction(exercise.id, exercise.name)
+                else ExposedDropdownMenuDefaults.TrailingIcon(expanded)
             }
+            if (expanded) details?.invoke()
+            HorizontalDivider()
         }
     }
 }
 
 private data class ExerciseTile(val id: String, val name: String, val category: String, val equipment: String, val media: String?)
-
-@Composable
-private fun ExerciseGrid(cards: List<ExerciseTile>, onOpen: (String) -> Unit, header: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val gap = 12.dp
-        val columns = ((maxWidth + gap) / (156.dp + gap)).toInt().coerceAtLeast(1)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(gap)) {
-            item(key = "header") { header() }
-            items(cards.chunked(columns), key = { it.first().id }) { row ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    for (card in row) {
-                        OutlinedCard(onClick = { onOpen(card.id) }, modifier = Modifier.weight(1f).fillMaxHeight(),
-                            shape = RoundedCornerShape(22.dp), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                                Box(Modifier.fillMaxWidth().height(112.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                                    ExerciseThumbnail(card.id, card.media)
-                                }
-                            }
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(gap)) {
-                                Text(card.name, style = MaterialTheme.typography.titleMedium)
-                                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
-                                    Text(stringResource(R.string.exercise_card_metadata, card.category, card.equipment),
-                                        Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        style = MaterialTheme.typography.labelMedium)
-                                }
-                            }
-                        }
-                    }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 internal fun ExerciseThumbnail(exerciseId: String, media: String?) {

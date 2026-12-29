@@ -1,8 +1,6 @@
 package dev.saviola.personalworkout.exercises
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,15 +13,12 @@ import dev.saviola.personalworkout.domain.ExerciseDefinition
 @Composable
 internal fun ExerciseDetails(exercise: ExerciseDefinition, edit: () -> Unit) {
     val builtin = catalog.find { it.id == exercise.id }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = WorkoutSpacing.optionGap),
+    Column(Modifier.padding(vertical = WorkoutSpacing.optionGap),
         verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.screen)) {
         if (builtin == null) OutlinedButton(onClick = edit) { Text(stringResource(R.string.edit_item)) }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Box(Modifier.fillMaxWidth().padding(WorkoutSpacing.screen)) { ExercisePicture(exercise.media, exercise.id) }
         }
-        Text(builtin?.let { stringResource(it.name) } ?: exercise.name, style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.exercise_card_metadata, metadataLabel(exercise.category), metadataLabel(exercise.equipment)),
-            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         WorkoutFormCard {
             Text(stringResource(R.string.exercise_instructions), style = MaterialTheme.typography.titleMedium)
             Text(builtin?.let { stringResource(it.cue) } ?: exercise.instructions, style = MaterialTheme.typography.bodyLarge)

@@ -582,16 +582,15 @@ class NavigationTest {
 
     @Test
     @Config(qualifiers = "uk-w360dp-h640dp")
-    fun adjacentExerciseCardsShareTheirTopAndBottomEdges() {
+    fun exerciseLibraryShowsVerticallyOrderedRows() {
         addExercise("a", "Присідання")
         addExercise("b", "Зворотні випади")
         tapNavigation("Вправи")
         waitFor("Знайдено: 2")
         val squat = ui.onNodeWithText("Присідання").fetchSemanticsNode().boundsInRoot
         val lunge = ui.onNodeWithText("Зворотні випади").fetchSemanticsNode().boundsInRoot
-        org.junit.Assert.assertTrue(squat.right < lunge.left)
-        org.junit.Assert.assertEquals(squat.top, lunge.top, 0f)
-        org.junit.Assert.assertEquals(squat.bottom, lunge.bottom, 0f)
+        org.junit.Assert.assertTrue(squat.bottom <= lunge.top)
+        org.junit.Assert.assertEquals(squat.left, lunge.left, 0f)
     }
 
     @Test fun cleanInstallHasNoExercisesOrPrograms() {
@@ -629,7 +628,8 @@ class NavigationTest {
         ui.onNodeWithText("Repetitions").performScrollTo().assertIsDisplayed()
         val instructions = "Practice slowly"
         ui.onNodeWithText(instructions).performScrollTo().assertIsDisplayed()
-        ui.onNodeWithContentDescription("Back to exercises").performClick()
+        ui.onNodeWithText("Dumbbell Biceps Curl").performScrollTo().performClick()
+        ui.onNodeWithText(instructions).assertDoesNotExist()
         ui.onNodeWithText("Dumbbell Biceps Curl").assertIsDisplayed()
         ui.onNodeWithText("Squat").assertDoesNotExist()
     }
