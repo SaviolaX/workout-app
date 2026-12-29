@@ -124,18 +124,29 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
             val next = sets.getOrNull(state.index + 1)
             val nextName = next?.let { name(it.entry.exerciseId, training) }
             if (activePhase) {
-                Text(stringResource(R.string.player_progress, state.index + 1, sets.size))
+                Text(stringResource(R.string.player_progress, state.index + 1, sets.size),
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LinearProgressIndicator(progress = {
                     (state.index + if (state.phase == Phase.Rest) 1 else 0).toFloat() / sets.size
                 }, modifier = Modifier.fillMaxWidth())
             }
             WorkoutFormCard {
-                Text(phaseLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
+                    verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Text(phaseLabel, Modifier.padding(horizontal = 12.dp, vertical = 5.dp), style = MaterialTheme.typography.labelLarge)
+                    }
+                    if (state.paused) Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.inverseSurface) {
+                        Text(stringResource(R.string.player_paused), Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelLarge)
+                    }
+                }
                 if (state.phase == Phase.TimedWork || state.phase == Phase.RepWork) {
-                    Box(Modifier.heightIn(max = 112.dp)) {
+                    Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.headlineMedium)
+                    Surface(Modifier.fillMaxWidth().height(112.dp), shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainer) {
                         ExercisePicture(training.image(set.entry.exerciseId), set.entry.exerciseId)
                     }
-                    Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.headlineMedium)
                 }
                 if (remaining != null) {
                     CountdownRing(remaining, state.elapsedMillis, Modifier.align(Alignment.CenterHorizontally))
@@ -147,7 +158,6 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                     if (upcoming != null) Text(stringResource(R.string.player_next, upcoming), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (state.paused) Text(stringResource(R.string.player_paused), style = MaterialTheme.typography.titleMedium)
             if (state.phase == Phase.RepWork) {
                 var reps by rememberSaveable(state.index) { mutableStateOf(set.entry.target.toString()) }
                 var weight by rememberSaveable(state.index) { mutableStateOf("") }
@@ -165,10 +175,12 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                 }
             }
             if (activePhase) {
-                HorizontalDivider()
-                Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets))
-                if (state.phase != Phase.Rest) {
-                    if (nextName != null) Text(stringResource(R.string.player_next, nextName), style = MaterialTheme.typography.titleMedium)
+                WorkoutFormCard {
+                    Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (state.phase != Phase.Rest && nextName != null) {
+                        Text(stringResource(R.string.player_next, nextName), style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
             if (training.voiceUnavailable) Text(stringResource(R.string.voice_unavailable), style = MaterialTheme.typography.bodySmall)
@@ -176,7 +188,8 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
             if (showDenied) Text(stringResource(R.string.notifications_hidden))
         }
         if (!state.finished && !training.recovering) {
-            Row(Modifier.fillMaxWidth().padding(WorkoutSpacing.screen),
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(WorkoutSpacing.screen),
                 horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                 WorkoutSaveButton(stringResource(if (state.paused) R.string.player_resume else R.string.player_pause),
                     { send(if (state.paused) PlayerAction.Resume else PlayerAction.Pause) }, Modifier.weight(1f))
