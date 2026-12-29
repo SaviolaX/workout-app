@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.domain.WorkMode
-import androidx.activity.compose.BackHandler
+import dev.saviola.personalworkout.WorkoutSheet
 import androidx.compose.runtime.saveable.rememberSaveable
 import dev.saviola.personalworkout.exercises.ExerciseBrowser
 import dev.saviola.personalworkout.exercises.catalog
@@ -60,9 +60,7 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
     val list = rememberLazyListState()
     var adding by rememberSaveable(draft.id) { mutableStateOf(false) }
     if (adding) {
-        BackHandler { adding = false }
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-            Action(R.string.cancel_edit) { adding = false }
+        WorkoutSheet(R.string.add_exercise, R.string.cancel_edit, { adding = false }, height = .88f) {
             ExerciseBrowser(exercises, onOpen = { id ->
                 val exercise = exercises.first { it.id == id }
                 val entry = if (exercise.supportsTime) EntryDraft(id)
@@ -72,7 +70,6 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                 adding = false
             })
         }
-        return
     }
     val missingName = invalid && draft.name.isBlank()
     LaunchedEffect(invalid) { if (invalid) list.scrollToItem(0) }

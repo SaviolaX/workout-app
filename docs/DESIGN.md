@@ -26,7 +26,7 @@ History → Progress covers all recorded sessions independently of the list filt
 
 ## Visual system
 
-Program Details opens over its source list in a bottom sheet. The entries scroll above the fixed Start and Edit actions; Close and system Back reveal the list at its previous position.
+Program and exercise details open over their source lists in expanded bottom sheets; the builder picker uses the same header and dismissal behavior. Catalog queries and filters survive tab switches. Cancelling deletion from a program sheet restores that sheet. The entries scroll above the fixed Start and Edit actions; Close and system Back reveal the list at its previous position.
 
 In the Pulse shell, the fourth tab is Statistics. It opens the progress summary directly; History opens the calendar and filters. Back from the calendar returns to Statistics.
 

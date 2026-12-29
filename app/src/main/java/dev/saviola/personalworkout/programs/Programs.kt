@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -15,6 +16,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.saviola.personalworkout.WorkoutSheet
 import androidx.lifecycle.ViewModel
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
@@ -45,14 +47,14 @@ internal class ProgramEditorState : ViewModel() {
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -> List<ExerciseDefinition>,
-    editor: ProgramEditorState, builder: Boolean, showBuilder: () -> Unit, showPrograms: () -> Unit,
+    editor: ProgramEditorState, builder: Boolean, showBuilder: () -> Unit, showPrograms: () -> Unit, notify: (Int) -> Unit,
     start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
     var programs by remember { mutableStateOf<List<ProgramDetails>?>(null) }
     var exercises by remember { mutableStateOf(emptyList<ExerciseDefinition>()) }
     var refresh by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var error by remember(editor.draft?.id) { mutableIntStateOf(0) }
-    var deleting by remember { mutableStateOf<ProgramDetails?>(null) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     LaunchedEffect(refresh) {
@@ -88,7 +90,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
     fun save(value: ProgramDraft) {
         val program = value.validated()
         if (program == null) error = R.string.invalid_program
-        else perform { repository.saveProgram(program); close() }
+        else perform { repository.saveProgram(program); notify(R.string.program_saved_notice); close() }
     }
     editor.replacement?.let { replacement ->
         AlertDialog(onDismissRequest = { editor.replacement = null },
@@ -114,21 +116,10 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             start(program, exercises)
         }
     }
-    editor.preview?.takeIf { editor.replacement == null }?.let { program ->
+    editor.preview?.takeIf { editor.replacement == null && deletingId == null }?.let { program ->
         val dismiss = { editor.preview = null }
-        ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            dragHandle = null) {
-            Column(Modifier.fillMaxHeight(.9f).padding(horizontal = WorkoutSpacing.screen)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.program_details), style = MaterialTheme.typography.titleMedium)
-                    BottomSheetDefaults.DragHandle()
-                    IconButton(onClick = dismiss) {
-                        Icon(painterResource(R.drawable.clear_query), stringResource(R.string.close_program_details))
-                    }
-                }
-                ProgramPreview(program, exercises, start = { startProgram(program) }, edit = { requestOpen(ProgramDraft(program)) })
-            }
+        WorkoutSheet(R.string.program_details, R.string.close_program_details, dismiss) {
+            ProgramPreview(program, exercises, delete = { deletingId = program.details.id }, start = { startProgram(program) }, edit = { requestOpen(ProgramDraft(program)) })
         }
     }
     LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -189,7 +180,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                                 DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, enabled = index < saved.lastIndex,
                                     onClick = { select { perform { repository.moveProgram(details.id, 1) } } })
                                 DropdownMenuItem(text = { Text(stringResource(R.string.remove_item)) },
-                                    onClick = { select { deleting = details } })
+                                    onClick = { select { deletingId = details.id } })
                             }
                         }
                     }
@@ -210,10 +201,19 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
             }
         }
     }
-    deleting?.let { program ->
-        AlertDialog(onDismissRequest = { deleting = null }, title = { Text(stringResource(R.string.delete_program, program.name)) },
-            confirmButton = { Action(R.string.remove_item) { deleting = null; perform { repository.deleteProgram(program.id) } } },
-            dismissButton = { Action(R.string.cancel_edit) { deleting = null } })
+    saved.find { it.id == deletingId }?.let { program ->
+        AlertDialog(onDismissRequest = { deletingId = null }, title = { Text(stringResource(R.string.delete_program, program.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    perform {
+                        repository.deleteProgram(program.id)
+                        if (editor.draft?.id == program.id) editor.close() else editor.preview = null
+                        deletingId = null
+                        notify(R.string.program_removed_notice)
+                    }
+                }) { Text(stringResource(R.string.remove_item), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { Action(R.string.cancel_edit) { deletingId = null } })
     }
 }
 

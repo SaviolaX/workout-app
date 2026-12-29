@@ -231,7 +231,7 @@ class OfflineEditorTest {
         navigationControl(R.string.create_program).performClick()
         repeat(4) {
             ui.onNodeWithText(label(R.string.add_exercise)).performClick()
-            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("QA plank"))
+            ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA plank"))
             ui.onNodeWithText("QA plank").performScrollTo().performClick()
         }
         ui.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
@@ -250,12 +250,12 @@ class OfflineEditorTest {
         navigationControl(R.string.create_program).performClick()
         editorControl(R.string.program_name).performTextReplacement(name)
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("QA squat"))
+        ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA squat"))
         ui.onNodeWithText("QA squat").performScrollTo().performClick()
         editorControl(R.string.reps).performClick()
         editorControl(R.string.rep_target).performTextReplacement("17")
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("QA plank"))
+        ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA plank"))
         ui.onNodeWithText("QA plank").performScrollTo().performClick()
         val up = hasText(label(R.string.move_up)) and isEnabled()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(up)

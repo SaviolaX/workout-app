@@ -2,7 +2,8 @@ package dev.saviola.personalworkout.exercises
 
 import android.database.sqlite.SQLiteException
 import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
+import dev.saviola.personalworkout.WorkoutSheet
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
@@ -24,8 +25,20 @@ import dev.saviola.personalworkout.domain.ExerciseDefinition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal class ExerciseFilters(query: String = "", equipment: Int = 0, category: Int = 0) {
+    var query by mutableStateOf(query)
+    var equipment by mutableIntStateOf(equipment)
+    var category by mutableIntStateOf(category)
+}
+
 @Composable
-internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save: suspend (ExerciseDefinition?, ExerciseDefinition) -> Unit) {
+internal fun rememberExerciseFilters(): ExerciseFilters = rememberSaveable(saver = listSaver(
+    save = { listOf(it.query, it.equipment, it.category) },
+    restore = { ExerciseFilters(it[0] as String, it[1] as Int, it[2] as Int) },
+)) { ExerciseFilters() }
+
+@Composable
+internal fun ExerciseLibrary(filters: ExerciseFilters, load: suspend () -> List<ExerciseDefinition>, save: suspend (ExerciseDefinition?, ExerciseDefinition) -> Unit) {
     var records by remember { mutableStateOf<List<ExerciseDefinition>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -49,25 +62,26 @@ internal fun ExerciseLibrary(load: suspend () -> List<ExerciseDefinition>, save:
         records = null
         attempt++
     }
-    BackHandler(enabled = detail != null) { selected = null }
     if (editing) {
         CustomExerciseEditor(detail, save, ::refreshed) { editing = false }
         return
     }
     if (detail != null) {
-        ExerciseDetails(detail, back = { selected = null }, edit = { editing = true })
-        return
+        WorkoutSheet(R.string.exercise_details, R.string.back_library, { selected = null }) {
+            ExerciseDetails(detail, edit = { editing = true })
+        }
     }
     browserState.SaveableStateProvider("library") {
-        ExerciseBrowser(exercises, onOpen = { selected = it }, create = { editing = true })
+        ExerciseBrowser(exercises, filters = filters, onOpen = { selected = it }, create = { editing = true })
     }
 }
 
 @Composable
-internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (String) -> Unit, create: (() -> Unit)? = null) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var equipment by rememberSaveable { mutableIntStateOf(0) }
-    var category by rememberSaveable { mutableIntStateOf(0) }
+internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (String) -> Unit, create: (() -> Unit)? = null,
+    filters: ExerciseFilters = rememberExerciseFilters()) {
+    val query = filters.query
+    val equipment = filters.equipment
+    val category = filters.category
     val resources = LocalContext.current.resources
     val available = exercises.filterNot { it.archived }.map { it.id }.toSet()
     val matches = catalog.filter { it.id in available && (equipment == 0 || it.equipment == equipment) &&
@@ -80,21 +94,21 @@ internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (Strin
         matches.map { ExerciseTile(it.id, stringResource(it.name), stringResource(it.category), stringResource(it.equipment), null) }
     ExerciseGrid(cards, onOpen = onOpen) {
         Column {
-            OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.search_exercises)) },
+            OutlinedTextField(query, { filters.query = it }, label = { Text(stringResource(R.string.search_exercises)) },
                 shape = RoundedCornerShape(16.dp),
                 leadingIcon = { Icon(painterResource(R.drawable.search_library), null, Modifier.size(20.dp)) },
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     focusedContainerColor = MaterialTheme.colorScheme.surface, unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
                 trailingIcon = if (query.isEmpty()) null else {
                     {
-                        IconButton(onClick = { query = "" }) {
+                        IconButton(onClick = { filters.query = "" }) {
                             Icon(painterResource(R.drawable.clear_query), stringResource(R.string.clear_exercise_search))
                         }
                     }
                 }, singleLine = true, modifier = Modifier.fillMaxWidth())
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterMenu(R.string.all_equipment, exerciseEquipment, equipment) { equipment = it }
-                FilterMenu(R.string.all_categories, exerciseCategories, category) { category = it }
+                FilterMenu(R.string.all_equipment, exerciseEquipment, equipment) { filters.equipment = it }
+                FilterMenu(R.string.all_categories, exerciseCategories, category) { filters.category = it }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
                 Text(stringResource(R.string.library_result_count, cards.size),
@@ -105,7 +119,7 @@ internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (Strin
             if (cards.isEmpty()) {
                 Text(stringResource(R.string.no_matches))
                 if (query.isNotEmpty() || equipment != 0 || category != 0) {
-                    OutlinedButton(onClick = { query = ""; equipment = 0; category = 0 }) {
+                    OutlinedButton(onClick = { filters.query = ""; filters.equipment = 0; filters.category = 0 }) {
                         Text(stringResource(R.string.reset_library_filters))
                     }
                 }

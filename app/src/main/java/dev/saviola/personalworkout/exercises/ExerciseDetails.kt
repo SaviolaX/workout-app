@@ -12,11 +12,10 @@ import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 
 @Composable
-internal fun ExerciseDetails(exercise: ExerciseDefinition, back: () -> Unit, edit: () -> Unit) {
+internal fun ExerciseDetails(exercise: ExerciseDefinition, edit: () -> Unit) {
     val builtin = catalog.find { it.id == exercise.id }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-            OutlinedButton(onClick = back) { Text(stringResource(R.string.back_library)) }
             if (builtin == null) OutlinedButton(onClick = edit) { Text(stringResource(R.string.edit_item)) }
         }
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {

@@ -21,7 +21,7 @@ import java.text.NumberFormat
 
 @Composable
 internal fun ProgramPreview(program: WorkoutProgram, exercises: List<ExerciseDefinition>,
-    start: () -> Unit, edit: () -> Unit) {
+    delete: () -> Unit, start: () -> Unit, edit: () -> Unit) {
     val byId = remember(exercises) { exercises.associateBy { it.id } }
     val locale = LocalConfiguration.current.locales[0]
     val number = remember(locale) { NumberFormat.getNumberInstance(locale) }
@@ -48,6 +48,9 @@ internal fun ProgramPreview(program: WorkoutProgram, exercises: List<ExerciseDef
                     entry.weightKg?.let { Text(stringResource(R.string.preview_weight, number.format(it))) }
                     entry.note?.takeIf { it.isNotBlank() }?.let { Text(it) }
                 }
+            }
+            item {
+                TextButton(onClick = delete) { Text(stringResource(R.string.remove_item), color = MaterialTheme.colorScheme.error) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = WorkoutSpacing.optionGap), horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
