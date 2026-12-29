@@ -41,13 +41,12 @@ class NavigationTest {
         ui.onNodeWithText("No saved programs yet.").assertIsDisplayed()
         for ((tab, content) in listOf(
             "Exercises" to "Search exercises",
-            "History" to "Next month",
+            "Statistics" to "History",
             "Settings" to "Appearance",
         )) {
             tapNavigation(tab)
             waitFor(content)
             ui.onNodeWithText(content).assertIsDisplayed()
-            if (tab == "History") scrollHistoryTo("No recorded workouts yet.")
         }
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         waitFor("No saved programs yet.")
@@ -105,7 +104,7 @@ class NavigationTest {
         waitFor("No saved programs yet.")
         tapNavigation("Create program")
         ui.onNodeWithText("Program name").performTextInput("Save from Home")
-        tapNavigation("History")
+        tapNavigation("Statistics")
         tapNavigation("Programs")
         ui.onNodeWithText("Save").performClick()
         waitFor("Start workout")
@@ -149,7 +148,7 @@ class NavigationTest {
         waitFor("No saved programs yet.")
         tapNavigation("Create program")
         ui.onNodeWithText("Program name").performTextInput("Morning")
-        tapNavigation("History")
+        tapNavigation("Statistics")
         tapNavigation("Create program")
         waitFor("Morning")
         ui.onNodeWithText("Add exercise").performClick()
@@ -357,7 +356,8 @@ class NavigationTest {
         ui.onNodeWithText("Without a result: 2").assertExists()
         ui.onNodeWithText("Statistics").assertDoesNotExist()
         ui.onNodeWithText("Home").performScrollTo().performClick()
-        tapNavigation("History")
+        tapNavigation("Statistics")
+        ui.onNodeWithText("History").performClick()
         waitFor("Next month")
         org.junit.Assert.assertEquals(1, runBlocking { store.sessionLog().size })
         scrollHistoryTo("Workout complete")
@@ -381,7 +381,8 @@ class NavigationTest {
             store.deleteProgram("p")
             store.recordSession(SessionRecord(details.copy(id = "other", programId = "other", programName = "Other routine"), emptyList()))
         }
-        tapNavigation("History")
+        tapNavigation("Statistics")
+        ui.onNodeWithText("History").performClick()
         waitFor("Next month")
         scrollHistoryTo("All programs")
         ui.onNodeWithText("All programs").performClick()
@@ -414,13 +415,10 @@ class NavigationTest {
     @Test
     fun progressShowsRecordedExerciseResultsAndReturnsFromSession() {
         waitFor("No saved programs yet.")
-        tapNavigation("History")
-        waitFor("Next month")
-        scrollHistoryTo("Progress")
-        ui.onNodeWithText("Progress").performClick()
+        tapNavigation("Statistics")
         waitFor("Completed workouts: 0")
         scrollHistoryTo("No recorded exercise sets yet.")
-        ui.onNodeWithText("Back to sessions").performClick()
+        ui.onNodeWithText("History").performClick()
         val store = (ui.activity.application as WorkoutApplication).workouts
         val details = SessionDetails("s", "p", "Workout", 0, 5000, "1970-01-01", "UTC", SessionStatus.Completed)
         val step = PerformedStep("e", "custom:x", "Test exercise", 1, 1, WorkMode.Repetitions,
@@ -455,7 +453,8 @@ class NavigationTest {
         val locale = ui.activity.resources.configuration.locales[0]
         fun format(d: java.time.LocalDate, style: java.time.format.FormatStyle) =
             java.time.format.DateTimeFormatter.ofLocalizedDate(style).withLocale(locale).format(d)
-        tapNavigation("History")
+        tapNavigation("Statistics")
+        ui.onNodeWithText("History").performClick()
         waitFor("Next month")
         scrollHistoryTo("All dates")
         ui.onNodeWithText("All dates").performClick()

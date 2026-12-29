@@ -50,7 +50,7 @@ import dev.saviola.personalworkout.training.WorkoutPlayer
 internal enum class Destination(val label: Int, val icon: Int) {
     Programs(R.string.programs, R.drawable.nav_home),
     Exercises(R.string.exercises, R.drawable.nav_exercises),
-    History(R.string.history, R.drawable.nav_history),
+    Statistics(R.string.statistics, R.drawable.nav_history),
     Settings(R.string.settings, R.drawable.nav_settings);
 
     fun backDestination(): Destination? = if (this == Programs) null else Programs
@@ -75,7 +75,6 @@ internal fun WorkoutApp(
     backupControls: @Composable () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Programs) }
-    var showProgressOnEntry by rememberSaveable { mutableStateOf(false) }
     if (!training.ready) {
         Column(Modifier.padding(WorkoutSpacing.screen)) {
             if (training.storageError) {
@@ -91,8 +90,7 @@ internal fun WorkoutApp(
                 destination = Destination.Programs
                 training.close()
             }, onStatistics = {
-                showProgressOnEntry = true
-                destination = Destination.History
+                destination = Destination.Statistics
                 training.close()
             })
         }
@@ -100,7 +98,6 @@ internal fun WorkoutApp(
     }
     var askToSave by rememberSaveable(editor.draft?.id) { mutableStateOf(false) }
     fun navigate(target: Destination) {
-        showProgressOnEntry = false
         if (target == Destination.Programs) {
             if (editor.hasUnsavedChanges) askToSave = true else editor.close()
         }
@@ -130,7 +127,7 @@ internal fun WorkoutApp(
                             Modifier.size(20.dp), tint = if (creating) palette.inverseOnSurface else palette.onPrimaryContainer)
                     }
                 }, label = { NavLabel(R.string.create_short) })
-            DestinationItem(Destination.History, destination, ::navigate)
+            DestinationItem(Destination.Statistics, destination, ::navigate)
             DestinationItem(Destination.Settings, destination, ::navigate)
         }
     }) { insets ->
@@ -157,7 +154,7 @@ internal fun WorkoutApp(
             } else if (destination == Destination.Programs) {
                 Programs(programs, loadExercises, editor, askToSave, { askToSave = false }, training::start)
             } else {
-                SessionHistory(sessionLog, session, progress, showProgressOnEntry)
+                SessionHistory(sessionLog, session, progress)
             }
         }
     }

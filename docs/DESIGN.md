@@ -28,6 +28,8 @@ History → Progress covers all recorded sessions independently of the list filt
 
 Program Details opens over its source list in a bottom sheet. The entries scroll above the fixed Start and Edit actions; Close and system Back reveal the list at its previous position.
 
+In the Pulse shell, the fourth tab is Statistics. It opens the progress summary directly; History opens the calendar and filters. Back from the calendar returns to Statistics.
+
 Use the owner's clickable browser prototype as a visual reference for layout, navigation and control placement in native Compose screens. Its demo programs, settings, repetition timing and completion rules do not define Android behavior; the requirements and workout engine remain authoritative.
 
 The exercise library adapts Pulse's search-first layout and card grid to the native catalog. Cards wrap long names and show category and equipment; the grid adapts to available width. Search and filters show a result count, with a reset action when nothing matches.

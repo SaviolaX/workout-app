@@ -33,7 +33,7 @@ internal fun ProgressView(load: suspend () -> WorkoutProgress, exercise: String?
         try { result = load() } catch (_: SQLiteException) { failed = true }
     }
     TextButton(onClick = { if (exercise == null) close() else select(null) }) {
-        Text(stringResource(if (exercise == null) R.string.back_history else R.string.back_progress))
+        Text(stringResource(if (exercise == null) R.string.history else R.string.back_progress))
     }
     val progress = result
     if (failed) {
