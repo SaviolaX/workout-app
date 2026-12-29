@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -126,6 +127,40 @@ class NavigationTest {
         rules.assertIsDisplayed()
     }
 
+    @Test fun replacingDraftRequiresConfirmationAndUpdatesTheSelectedId() {
+        waitFor("No saved programs yet.")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val saved = WorkoutProgram(ProgramDetails("saved", "Existing", 0, 1, 0, 0), emptyList())
+        runBlocking { store.saveProgram(saved) }
+        ui.activityRule.scenario.recreate()
+        waitFor("Existing")
+        tapNavigation("Create program")
+        waitFor("Program name")
+        ui.onNodeWithText("Program name").performTextReplacement("Unfinished")
+        fun editSaved() {
+            ui.onNodeWithText("My programs").performClick()
+            waitFor("Existing")
+            ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, "Existing")).performClick()
+            ui.onNodeWithText("Edit").performClick()
+            waitFor("Keep draft")
+        }
+        editSaved()
+        ui.onNodeWithText("Keep draft").performClick()
+        ui.onNodeWithText("Builder").performClick()
+        waitFor("Unfinished")
+        editSaved()
+        ui.onNodeWithText("Discard changes").performClick()
+        waitFor("Program name")
+        ui.onNodeWithText("Program name").performTextReplacement("Changed")
+        ui.onNodeWithText("Save program").performClick()
+        waitFor("Changed")
+        runBlocking {
+            val only = store.programs().single()
+            org.junit.Assert.assertEquals("saved", only.id)
+            org.junit.Assert.assertEquals("Changed", only.name)
+        }
+    }
+
     private fun addExercise(key: String, name: String, equipment: String = "bodyweight") {
         val store = (ui.activity.application as WorkoutApplication).workouts
         runBlocking {
@@ -151,8 +186,16 @@ class NavigationTest {
         }
         addInPicker("Press")
         addInPicker("Squat")
+        ui.onNodeWithText(label(R.string.picker_done, 2)).assertExists()
+        ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToIndex(0)
+        ui.onNode(androidx.compose.ui.test.hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("Row")
+        ui.onNodeWithText(label(R.string.library_result_count, 1)).assertExists()
         ui.onNodeWithText(label(R.string.picker_done, 2)).performClick()
         ui.onNodeWithText(label(R.string.save_program)).performClick()
+        waitFor("Pair")
+        tapNavigation(label(R.string.exercises))
+        waitFor(label(R.string.library_result_count, 4))
+        tapNavigation(label(R.string.create_program))
         waitFor("Pair")
         val store = (ui.activity.application as WorkoutApplication).workouts
         val initial = runBlocking { requireNotNull(store.program(store.programs().single().id)) }
@@ -409,6 +452,86 @@ class NavigationTest {
         waitFor("Next month")
         org.junit.Assert.assertEquals(1, runBlocking { store.sessionLog().size })
         scrollHistoryTo("Workout complete")
+    }
+
+    @Test fun stoppingInRestOrSkippingLastSetDistinguishesMissingFromSkipped() {
+        addExercise("press", "Press")
+        waitFor("No saved programs yet.")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val set = ProgramEntry("rep", "custom:press", WorkMode.Repetitions, 8, 2, 60)
+        runBlocking { store.saveProgram(WorkoutProgram(ProgramDetails("two", "Pair", 0, 1, 0, 0), listOf(set))) }
+        ui.activityRule.scenario.recreate()
+        for (skipLast in listOf(false, true)) {
+            waitFor("Start workout")
+            ui.onNodeWithText("Start workout").performClick()
+            waitFor("Confirm set")
+            ui.onNodeWithText("Confirm set").performScrollTo().performClick()
+            waitFor("Rest")
+            if (skipLast) {
+                ui.onNodeWithText("Skip").performClick()
+                waitFor("Confirm set")
+                ui.onNodeWithText("Skip").performClick()
+            } else {
+                ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+                ui.onNode(hasText("Stop workout") and hasAnyAncestor(isDialog())).performClick()
+            }
+            waitFor("50%")
+            ui.onNodeWithText("Sets completed: 1 of 2").assertExists()
+            ui.onNodeWithText(if (skipLast) "Skipped: 1" else "Without a result: 1").assertExists()
+            ui.onNodeWithText("Statistics").performClick()
+            waitFor("History")
+            tapNavigation("Home")
+        }
+        runBlocking {
+            val records = store.sessionLog().map { store.session(it.id)!! }
+            org.junit.Assert.assertEquals(2, records.size)
+            org.junit.Assert.assertEquals(listOf(1, 2), records.map { it.steps.size }.sorted())
+            org.junit.Assert.assertTrue(records.all { it.steps.first().restElapsedMillis != null })
+        }
+        waitFor("Start workout")
+        ui.onNodeWithText("Start workout").performClick()
+        waitFor("Confirm set")
+        ui.onNodeWithText("Pause").performClick()
+        waitFor("Resume")
+        ui.onNodeWithText("Skip").assertIsNotEnabled()
+        ui.onNodeWithText("Resume").performClick()
+        waitFor("Pause")
+        ui.onNodeWithText("Skip").performClick()
+        waitFor("Rest")
+        ui.onNodeWithText("Skip").performClick()
+        waitFor("Confirm set")
+        ui.onNodeWithText("Skip").performClick()
+        waitFor("Skipped: 2")
+        ui.onNodeWithText("Statistics").assertDoesNotExist()
+        ui.onNodeWithText("Home").performClick()
+        org.junit.Assert.assertEquals(2, runBlocking { store.sessionLog().size })
+    }
+
+    @Test fun weeklyChartSeparatesStartsOnEitherSideOfLocalMidnight() {
+        waitFor("No saved programs yet.")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val today = java.time.LocalDate.now()
+        val zone = java.time.ZoneId.of("America/New_York")
+        val midnight = today.atStartOfDay(zone)
+        runBlocking {
+            for (start in listOf(midnight.minusSeconds(1), midnight.plusSeconds(1))) {
+                val millis = start.toInstant().toEpochMilli()
+                store.recordSession(SessionRecord(SessionDetails("id:$millis", "p", "Midnight", millis,
+                    millis + 2000, start.toLocalDate().toString(), zone.id, SessionStatus.Completed), emptyList()))
+            }
+        }
+        tapNavigation("Statistics")
+        waitFor("Completed workouts: 2")
+        val locale = ui.activity.resources.configuration.locales[0]
+        val todayLabel = today.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT_STANDALONE, locale)
+        scrollHistoryTo(todayLabel)
+        val bars = ui.onAllNodesWithText("1").fetchSemanticsNodes().sortedBy { it.boundsInRoot.left }
+        org.junit.Assert.assertEquals(2, bars.size)
+        for ((index, date) in listOf(today.minusDays(1), today).withIndex()) {
+            val label = date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT_STANDALONE, locale)
+            val day = ui.onNodeWithText(label).fetchSemanticsNode()
+            org.junit.Assert.assertEquals(day.boundsInRoot.center.x, bars[index].boundsInRoot.center.x, 1f)
+        }
     }
 
     @Test

@@ -30,6 +30,11 @@ class OfflineEditorTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    private fun scrollToProgram(name: String) {
+        ui.waitUntil(10_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(name))
+    }
+
     private fun navigationControl(id: Int): SemanticsNodeInteraction {
         // The persisted app locale can take effect after the Activity starts.
         ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription(label(id)).fetchSemanticsNodes().isNotEmpty() }
@@ -37,7 +42,7 @@ class OfflineEditorTest {
     }
 
     @Test fun installShowsSubmittedProgramsAndLibrary() {
-        navigationControl(R.string.exercises)
+        ui.waitUntil(10_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
         for (program in listOf(R.string.program_morning_low_impact, R.string.program_dumbbell_home)) {
             ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label(program)))
             ui.onNodeWithText(label(program)).assertIsDisplayed()
@@ -48,7 +53,9 @@ class OfflineEditorTest {
         assertEquals(listOf("builtin:supported_dumbbell_row_right", "builtin:supported_dumbbell_row_left"),
             entries.subList(1, 3).map { it.exerciseId })
         navigationControl(R.string.exercises).performClick()
-        waitForText(ui.activity.getString(R.string.library_result_count, 17))
+        val available = runBlocking { store.exercises().filterNot { it.archived } }
+        assertEquals(17, available.count { it.id.startsWith("builtin:") })
+        waitForText(ui.activity.getString(R.string.library_result_count, available.size))
         ui.onNodeWithText(label(R.string.create_exercise)).assertIsDisplayed()
     }
 
@@ -67,12 +74,15 @@ class OfflineEditorTest {
             }
         }
         val title = label(R.string.program_morning_low_impact)
-        waitForText(title)
+        scrollToProgram(title)
         capture("programs")
         navigationControl(R.string.exercises).performClick()
-        waitForText(ui.activity.getString(R.string.library_result_count, 17))
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val exerciseCount = runBlocking { store.exercises().count { !it.archived } }
+        waitForText(ui.activity.getString(R.string.library_result_count, exerciseCount))
         capture("library")
         navigationControl(R.string.home).performClick()
+        scrollToProgram(title)
         val details = hasText(label(R.string.program_details)) and hasAnyAncestor(hasTestTag("template:morning_low_impact"))
         fun tapControl(control: SemanticsNodeInteraction) {
             control.performScrollTo().assertIsDisplayed()
@@ -243,6 +253,7 @@ class OfflineEditorTest {
         ui.onNodeWithText(label(R.string.cancel_edit)).assertIsDisplayed().performClick()
         ui.onNodeWithText(label(R.string.save_program)).assertDoesNotExist()
         navigationControl(R.string.create_program).performClick()
+        ui.onNodeWithText(label(R.string.builder)).performClick()
         editorControl(R.string.empty_draft).assertIsDisplayed()
     }
 
@@ -273,12 +284,14 @@ class OfflineEditorTest {
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(up)
         ui.onNode(up).performScrollTo().performClick()
         ui.onNodeWithText(label(R.string.save_program)).assertIsDisplayed().performClick()
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
         try {
+            waitForText(label(R.string.new_program))
+            scrollToProgram(name)
             ui.activityRule.scenario.recreate()
-            ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
+            scrollToProgram(name)
             ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, name)).performScrollTo().performClick()
             ui.onNodeWithText(label(R.string.edit_item)).performClick()
+            waitForText(label(R.string.program_name))
             expandEntry(2, "QA squat")
             editorControl(R.string.rep_target)
             ui.onNodeWithText("17").assertIsDisplayed()
