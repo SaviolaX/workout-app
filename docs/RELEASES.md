@@ -1,8 +1,10 @@
 # Releases and application updates
 
-Latest stable release: [0.6.0 (code 8)](https://github.com/SaviolaX/workout-app/releases/tag/v0.6.0). In a signed release build from 0.3.1 onward, check for updates in Settings, download the update and confirm installation. For a manual upgrade, install [workout-0.6.0.apk](https://github.com/SaviolaX/workout-app/releases/download/v0.6.0/workout-0.6.0.apk) over the existing release. The in-app updater uses the identical `workout.apk`; `workout.apk.sha256` covers both filenames.
+Latest stable release: [0.7.0 (code 9)](https://github.com/SaviolaX/workout-app/releases/tag/v0.7.0). In a signed release build from 0.3.1 onward, check for updates in Settings, download the update and confirm installation. For a manual upgrade, install [workout-0.7.0.apk](https://github.com/SaviolaX/workout-app/releases/download/v0.7.0/workout-0.7.0.apk) over the existing release. The in-app updater uses the identical `workout.apk`; `workout.apk.sha256` covers both filenames.
 
-## 0.7.0 candidate
+## 0.7.0 release record
+
+[PR #8](https://github.com/SaviolaX/workout-app/pull/8) merged at `bf4274f`. The [publication workflow](https://github.com/SaviolaX/workout-app/actions/runs/52735167209) succeeded. Both downloaded APKs passed `sha256sum -c` and `cmp`; `release.json` matched the byte count (16,994,198) and SHA-256 (`a63ce441b5d7e6e12fc3f287ca0de886b3150e3e8ecec2359362ec6ec643df27`). `aapt2` and `apksigner` confirmed the stable package, version and existing signer.
 
 Version 0.7.0 (code 9) includes the Pulse redesign, workout countdown screen-awake behavior and adaptive launcher icon. `bash scripts/test-check-release.sh`, offline debug and instrumentation builds, domain and debug unit tests, debug/release lint and signed release assembly passed. `aapt2` confirmed the stable package and version; `apksigner` confirmed the existing release signer. The APK includes both bundled fonts' OFL notices.
 

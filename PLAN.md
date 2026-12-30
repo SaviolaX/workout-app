@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next release is dedicated to the Pulse redesign.
+Status: [0.7.0 is published](docs/RELEASES.md#070-release-record), including the Pulse redesign.
 
 ## Active priority — Pulse-Kotlin specification
 
