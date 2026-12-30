@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import dev.saviola.personalworkout.R
+import dev.saviola.personalworkout.designsystem.LocalWorkoutAccents
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.designsystem.WorkoutFormCard
 import dev.saviola.personalworkout.designsystem.WorkoutSaveButton
@@ -195,7 +196,7 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
 private fun CountdownRing(remainingMillis: Long, elapsedMillis: Long, modifier: Modifier = Modifier) {
     Box(modifier.sizeIn(minWidth = 128.dp, minHeight = 128.dp), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(progress = { remainingMillis.toFloat() / (remainingMillis + elapsedMillis).coerceAtLeast(1L) },
-            modifier = Modifier.matchParentSize(), strokeWidth = 6.dp, trackColor = MaterialTheme.colorScheme.surfaceContainer)
+            modifier = Modifier.matchParentSize(), strokeWidth = 6.dp, trackColor = LocalWorkoutAccents.current.countdownTrack)
         Text(stringResource(R.string.player_seconds, (remainingMillis + 999) / 1000),
             modifier = Modifier.padding(WorkoutSpacing.screen), textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineMedium)

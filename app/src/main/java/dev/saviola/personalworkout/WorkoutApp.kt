@@ -48,6 +48,7 @@ import dev.saviola.personalworkout.settings.AppearanceControls
 import dev.saviola.personalworkout.exercises.ExerciseLibrary
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
+import dev.saviola.personalworkout.designsystem.LocalWorkoutAccents
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
 import dev.saviola.personalworkout.domain.ProgramRepository
@@ -211,7 +212,8 @@ private fun RowScope.DestinationItem(tab: Destination, selected: Destination?, n
     val name = stringResource(tab.label)
     NavigationBarItem(
         modifier = Modifier.semantics { contentDescription = name },
-        colors = NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.onSurface),
+        colors = NavigationBarItemDefaults.colors(selectedTextColor = MaterialTheme.colorScheme.onSurface,
+            unselectedIconColor = LocalWorkoutAccents.current.inactiveIcon),
         selected = selected == tab,
         onClick = { navigate(tab) },
         icon = { Icon(painterResource(tab.icon), null, Modifier.size(20.dp)) },

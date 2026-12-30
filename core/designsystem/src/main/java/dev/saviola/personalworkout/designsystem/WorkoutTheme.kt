@@ -8,6 +8,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -35,15 +37,26 @@ private val lightPalette = lightColorScheme(
     errorContainer = Color(0xFFF9EAE8), onErrorContainer = Color(0xFFA22C26),
 )
 private val darkPalette = darkColorScheme(
-    primary = Color(0xFFC8F235), onPrimary = Color(0xFF10140A),
-    primaryContainer = Color(0xFFC8F235), onPrimaryContainer = Color(0xFF10140A),
-    background = Color(0xFF151A15), onBackground = Color(0xFFF3F5EF),
-    surface = Color(0xFF293329), onSurface = Color(0xFFF3F5EF),
-    surfaceContainer = Color(0xFF1C221B), onSurfaceVariant = Color(0xFFB7BEB2),
-    secondaryContainer = Color(0xFF303B20), onSecondaryContainer = Color(0xFFC8F235),
-    outlineVariant = Color(0xFF30382D),
+    primary = Color(0xFF85C79A), onPrimary = Color(0xFF123458),
+    primaryContainer = Color(0xFF85C79A), onPrimaryContainer = Color(0xFF123458),
+    background = Color(0xFF123458), onBackground = Color(0xFFF1F5F6),
+    surface = Color(0xFF193C5F), onSurface = Color(0xFFF1F5F6),
+    surfaceContainer = Color(0xFF204568), onSurfaceVariant = Color(0xFFC1D1D9),
+    surfaceContainerLow = Color(0xFF183B5D), surfaceContainerLowest = Color(0xFF102F50),
+    surfaceContainerHigh = Color(0xFF264D6D), surfaceContainerHighest = Color(0xFF2C5474),
+    secondaryContainer = Color(0xFF85C79A), onSecondaryContainer = Color(0xFF123458),
+    secondary = Color(0xFF9CCAD3), onSecondary = Color(0xFF123458),
+    tertiary = Color(0xFFEDF7BD), onTertiary = Color(0xFF123458),
+    outline = Color(0xFF72A6B2), outlineVariant = Color(0xFF4E8D9C),
+    inverseSurface = Color(0xFFDCE8E9), inverseOnSurface = Color(0xFF123458),
     errorContainer = Color(0xFF322521), onErrorContainer = Color(0xFFFF8179),
 )
+
+data class WorkoutAccents(val countdownTrack: Color, val inactiveIcon: Color)
+
+private val lightAccents = WorkoutAccents(lightPalette.surfaceContainer, lightPalette.onSurfaceVariant)
+private val darkAccents = WorkoutAccents(darkPalette.outlineVariant, darkPalette.outlineVariant)
+val LocalWorkoutAccents = staticCompositionLocalOf { lightAccents }
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private fun pulseFont(resource: Int, weight: FontWeight) = Font(resource, weight,
@@ -59,6 +72,7 @@ fun WorkoutTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () 
     val base = Typography()
     val typography = base.copy(
         headlineMedium = base.headlineMedium.copy(fontFamily = display, fontWeight = FontWeight.Bold,
+            color = if (dark) darkPalette.tertiary else Color.Unspecified,
             fontSize = 29.sp, letterSpacing = (-0.8).sp),
         titleMedium = base.titleMedium.copy(fontFamily = body, fontWeight = FontWeight.Bold, fontSize = 18.sp),
         bodyMedium = base.bodyMedium.copy(fontFamily = body),
@@ -66,6 +80,8 @@ fun WorkoutTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () 
         labelLarge = base.labelLarge.copy(fontFamily = body),
     )
     MaterialTheme(colorScheme = if (dark) darkPalette else lightPalette, typography = typography) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+        CompositionLocalProvider(LocalWorkoutAccents provides if (dark) darkAccents else lightAccents) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+        }
     }
 }

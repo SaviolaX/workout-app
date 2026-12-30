@@ -4,6 +4,8 @@ Status: [0.7.0 is published](docs/RELEASES.md#070-release-record), including the
 
 ## After 0.7.0
 
+- [x] **UI.7 — Try the owner's blue dark palette.** Recolored the existing dark theme. Installed the debug APK in place on the API 30 emulator, sampled all four supplied colors on Home and in the player, and returned to Ukrainian dark Home for owner review. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
+
 - [x] **M3.6 — Halfway voice prompt for timed exercises.** Announce once when active time crosses halfway in each timed set; respect voice settings, phase narration and final tones. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed, including odd durations, paused time, recovery, consecutive sets, stale ticks and excluded phases. One Compose navigation test failed on the first run and passed both in isolation and in the full rerun. API 30 `OfflineWorkoutTest#preparationAndTimedCountdown` passed in airplane mode; the first invocation stopped at its airplane-mode prerequisite. Audible speech was not verified on a physical device.
 
 ## Active priority — Pulse-Kotlin specification
