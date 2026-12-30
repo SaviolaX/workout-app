@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -77,7 +78,8 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
     }
     fun send(action: PlayerAction) = training.dispatch(engine, state.revision, action)
     val scroll = key(state.phase, state.index) { rememberScrollState() }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+    val screenModifier = if (engine.phaseDeadlineMillis != null) Modifier.keepScreenOn() else Modifier
+    Column(screenModifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(WorkoutSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) body@{
             Row(verticalAlignment = Alignment.CenterVertically) {

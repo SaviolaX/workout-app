@@ -4,6 +4,11 @@ Status: [0.6.0 is published](docs/RELEASES.md#060-release-record). The next rele
 
 ## Active priority — Pulse-Kotlin specification
 
+Owner-requested follow-ups after PK.8:
+
+- [x] **PK.9 — Keep the visible player's screen awake during a running countdown.** API 30 emulator, 10 s timeout: `PlayerScreenTimeoutTest` passed with 16 s idle observations during preparation, timed work, pause, resume, background/return, rest, manual repetitions, completion and Home. Restored emulator timeout and charging settings. Offline debug builds, unit tests and lint passed.
+- [ ] **PK.10 — Create the Android launcher icon.**
+
 The owner's local `design/Pulse-Kotlin/PULSE_SPEC.md` defines the new interface and interactions. Use `design/Pulse-Kotlin/reference/index.html`, its styles and JavaScript to compare states; implement them in native Compose. This reference package is intentionally ignored by Git. A fresh checkout needs the owner's copy before continuing UI work.
 
 - [x] **PK.0 — Import and review the reference.** Verified all 13 extracted files byte-for-byte against the ZIP, read the specification and moved the earlier follow-up queue to inactive status.

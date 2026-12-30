@@ -122,3 +122,14 @@ The first cold-install list check raced initial loading; older device checks als
 3. Verify diff and generated files; no ignored local paths or personal data. Document tests added, commands, pass/fail/not run and remaining limitations in the PLAN task note. Do not invent coverage percentages or require arbitrary coverage targets.
 4. Before accepting a milestone, run all available automated tests and manual acceptance appropriate to scope on both device types. For optional/deferred tasks, specify acceptance before coding.
 5. CI can run Linux wrapper build, lint and JVM tests after setup (no compulsory provider; do not create externally hosted pipelines without approval). Connected tests remain a separate gate.
+
+## Visible workout countdown and system screen timeout
+
+On an unlocked API 30 test emulator, install the isolated debug app and matching test APK. Record `adb -e shell settings get system screen_off_timeout` and `adb -e shell settings get global stay_on_while_plugged_in`. Set those values to `10000` and `0` with `settings put`, then run:
+
+```sh
+adb -e shell am instrument -w -e class dev.saviola.personalworkout.training.PlayerScreenTimeoutTest \
+  "$test_package/androidx.test.runner.AndroidJUnitRunner"
+```
+
+Restore both settings after the run. The test starts a synthetic workout and checks the actual interactive display state after 16 seconds without input in each scenario.
