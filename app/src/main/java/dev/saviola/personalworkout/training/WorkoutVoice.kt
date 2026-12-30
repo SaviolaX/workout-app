@@ -62,6 +62,7 @@ internal class WorkoutVoice(context: Context, private val unavailable: () -> Uni
     private var sequence = 0L
     private var pending: String? = null
     private var deadline: Long? = null
+    private var latestStart = Long.MAX_VALUE
     private var clip: File? = null
     private var player: MediaPlayer? = null
     private var terminal = false
@@ -112,6 +113,16 @@ internal class WorkoutVoice(context: Context, private val unavailable: () -> Uni
         speakPending()
     }
 
+    fun announceHalfway(deadlineMillis: Long, latestStartMillis: Long) {
+        if (!ready || synth == null || clip != null || pending != null || hasFocus) return
+        if (SystemClock.elapsedRealtime() >= minOf(deadlineMillis, latestStartMillis)) return
+        sequence++
+        deadline = deadlineMillis
+        latestStart = latestStartMillis
+        pending = localized.getString(R.string.voice_halfway)
+        speakPending()
+    }
+
     private fun speakPending() {
         if (!ready) return
         val text = pending ?: return
@@ -142,7 +153,8 @@ internal class WorkoutVoice(context: Context, private val unavailable: () -> Uni
                 if (player !== playback) return@setOnPreparedListener
                 if (fitsBeforeCountdown(playback.duration, SystemClock.elapsedRealtime(), end)) {
                     hasFocus = audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-                    if (hasFocus && fitsBeforeCountdown(playback.duration, SystemClock.elapsedRealtime(), end)) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (hasFocus && now < latestStart && fitsBeforeCountdown(playback.duration, now, end)) {
                         playback.start()
                         return@setOnPreparedListener
                     }
@@ -170,6 +182,7 @@ internal class WorkoutVoice(context: Context, private val unavailable: () -> Uni
 
     fun pause() {
         sequence++
+        latestStart = Long.MAX_VALUE
         pending = null
         synth?.stop()
         discardClip()

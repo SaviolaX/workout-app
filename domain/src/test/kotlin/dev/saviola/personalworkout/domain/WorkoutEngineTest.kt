@@ -28,6 +28,39 @@ class WorkoutEngineTest {
         assertThrows(IllegalArgumentException::class.java) { engine(timed.copy(sets = 100), manual, rounds = 100) }
     }
 
+    @Test fun halfwayUsesActiveTimeOncePerTimedSet() {
+        val entry = timed.copy(target = 9, sets = 2, restSeconds = 4)
+        val session = engine(entry, manual, prep = 2)
+        fun halfway(action: PlayerAction = PlayerAction.Tick, delay: Long = 0) =
+            PlayerEffect.Halfway in session.send(action, delay)
+        assertFalse(halfway(delay = 1000)) // Preparation
+        assertFalse(halfway(delay = 1000))
+        assertFalse(halfway(PlayerAction.Pause, 4499))
+        assertFalse(halfway(PlayerAction.Resume, 60_000))
+        assertTrue(halfway(delay = 1))
+        val restored = engine(entry, manual, prep = 2)
+        restored.recover(session.state)
+        restored.send(PlayerAction.Resume)
+        assertFalse(PlayerEffect.Halfway in restored.send(delay = 100))
+        assertFalse(halfway(delay = 4500))
+        assertFalse(halfway(delay = 2000)) // Rest
+        assertFalse(halfway(delay = 2000))
+        assertTrue(halfway(delay = 4720)) // Next set, between scheduler ticks
+        assertFalse(halfway(delay = 4280))
+        assertFalse(halfway(delay = 4000))
+        assertFalse(halfway(delay = 5000)) // Manual repetitions
+    }
+
+    @Test fun lateTicksAndLeavingTheSetDoNotAnnounceHalfway() {
+        val entry = timed.copy(target = 20)
+        for (action in listOf(PlayerAction.Pause, PlayerAction.Skip, PlayerAction.Cancel)) {
+            val session = engine(entry, prep = 0)
+            assertFalse(PlayerEffect.Halfway in session.send(action, 10_000))
+        }
+        val session = engine(entry, prep = 0)
+        assertFalse(PlayerEffect.Halfway in session.send(delay = 12_000))
+    }
+
     @Test fun extensionsSurviveRecoveryAndApplyOnlyToTheCurrentRest() {
         val entry = timed.copy(sets = 3)
         val session = engine(entry, prep = 0)

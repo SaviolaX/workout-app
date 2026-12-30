@@ -110,6 +110,8 @@ internal class TrainingState(private val context: Context, private val workouts:
         }
     }
 
+    private fun speechDeadline(end: Long) = if (cues.sound) end - 3000L else end
+
     private fun announce(session: WorkoutEngine, starting: Boolean = false) {
         if (starting) {
             signals.cancelPendingSpeech()
@@ -121,7 +123,7 @@ internal class TrainingState(private val context: Context, private val workouts:
         val speaker = voice ?: WorkoutVoice(context) { voiceUnavailable = true }.also { voice = it }
         val state = session.state
         val id = session.plan.sets[state.index].entry.exerciseId
-        val deadline = session.phaseDeadlineMillis?.let { if (cues.sound) it - 3000L else it }
+        val deadline = session.phaseDeadlineMillis?.let(::speechDeadline)
         signals.afterTone {
             if (cues.voice) speaker.announce(state.phase, id, fallbackName(id), state.finished, deadline)
         }
@@ -154,7 +156,8 @@ internal class TrainingState(private val context: Context, private val workouts:
             val effects = session.dispatch(action, revision)
             val state = session.state
             val changed = state.revision != previous
-            if (changed || state.elapsedMillis - savedElapsed >= 5000) {
+            val halfway = PlayerEffect.Halfway in effects && cues.voice
+            if (changed || halfway || state.elapsedMillis - savedElapsed >= 5000) {
                 val steps = effects.filterIsInstance<PlayerEffect.Step>().map {
                     val entry = it.set.entry
                     PerformedStep(entry.id, entry.exerciseId, fallbackName(entry.exerciseId), it.set.round,
@@ -171,6 +174,11 @@ internal class TrainingState(private val context: Context, private val workouts:
             }
             current = state
             signal(session, vibrate = effects.any { it is PlayerEffect.Cue || it == PlayerEffect.Finished(SessionStatus.Completed) })
+            if (halfway && cues.voice) {
+                val end = checkNotNull(session.phaseDeadlineMillis)
+                val midpoint = end - session.plan.sets[state.index].entry.target * 500L
+                voice?.announceHalfway(speechDeadline(end), midpoint + 1000L)
+            }
             if (changed) {
                 if (state.finished || effects.any { it is PlayerEffect.Cue }) announce(session)
                 else if (state.paused) {

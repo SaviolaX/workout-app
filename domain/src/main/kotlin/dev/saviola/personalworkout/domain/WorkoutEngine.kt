@@ -47,6 +47,7 @@ sealed interface PlayerAction {
 }
 
 sealed interface PlayerEffect {
+    data object Halfway : PlayerEffect
     data class Step(val set: WorkSet, val status: StepStatus, val elapsedMillis: Long,
         val actualReps: Int?, val actualWeightKg: Double?) : PlayerEffect
     data class Finished(val status: SessionStatus) : PlayerEffect
@@ -108,6 +109,11 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
             }
             if ((state.phase != before.phase || state.index != before.index) && !state.finished) {
                 add(PlayerEffect.Cue(state.phase))
+            } else if (state.phase == Phase.TimedWork && !state.paused && state.revision == before.revision) {
+                val halfway = plan.sets[state.index].entry.target * 500L
+                if (before.elapsedMillis < halfway && state.elapsedMillis in halfway until halfway + 1000L) {
+                    add(PlayerEffect.Halfway)
+                }
             }
         }
     }

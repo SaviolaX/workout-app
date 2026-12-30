@@ -4,6 +4,7 @@
     <string name="player_extend_rest">Rest +15 s</string>
     <string name="workout_voice">Spoken workout guidance</string>
     <string name="voice_prepare">Get ready.</string>
+    <string name="voice_halfway">Halfway there.</string>
     <string name="voice_exercise">Exercise: %1$s.</string>
     <string name="voice_rest">Time to rest.</string>
     <string name="voice_unavailable">Voice guidance is unavailable. Check that an offline voice for the app language is installed in Android’s text-to-speech settings.</string>
