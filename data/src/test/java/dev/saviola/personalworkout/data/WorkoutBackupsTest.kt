@@ -40,6 +40,25 @@ class WorkoutBackupsTest {
 
     @After fun close() = db.close()
 
+    @Test fun resetOnlyRemovesTheExpectedUnreferencedReplacement() = runBlocking {
+        val original = images.restore(byteArrayOf(1))
+        val shared = images.restore(byteArrayOf(2))
+        store.saveExercise(builtin)
+        store.saveExercise(custom.copy(media = original))
+        val dao = db.workouts()
+        dao.putArtwork(ArtworkOverride(custom.id, shared, "image/png"))
+        dao.putArtwork(ArtworkOverride(builtin.id, shared, "image/png"))
+        assertTrue(runCatching { store.resetArtwork(custom.id, original, images) }.exceptionOrNull() is ExerciseChangedException)
+        store.resetArtwork(custom.id, shared, images)
+        assertTrue(images.file(shared)!!.exists())
+        store.resetArtwork(builtin.id, shared, images)
+        assertFalse(images.file(shared)!!.exists())
+        dao.putArtwork(ArtworkOverride(builtin.id, original, "image/png"))
+        store.resetArtwork(builtin.id, original, images)
+        assertTrue(images.file(original)!!.exists())
+        assertTrue(store.artworkOverrides.first().isEmpty())
+    }
+
     private suspend fun export(): ByteArray {
         val stream = ByteArrayOutputStream()
         backups.export { stream }

@@ -1,4 +1,7 @@
 <resources>
+    <string name="restore_artwork">Restore original illustration</string>
+    <string name="restore_artwork_message">Remove this replacement and show the exercise’s original illustration again?</string>
+    <string name="remove_artwork_message">This exercise has no original illustration. Remove the replacement and show the placeholder?</string>
     <string name="exercise_changed">This exercise has changed. Reopen the library to edit the latest version.</string>
     <string name="create_exercise">Create exercise</string>
     <string name="exercise_name">Exercise name</string>

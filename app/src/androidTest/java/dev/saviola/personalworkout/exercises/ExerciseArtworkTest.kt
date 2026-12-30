@@ -15,6 +15,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.activity.compose.setContent
 import dev.saviola.personalworkout.MainActivity
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -25,6 +30,26 @@ import org.junit.Test
 
 class ExerciseArtworkTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    @Test fun restoreOriginalRequiresConfirmationAndDisappearsAfterReset() {
+        val exercise = catalog.first().definition(ui.activity.resources)
+        val overrides = mutableStateOf(mapOf(exercise.id to "missing.png"))
+        val label = ui.activity.getString(dev.saviola.personalworkout.R.string.restore_artwork)
+        ui.activityRule.scenario.onActivity { it.setContent {
+            CompositionLocalProvider(LocalArtworkOverrides provides overrides.value) {
+                ExerciseDetails(exercise, edit = {}) { id, key ->
+                    org.junit.Assert.assertEquals(exercise.id, id)
+                    org.junit.Assert.assertEquals("missing.png", key)
+                    overrides.value = emptyMap()
+                }
+            }
+        } }
+        ui.onNodeWithText(label).performClick()
+        ui.onNodeWithText(ui.activity.getString(dev.saviola.personalworkout.R.string.cancel_edit)).performClick()
+        ui.onNodeWithText(label).performClick()
+        ui.onNode(hasText(label) and hasAnyAncestor(isDialog())).performClick()
+        ui.onNodeWithText(label).assertDoesNotExist()
+    }
 
     @Test fun staticImagesAndFallbackReplaceEachOtherInBothSizes() {
         val app = InstrumentationRegistry.getInstrumentation().targetContext

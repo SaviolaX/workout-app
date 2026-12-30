@@ -141,6 +141,9 @@ class MainActivity : AppCompatActivity() {
                         app.loadCatalog(resources)
                     },
                     saveExercise = (application as WorkoutApplication).workouts::saveCustomExercise,
+                    resetArtwork = { id, key ->
+                        app.workouts.resetArtwork(id, key, dev.saviola.personalworkout.data.ExerciseImages(app))
+                    },
                     onTheme = { save({ settings.setTheme(it) }, { failed = true }) },
                     onLanguage = {
                         if (platformLocales) {

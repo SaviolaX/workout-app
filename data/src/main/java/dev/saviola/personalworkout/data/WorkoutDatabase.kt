@@ -55,6 +55,10 @@ internal interface WorkoutDao {
     @Query("SELECT * FROM artwork_overrides ORDER BY exerciseId")
     fun observeArtwork(): kotlinx.coroutines.flow.Flow<List<ArtworkOverride>>
     @Query("DELETE FROM artwork_overrides") suspend fun clearArtwork()
+    @Query("DELETE FROM artwork_overrides WHERE exerciseId = :id AND fileKey = :expected")
+    suspend fun resetArtwork(id: String, expected: String): Int
+    @Query("SELECT EXISTS(SELECT 1 FROM exercises WHERE media = :key UNION ALL SELECT 1 FROM artwork_overrides WHERE fileKey = :key)")
+    suspend fun isArtworkReferenced(key: String): Boolean
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun markInstalled(row: InstalledProgram): Long
     @Insert suspend fun start(row: CheckpointRow)
     @Update suspend fun advance(row: CheckpointRow)

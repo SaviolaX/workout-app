@@ -1,4 +1,7 @@
 <resources>
+    <string name="restore_artwork">Відновити оригінал</string>
+    <string name="restore_artwork_message">Прибрати заміну й знову показувати початкову ілюстрацію вправи?</string>
+    <string name="remove_artwork_message">Ця вправа не має початкової ілюстрації. Прибрати заміну й показувати заглушку?</string>
     <string name="exercise_changed">Вправу вже змінено. Відкрийте бібліотеку повторно, щоб редагувати актуальну версію.</string>
     <string name="create_exercise">Створити вправу</string>
     <string name="exercise_name">Назва вправи</string>

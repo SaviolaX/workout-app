@@ -37,7 +37,8 @@ internal fun rememberExerciseFilters(): ExerciseFilters = rememberSaveable(saver
 )) { ExerciseFilters() }
 
 @Composable
-internal fun ExerciseLibrary(filters: ExerciseFilters, load: suspend () -> List<ExerciseDefinition>, save: suspend (ExerciseDefinition?, ExerciseDefinition) -> Unit) {
+internal fun ExerciseLibrary(filters: ExerciseFilters, load: suspend () -> List<ExerciseDefinition>,
+    save: suspend (ExerciseDefinition?, ExerciseDefinition) -> Unit, resetArtwork: suspend (String, String) -> Unit) {
     var records by remember { mutableStateOf<List<ExerciseDefinition>?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -70,7 +71,7 @@ internal fun ExerciseLibrary(filters: ExerciseFilters, load: suspend () -> List<
         ExerciseBrowser(exercises, filters = filters, expandedId = selected,
             onOpen = { selected = if (selected == it) null else it },
             create = { selected = null; editing = true },
-            details = { if (detail != null) ExerciseDetails(detail, edit = { editing = true }) })
+            details = { if (detail != null) ExerciseDetails(detail, edit = { editing = true }, resetArtwork) })
     }
 }
 
