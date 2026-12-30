@@ -36,15 +36,16 @@ private val lightPalette = lightColorScheme(
     outlineVariant = Color(0xFFD3DCCA),
     errorContainer = Color(0xFFF9EAE8), onErrorContainer = Color(0xFFA22C26),
 )
+private val amberAccent = Color(0xFFEAB76D)
 private val darkPalette = darkColorScheme(
-    primary = Color(0xFF85C79A), onPrimary = Color(0xFF123458),
-    primaryContainer = Color(0xFF85C79A), onPrimaryContainer = Color(0xFF123458),
+    primary = amberAccent, onPrimary = Color(0xFF123458),
+    primaryContainer = amberAccent, onPrimaryContainer = Color(0xFF123458),
     background = Color(0xFF123458), onBackground = Color(0xFFF1F5F6),
     surface = Color(0xFF193C5F), onSurface = Color(0xFFF1F5F6),
     surfaceContainer = Color(0xFF204568), onSurfaceVariant = Color(0xFFC1D1D9),
     surfaceContainerLow = Color(0xFF183B5D), surfaceContainerLowest = Color(0xFF102F50),
     surfaceContainerHigh = Color(0xFF264D6D), surfaceContainerHighest = Color(0xFF2C5474),
-    secondaryContainer = Color(0xFF85C79A), onSecondaryContainer = Color(0xFF123458),
+    secondaryContainer = amberAccent, onSecondaryContainer = Color(0xFF123458),
     secondary = Color(0xFF9CCAD3), onSecondary = Color(0xFF123458),
     tertiary = Color(0xFFEDF7BD), onTertiary = Color(0xFF123458),
     outline = Color(0xFF72A6B2), outlineVariant = Color(0xFF4E8D9C),
