@@ -9,6 +9,9 @@ import dev.saviola.personalworkout.domain.*
 @Entity(tableName = "exercises", primaryKeys = ["id"])
 internal data class ExerciseRow(@Embedded val exercise: ExerciseDefinition)
 
+@Entity(tableName = "artwork_overrides", primaryKeys = ["exerciseId"])
+internal data class ArtworkOverride(val exerciseId: String, val fileKey: String, val mimeType: String)
+
 @Entity(tableName = "programs", primaryKeys = ["id"])
 internal data class ProgramRow(@Embedded val details: ProgramDetails, @ColumnInfo(defaultValue = "0") val position: Long)
 
@@ -47,6 +50,9 @@ internal data class InstalledProgram(val id: String)
 
 @Dao
 internal interface WorkoutDao {
+    @Upsert suspend fun putArtwork(row: ArtworkOverride)
+    @Query("SELECT * FROM artwork_overrides ORDER BY exerciseId") suspend fun artwork(): List<ArtworkOverride>
+    @Query("DELETE FROM artwork_overrides") suspend fun clearArtwork()
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun markInstalled(row: InstalledProgram): Long
     @Insert suspend fun start(row: CheckpointRow)
     @Update suspend fun advance(row: CheckpointRow)
@@ -89,8 +95,8 @@ internal interface WorkoutDao {
 
 @Database(
     entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class,
-        CheckpointRow::class, SnapshotEntry::class, PendingStep::class, InstalledProgram::class],
-    version = 7, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
+        CheckpointRow::class, SnapshotEntry::class, PendingStep::class, InstalledProgram::class, ArtworkOverride::class],
+    version = 8, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)], exportSchema = true,
 )
 internal abstract class WorkoutDatabase : RoomDatabase() {
@@ -109,7 +115,13 @@ internal abstract class WorkoutDatabase : RoomDatabase() {
                             }
                         }
                     }
-                }, retirePrototypeCatalog).build()
+                }, retirePrototypeCatalog, object : Migration(7, 8) {
+                    override fun migrate(db: SupportSQLiteDatabase) {
+                        db.execSQL("ALTER TABLE sessions ADD COLUMN plannedSets INTEGER")
+                        db.execSQL("CREATE TABLE artwork_overrides (exerciseId TEXT NOT NULL PRIMARY KEY, " +
+                            "fileKey TEXT NOT NULL, mimeType TEXT NOT NULL)")
+                    }
+                }).build()
     }
 }
 

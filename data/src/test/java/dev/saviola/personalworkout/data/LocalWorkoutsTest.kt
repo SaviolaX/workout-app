@@ -117,6 +117,7 @@ class LocalWorkoutsTest {
         }
         assertNull(store.activeWorkout())
         assertEquals(SessionStatus.Interrupted, store.sessionLog().single().status)
+        assertEquals(2, store.sessionLog().single().plannedSets)
         assertEquals(listOf(step.copy(restElapsedMillis = 100)), store.session("s")!!.steps)
     }
 
@@ -161,6 +162,24 @@ class LocalWorkoutsTest {
         assertEquals("Old program", session.details.programName)
         assertEquals(PerformedStep("e", "custom:x", "Old name", 1, 1, WorkMode.Repetitions, 10,
             StepStatus.Completed, 1200, 8, 5.0, null), session.steps.single())
+    }
+
+    @Test fun versionSevenPreservesPersonalArtworkProgramAndHistory() = runBlocking {
+        val images = ExerciseImages(context)
+        val bytes = android.util.Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==", 0)
+        val key = images.restore(bytes)
+        legacyDatabase(7) { legacy ->
+            legacy.execSQL("INSERT INTO exercises VALUES ('custom:x','Photo','Cue','strength','bodyweight',0,1,1,?,0)", arrayOf(key))
+            legacy.execSQL("INSERT INTO programs VALUES (0,'p','Personal',0,1,1,1)")
+            legacy.execSQL("INSERT INTO entries VALUES ('p',0,'e','custom:x','Timed',5,1,0,NULL,NULL)")
+            legacy.execSQL("INSERT INTO sessions VALUES ('s','p','Snapshot',0,5000,'1970-01-01','UTC','Interrupted',1)")
+        }
+        assertEquals(key, store.exercises().single().media)
+        assertArrayEquals(bytes, images.file(key)!!.readBytes())
+        assertEquals("custom:x", store.program("p")!!.entries.single().exerciseId)
+        assertEquals("Snapshot", store.session("s")!!.details.programName)
+        assertNull(store.session("s")!!.details.plannedSets)
+        assertTrue(db.workouts().artwork().isEmpty())
     }
 
     @Test fun prototypeUpgradeRetiresOldProgramsAndCanBackUpTheNewCatalog() = runBlocking {

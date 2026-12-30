@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.data.BackupPreview
+import dev.saviola.personalworkout.data.MissingBundledArtwork
 import dev.saviola.personalworkout.data.WorkoutBackups
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -68,6 +69,7 @@ internal class BackupState(private val backups: WorkoutBackups, private val reso
             try {
                 operation()
             } catch (_: IOException) { message = error }
+            catch (_: MissingBundledArtwork) { preview = null; message = R.string.backup_missing_artwork_exercise }
             catch (_: IllegalArgumentException) { message = error }
             catch (_: DateTimeException) { message = error }
             catch (_: SQLiteException) { message = error }

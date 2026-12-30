@@ -34,9 +34,9 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
             ZipOutputStream(archive.outputStream().buffered()).use { zip ->
                 zip.putNextEntry(ZipEntry(RECORDS))
                 val bounded = LimitedOutput(zip, MAX_RECORD_BYTES)
-                BackupRecordsV1.write(records, bounded)
+                BackupCodec.write(records, bounded)
                 var total = bounded.written
-                for (key in records.exercises.mapNotNull { it.media }.distinct()) {
+                for (key in records.mediaKeys) {
                     val file = requireNotNull(images.file(key))
                     zip.putNextEntry(ZipEntry("images/$key"))
                     val image = LimitedOutput(zip, minOf(MAX_IMAGE_BYTES, MAX_TOTAL_BYTES - total))
@@ -70,7 +70,8 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
             for ((key, bytes) in preview.media) newKeys[key] = images.restore(bytes)
             val records = preview.records
             val remapped = records.exercises.map { it.copy(media = it.media?.let(newKeys::getValue)) }
-            store.replaceRecords(records.copy(exercises = remapped), bundled)
+            val overrides = records.overrides.map { it.copy(fileKey = newKeys.getValue(it.fileKey)) }
+            store.replaceRecords(records.copy(exercises = remapped, overrides = overrides), bundled)
         } catch (failure: Exception) {
             newKeys.values.forEach { images.remove(it) }
             throw failure
@@ -99,7 +100,7 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
                     it.readFully(bytes)
                     require(it.read() == -1 && CRC32().apply { update(bytes) }.value == entry.crc)
                 }
-                if (isRecords) records = BackupRecordsV1.read(bytes.inputStream())
+                if (isRecords) records = BackupCodec.read(bytes.inputStream())
                 else {
                     validateImage(bytes)
                     media[key] = bytes
@@ -107,7 +108,7 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
             }
             val data = requireNotNull(records)
             data.validate(bundled)
-            require(media.keys == data.exercises.mapNotNull { it.media }.toSet())
+            require(media.keys == data.mediaKeys)
             BackupPreview(data, media)
         }
     }

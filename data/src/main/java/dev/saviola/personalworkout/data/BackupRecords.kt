@@ -10,11 +10,19 @@ internal data class BackupRecords(
     val exercises: List<ExerciseDefinition>,
     val programs: List<WorkoutProgram>,
     val sessions: List<SessionRecord>,
+    val overrides: List<ArtworkOverride> = emptyList(),
 ) {
+    val mediaKeys get() = (exercises.mapNotNull { it.media } + overrides.map { it.fileKey }).toSet()
+
     fun validate(bundled: List<ExerciseDefinition>) {
         require(exercises.all { it.id.startsWith("custom:") })
         val definitions = (exercises + bundled).associateBy { it.id }
         require(definitions.size == exercises.size + bundled.size)
+        require(overrides.distinctBy { it.exerciseId }.size == overrides.size)
+        for (item in overrides) {
+            if (item.exerciseId.startsWith("builtin:") && item.exerciseId !in definitions) throw MissingBundledArtwork()
+            require(item.exerciseId in definitions && item.mimeType == "image/png")
+        }
         require(programs.distinctBy { it.details.id }.size == programs.size)
         require(sessions.distinctBy { it.details.id }.size == sessions.size)
         val entries = mutableSetOf<String>()
@@ -24,20 +32,24 @@ internal data class BackupRecords(
             require(if (entry.mode == WorkMode.Repetitions) exercise.supportsReps else exercise.supportsTime)
         }
         for (session in sessions) {
+            session.details.plannedSets?.let { require(session.steps.size <= it) }
             require(session.steps.distinctBy { Triple(it.entryId, it.round, it.setNumber) }.size == session.steps.size)
         }
     }
 }
 
 /** Positional fields are part of version 1; a different layout requires a new version. */
-internal object BackupRecordsV1 {
+class MissingBundledArtwork : IllegalArgumentException("Backup references an unavailable built-in exercise")
+
+internal object BackupCodec {
     private const val MAGIC = 0x5057424B // PWBK
     private const val MAX_ROWS = 100_000
     private const val MAX_STRING_BYTES = 1024 * 1024
 
-    fun write(records: BackupRecords, output: OutputStream) = with(DataOutputStream(output)) {
+    fun write(records: BackupRecords, output: OutputStream, version: Int = 2) = with(DataOutputStream(output)) {
+        require(version in 1..2)
         writeInt(MAGIC)
-        writeInt(1)
+        writeInt(version)
         writeInt(records.exercises.size)
         for (e in records.exercises) {
             text(e.id); text(e.name); text(e.instructions); text(e.category); text(e.equipment)
@@ -58,6 +70,7 @@ internal object BackupRecordsV1 {
         for ((s, steps) in records.sessions) {
             text(s.id); text(s.programId); text(s.programName); writeLong(s.startedAtMillis); writeLong(s.endedAtMillis)
             text(s.localDate); text(s.zoneId); text(s.status.name); writeInt(s.recordVersion)
+            if (version == 2) writeInt(s.plannedSets ?: 0)
             writeInt(steps.size)
             for (step in steps) {
                 text(step.entryId); text(step.exerciseId); text(step.exerciseName); writeInt(step.round); writeInt(step.setNumber)
@@ -67,10 +80,18 @@ internal object BackupRecordsV1 {
                 writeBoolean(step.restElapsedMillis != null); step.restElapsedMillis?.let(::writeLong)
             }
         }
+        if (version == 2) {
+            writeInt(records.overrides.size)
+            for (item in records.overrides) {
+                text(item.exerciseId); text(item.fileKey); text(item.mimeType)
+            }
+        }
     }
 
     fun read(input: InputStream): BackupRecords = with(DataInputStream(input)) {
-        require(readInt() == MAGIC && readInt() == 1) { "Unsupported backup format" }
+        require(readInt() == MAGIC)
+        val version = readInt()
+        require(version in 1..2) { "Unsupported backup format" }
         var remainingRows = MAX_ROWS
         fun count(): Int = readInt().also { require(it in 0..remainingRows); remainingRows -= it }
         val exercises = List(count()) {
@@ -85,15 +106,16 @@ internal object BackupRecordsV1 {
         }
         val sessions = List(count()) {
             val details = SessionDetails(text(), text(), text(), readLong(), readLong(), text(), text(),
-                SessionStatus.valueOf(text()), readInt())
+                SessionStatus.valueOf(text()), readInt(), if (version == 2) readInt().takeUnless { it == 0 } else null)
             SessionRecord(details, List(count()) {
                 PerformedStep(text(), text(), text(), readInt(), readInt(), WorkMode.valueOf(text()), readInt(),
                     StepStatus.valueOf(text()), readLong(), if (flag()) readInt() else null,
                     optionalWeight(), if (flag()) readLong() else null)
             })
         }
+        val overrides = if (version == 2) List(count()) { ArtworkOverride(text(), text(), text()) } else emptyList()
         require(read() == -1)
-        BackupRecords(exercises, programs, sessions)
+        BackupRecords(exercises, programs, sessions, overrides)
     }
 
     private fun DataOutputStream.text(value: String) {

@@ -46,7 +46,7 @@ class WorkoutBackupsTest {
     }
 
     private fun recordBytes(data: BackupRecords) = ByteArrayOutputStream().apply {
-        BackupRecordsV1.write(data, this)
+        BackupCodec.write(data, this, version = 1)
     }.toByteArray()
 
     private fun archive(vararg entries: Pair<String, ByteArray>) = ByteArrayOutputStream().apply {
@@ -69,7 +69,10 @@ class WorkoutBackupsTest {
         store.saveProgram(program)
         store.saveProgram(program.copy(details = program.details.copy(id = "new"), entries = emptyList()))
         store.saveExercise(custom.copy(media = originalKey, archived = true))
-        store.recordSession(session)
+        val planned = session.copy(details = session.details.copy(plannedSets = 6))
+        store.recordSession(planned)
+        db.workouts().putArtwork(ArtworkOverride(builtin.id, originalKey, "image/png"))
+        store.loadBundledCatalog(listOf(builtin))
         val bytes = export()
         backups.restore(backups.preview { emptyArchive.inputStream() })
         assertTrue(store.programs().isEmpty())
@@ -80,11 +83,19 @@ class WorkoutBackupsTest {
         backups.restore(preview)
         assertEquals(listOf("p", "new"), store.programs().map { it.id })
         assertEquals(program, store.program("p"))
-        assertEquals(session, store.session("s"))
+        assertEquals(planned, store.session("s"))
         val restored = store.exercises().single { it.id == custom.id }
         assertEquals(custom.copy(archived = true), restored.copy(media = null))
         assertNotEquals(originalKey, restored.media)
-        assertArrayEquals(png, images.file(restored.media!!)!!.readBytes())
+        val restoredKey = requireNotNull(restored.media)
+        assertArrayEquals(png, images.file(restoredKey)!!.readBytes())
+        assertEquals(ArtworkOverride(builtin.id, restoredKey, "image/png"), db.workouts().artwork().single())
+        val v1 = archive("records.bin" to recordBytes(empty.copy(exercises = listOf(custom.copy(media = originalKey)))),
+            "images/$originalKey" to png)
+        backups.restore(backups.preview { v1.inputStream() })
+        assertTrue(db.workouts().artwork().isEmpty())
+        assertNull(images.read(restoredKey))
+        assertArrayEquals(png, images.file(store.exercises().single { it.id == custom.id }.media!!)!!.readBytes())
     }
 
     @Test fun lateInsertFailureRollsBackAndActiveCheckpointPreventsReplacement() = runBlocking {
@@ -105,7 +116,7 @@ class WorkoutBackupsTest {
     @Test fun refusesInvalidFilesBeforeAnyChange() = runBlocking {
         store.recordSession(session)
         val valid = export()
-        val futureVersion = recordBytes(empty).also { it[7] = 2 }
+        val futureVersion = recordBytes(empty).also { it[7] = 3 }
         val oversizedString = ByteArrayOutputStream().apply {
             DataOutputStream(this).apply { writeInt(0x5057424B); writeInt(1); writeInt(1); writeInt(Int.MAX_VALUE) }
         }.toByteArray()
@@ -124,5 +135,9 @@ class WorkoutBackupsTest {
             assertTrue("Fixture $index", runCatching { backups.preview { bytes.inputStream() } }.isFailure)
         }
         assertEquals(session, store.session("s"))
+        val incompatible = empty.copy(overrides = listOf(ArtworkOverride("builtin:gone", key, "image/png")))
+        val incompatibleBytes = ByteArrayOutputStream().apply { BackupCodec.write(incompatible, this) }.toByteArray()
+        assertTrue(runCatching { backups.preview { archive("records.bin" to incompatibleBytes).inputStream() } }
+            .exceptionOrNull() is MissingBundledArtwork)
     }
 }

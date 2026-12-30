@@ -9,7 +9,7 @@ data class SetFulfillment(val performed: Int, val planned: Int?) {
 }
 
 fun SessionRecord.fulfillment() = SetFulfillment(steps.count { it.countsAsPerformed },
-    steps.size.takeIf { it > 0 && details.status == SessionStatus.Completed })
+    details.plannedSets ?: steps.size.takeIf { it > 0 && details.status == SessionStatus.Completed })
 
 data class ExerciseSessionResult(
     val session: SessionDetails,

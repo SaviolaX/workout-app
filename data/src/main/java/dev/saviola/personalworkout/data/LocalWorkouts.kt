@@ -98,17 +98,20 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
 
     internal suspend fun backupRecords() = db.withTransaction {
         BackupRecords(exercises().filter { it.id.startsWith("custom:") },
-            orderedPrograms(), historicalRecords())
+            orderedPrograms(), historicalRecords(), dao.artwork())
     }
 
     internal suspend fun replaceRecords(records: BackupRecords, bundled: List<ExerciseDefinition>): List<String> =
         db.withTransaction {
             require(dao.checkpoint() == null) { "Workout in progress" }
-            val previousMedia = exercises().filter { it.id.startsWith("custom:") }.mapNotNull { it.media }
+            val previousMedia = exercises().filter { it.id.startsWith("custom:") }.mapNotNull { it.media } +
+                dao.artwork().map { it.fileKey }
+            dao.clearArtwork()
             dao.clearPrograms()
             dao.clearHistory()
             dao.clearCustomExercises()
             for (exercise in bundled + records.exercises) dao.putExercise(ExerciseRow(exercise))
+            for (override in records.overrides) dao.putArtwork(override)
             records.programs.forEachIndexed { index, program ->
                 dao.putProgram(ProgramRow(program.details, index.toLong()))
                 dao.insertEntries(program.entries.mapIndexed { position, entry -> EntryRow(program.details.id, position, entry) })
@@ -168,7 +171,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
             if (recorded.any { it.step.countsAsPerformed }) {
                 val date = Instant.ofEpochMilli(row.started).atZone(ZoneId.of(row.zone)).toLocalDate()
                 val details = SessionDetails(id, row.program.id, row.program.name, row.started, observedAt,
-                    date.toString(), row.zone, outcome)
+                    date.toString(), row.zone, outcome, plannedSets = dao.snapshot().sumOf { it.entry.sets } * row.program.rounds)
                 dao.insertSession(SessionRow(details))
                 dao.insertSteps(recorded.map { StepRow(id, it.position, it.step) })
             }

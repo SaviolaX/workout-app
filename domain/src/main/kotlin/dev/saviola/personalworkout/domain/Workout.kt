@@ -82,9 +82,11 @@ data class SessionDetails(
     val zoneId: String,
     val status: SessionStatus,
     val recordVersion: Int = 1,
+    val plannedSets: Int? = null,
 ) {
     init {
         require(id.isNotBlank() && programId.isNotBlank() && programName.isNotBlank() && recordVersion == 1)
+        require(plannedSets == null || plannedSets in 1..10000)
         java.time.LocalDate.parse(localDate)
         java.time.ZoneId.of(zoneId)
     }
