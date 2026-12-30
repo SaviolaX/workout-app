@@ -2,6 +2,7 @@ package dev.saviola.personalworkout.data
 
 import android.content.Context
 import androidx.room.withTransaction
+import kotlinx.coroutines.flow.map
 import dev.saviola.personalworkout.domain.*
 import java.time.Instant
 import java.time.ZoneId
@@ -15,6 +16,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     ExerciseRepository, ProgramRepository, SessionRepository {
     constructor(context: Context) : this(WorkoutDatabase.open(context))
     private val dao = db.workouts()
+    val artworkOverrides = dao.observeArtwork().map { rows -> rows.associate { it.exerciseId to it.fileKey } }
 
     override suspend fun saveExercise(exercise: ExerciseDefinition) = db.withTransaction {
         val used = dao.usedModes(exercise.id)

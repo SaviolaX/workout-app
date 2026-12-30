@@ -5,6 +5,7 @@ import android.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.toArgb
@@ -39,10 +40,13 @@ class ExerciseArtworkTest {
             bad.writeText("invalid")
             val thumbnail = mutableStateOf(true)
             val source = mutableStateOf("custom:test" to png.name)
+            val overrides = mutableStateOf(emptyMap<String, String>())
             ui.activityRule.scenario.onActivity { it.setContent {
                 Box(Modifier.size(120.dp).testTag("art")) {
                     val (id, file) = source.value
-                    if (thumbnail.value) ExerciseThumbnail(id, file) else ExercisePicture(file, id)
+                    CompositionLocalProvider(LocalArtworkOverrides provides overrides.value) {
+                        if (thumbnail.value) ExerciseThumbnail(id, file) else ExercisePicture(file, id)
+                    }
                 }
             } }
             fun palette(): Set<Int> {
@@ -57,7 +61,14 @@ class ExerciseArtworkTest {
                 ui.waitUntil(5000) { Color.MAGENTA in palette() }
                 ui.runOnIdle { source.value = "builtin:gentle_march" to "" }
                 ui.waitUntil(5000) { palette().size > 40 }
+                ui.runOnIdle { overrides.value = mapOf("builtin:gentle_march" to png.name) }
+                ui.waitUntil(5000) { Color.MAGENTA in palette() }
+                ui.runOnIdle { overrides.value = mapOf("builtin:gentle_march" to bad.name) }
+                ui.waitUntil(5000) { palette().size > 40 }
+                ui.runOnIdle { overrides.value = mapOf("custom:test" to png.name) }
                 ui.runOnIdle { source.value = "custom:test" to bad.name }
+                ui.waitUntil(5000) { Color.MAGENTA in palette() }
+                ui.runOnIdle { overrides.value = emptyMap() }
                 ui.waitUntil(5000) { palette().let { Color.MAGENTA !in it && it.size <= 40 } }
             }
         } finally {

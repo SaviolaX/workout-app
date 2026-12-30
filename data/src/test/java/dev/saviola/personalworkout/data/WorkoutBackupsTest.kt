@@ -3,6 +3,7 @@ package dev.saviola.personalworkout.data
 import android.graphics.Bitmap
 import dev.saviola.personalworkout.domain.*
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
@@ -90,10 +91,12 @@ class WorkoutBackupsTest {
         val restoredKey = requireNotNull(restored.media)
         assertArrayEquals(png, images.file(restoredKey)!!.readBytes())
         assertEquals(ArtworkOverride(builtin.id, restoredKey, "image/png"), db.workouts().artwork().single())
+        assertEquals(mapOf(builtin.id to restoredKey), store.artworkOverrides.first())
         val v1 = archive("records.bin" to recordBytes(empty.copy(exercises = listOf(custom.copy(media = originalKey)))),
             "images/$originalKey" to png)
         backups.restore(backups.preview { v1.inputStream() })
         assertTrue(db.workouts().artwork().isEmpty())
+        assertTrue(store.artworkOverrides.first().isEmpty())
         assertNull(images.read(restoredKey))
         assertArrayEquals(png, images.file(store.exercises().single { it.id == custom.id }.media!!)!!.readBytes())
     }

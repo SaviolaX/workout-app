@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -24,6 +25,8 @@ internal sealed interface ArtworkSource {
     data class Bundled(val resource: Int) : ArtworkSource
     data class PrivateFile(val key: String) : ArtworkSource
 }
+
+internal val LocalArtworkOverrides = compositionLocalOf<Map<String, String>> { emptyMap() }
 
 internal fun artworkSources(exerciseId: String, original: String?, replacement: String? = null): List<ArtworkSource> =
     listOfNotNull(replacement?.let(ArtworkSource::PrivateFile),
@@ -43,7 +46,7 @@ private fun ExerciseArtwork(exerciseId: String, media: String?, thumbnail: Boole
     val context = LocalContext.current
     val modifier = if (thumbnail) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(180.dp)
     BoxWithConstraints(modifier) {
-        val sources = artworkSources(exerciseId, media)
+        val sources = artworkSources(exerciseId, media, LocalArtworkOverrides.current[exerciseId])
         key(context, exerciseId, sources, constraints.maxWidth, constraints.maxHeight, thumbnail) {
             val bitmap by produceState<Bitmap?>(null) {
                 value = withContext(Dispatchers.IO) {

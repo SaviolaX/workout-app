@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import dev.saviola.personalworkout.designsystem.WorkoutTheme
 import dev.saviola.personalworkout.domain.Language
 import dev.saviola.personalworkout.domain.ThemeMode
 import dev.saviola.personalworkout.exercises.catalog
+import dev.saviola.personalworkout.exercises.LocalArtworkOverrides
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.catch
 import java.io.IOException
@@ -70,6 +72,14 @@ class MainActivity : AppCompatActivity() {
                 settings.appearance.catch { if (it is IOException) failed = true else throw it }
             }
             val stored by values.collectAsStateWithLifecycle(initialValue = null)
+            val overrideFlow = remember {
+                app.workouts.artworkOverrides.catch {
+                    if (it !is android.database.sqlite.SQLiteException) throw it
+                    android.util.Log.w("WorkoutArtwork", "Artwork overrides unavailable; displaying originals")
+                    emit(emptyMap())
+                }
+            }
+            val overrides by overrideFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
             val appearance = stored
             if (failed || appearance == null) {
                 WorkoutTheme {
@@ -100,7 +110,8 @@ class MainActivity : AppCompatActivity() {
                         isAppearanceLightNavigationBars = !dark
                     }
                 }
-                WorkoutApp(appearance.theme, language,
+                CompositionLocalProvider(LocalArtworkOverrides provides overrides) {
+                    WorkoutApp(appearance.theme, language,
                     programs = (application as WorkoutApplication).workouts,
                     sessionLog = (application as WorkoutApplication).workouts::sessionLog,
                     progress = (application as WorkoutApplication).workouts::progress,
@@ -138,7 +149,8 @@ class MainActivity : AppCompatActivity() {
                         }
                         else save({ settings.setLanguage(it) }, { failed = true })
                     },
-                )
+                    )
+                }
             }
         }
     }

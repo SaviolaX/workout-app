@@ -52,6 +52,8 @@ internal data class InstalledProgram(val id: String)
 internal interface WorkoutDao {
     @Upsert suspend fun putArtwork(row: ArtworkOverride)
     @Query("SELECT * FROM artwork_overrides ORDER BY exerciseId") suspend fun artwork(): List<ArtworkOverride>
+    @Query("SELECT * FROM artwork_overrides ORDER BY exerciseId")
+    fun observeArtwork(): kotlinx.coroutines.flow.Flow<List<ArtworkOverride>>
     @Query("DELETE FROM artwork_overrides") suspend fun clearArtwork()
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun markInstalled(row: InstalledProgram): Long
     @Insert suspend fun start(row: CheckpointRow)
