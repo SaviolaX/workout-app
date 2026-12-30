@@ -26,6 +26,8 @@ History → Progress covers all recorded sessions independently of the list filt
 
 ## Visual system
 
+The adaptive launcher icon is an original vector kettlebell in Pulse lime on graphite. The pulse cutout stays visible when a launcher applies its own monochrome palette or mask.
+
 In dark mode the page background is `#151A15`; the bottom navigation and other standard surfaces use `#293329`. In both themes the calendar grid matches the page background. The selected date keeps its highlight, and a dot marks dates with recorded workouts.
 
 Program details open over their source lists in expanded bottom sheets; the builder picker uses the same header and dismissal behavior. Catalog queries and filters survive tab switches. Cancelling deletion from a program sheet restores that sheet. The entries scroll above the fixed Start and Edit actions; Close and system Back reveal the list at its previous position.
