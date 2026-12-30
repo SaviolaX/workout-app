@@ -110,7 +110,7 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
         }
         WorkoutFormCard {
             if (selected != null) Text(stringResource(R.string.image_selected))
-            else ExercisePicture(media)
+            else ExercisePicture(media, id)
             TextButton(enabled = !busy, onClick = {
                 try { picker.launch(arrayOf("image/jpeg", "image/png")) }
                 catch (_: android.content.ActivityNotFoundException) { error = R.string.image_error }

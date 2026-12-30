@@ -1,7 +1,6 @@
 package dev.saviola.personalworkout.exercises
 
 import android.database.sqlite.SQLiteException
-import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -17,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -25,8 +23,6 @@ import androidx.compose.ui.unit.dp
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.domain.ExerciseDefinition
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 internal class ExerciseFilters(query: String = "", equipment: Int = 0, category: Int = 0) {
     var query by mutableStateOf(query)
@@ -160,21 +156,6 @@ internal fun ExerciseBrowser(exercises: List<ExerciseDefinition>, onOpen: (Strin
 private data class ExerciseTile(val id: String, val name: String, val category: String, val equipment: String, val media: String?)
 
 @Composable
-internal fun ExerciseThumbnail(exerciseId: String, media: String?) {
-    val context = LocalContext.current
-    val picture = catalog.find { it.id == exerciseId }?.picture
-    val bitmap by produceState<android.graphics.Bitmap?>(null, context, picture, media) {
-        value = null
-        value = if (picture != null) withContext(Dispatchers.IO) {
-            BitmapFactory.decodeResource(context.resources, picture, BitmapFactory.Options().apply { inSampleSize = 2 })
-        } else media?.let { dev.saviola.personalworkout.data.ExerciseImages(context).read(it) }
-    }
-    val image = bitmap
-    if (image == null) ExercisePlaceholder()
-    else Image(image.asImageBitmap(), null, Modifier.fillMaxSize())
-}
-
-@Composable
 internal fun FilterMenu(all: Int, options: List<Int>, selection: Int, includeAll: Boolean = true, onSelect: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -197,23 +178,6 @@ internal fun metadataLabel(key: String): String {
     val resources = LocalContext.current.resources
     val label = (exerciseCategories + exerciseEquipment).find { resources.getResourceEntryName(it) == key }
     return label?.let { stringResource(it) } ?: key
-}
-
-@Composable
-internal fun ExercisePicture(key: String?, exerciseId: String? = null) {
-    val bundled = catalog.find { it.id == exerciseId }
-    if (bundled != null) {
-        Image(painterResource(bundled.picture), contentDescription = null, modifier = Modifier.fillMaxWidth().height(180.dp))
-        return
-    }
-    val context = LocalContext.current
-    val image by produceState<android.graphics.Bitmap?>(null, key) {
-        value = null
-        if (key != null) value = dev.saviola.personalworkout.data.ExerciseImages(context).read(key)
-    }
-    val bitmap = image
-    if (bitmap == null) ExercisePlaceholder()
-    else Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxWidth().height(128.dp))
 }
 
 @Composable
