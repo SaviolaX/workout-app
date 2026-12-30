@@ -84,7 +84,13 @@ class OfflineWorkoutTest {
         assertEquals(2.5, reps.actualWeightKg!!, 0.0)
         start(UUID.randomUUID().toString(), WorkMode.Repetitions)
         send(PlayerAction.Cancel)
-        assertTrue(result(SessionStatus.Cancelled).steps.isEmpty())
+        await("cancelled without history") { training.current?.finished == true }
+        lateinit var cancelledId: String
+        runner.runOnMainSync { cancelledId = checkNotNull(training.sessionId); training.close() }
+        runBlocking {
+            assertNull(app.workouts.session(cancelledId))
+            assertNull(app.workouts.activeWorkout())
+        }
     }
 
     /** Short hands-free run for listening on a device with offline speech installed. */

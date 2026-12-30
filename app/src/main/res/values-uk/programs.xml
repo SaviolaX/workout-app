@@ -1,8 +1,31 @@
 <resources>
+    <string name="estimate_minutes">Орієнтовно: %1$d хв</string>
+    <string name="estimate_clock">Орієнтовно: %1$02d:%2$02d</string>
+    <string name="program_saved_notice">Програму збережено</string>
+    <string name="program_removed_notice">Програму видалено</string>
+    <string name="home">Головна</string>
+    <string name="all_programs">Усі програми</string>
+    <string name="builder">Конструктор</string>
+    <string name="replace_draft">Замінити поточну чернетку?</string>
+    <string name="discard_draft">Відкинути зміни</string>
+    <string name="keep_draft">Залишити чернетку</string>
+    <string name="close_program_details">Закрити деталі програми</string>
+    <string name="preferences_label">УПОДОБАННЯ</string>
+    <string name="program_builder_title">Редактор програми</string>
+    <string name="create_short">Створити</string>
+    <string name="saved_program_count">Збережено програм: %1$d</string>
+    <string name="new_program">Нова програма</string>
+    <string name="program_studio">СТУДІЯ ПРОГРАМ</string>
+    <string name="my_programs">Мої програми</string>
+    <string name="program_countdown_chip">Відлік · %1$d с</string>
+    <string name="program_index">%1$02d</string>
+    <string name="program_rounds_summary">Кола: %1$d</string>
     <string name="create_program_hint">Натисніть «+» на нижній панелі, щоб створити першу програму.</string>
     <string name="program_settings">Параметри програми</string>
     <string name="editor_exercises">Вправи: %1$d</string>
     <string name="editor_entry_title">%1$d. %2$s</string>
+    <string name="entry_expanded">Розгорнуто</string>
+    <string name="entry_collapsed">Згорнуто</string>
     <string name="save_program_prompt">Зберегти програму?</string>
     <string name="dont_save">Не зберігати</string>
     <string name="save">Зберегти</string>
@@ -24,6 +47,12 @@
     <string name="move_up">Вище</string>
     <string name="move_down">Нижче</string>
     <string name="add_exercise">Додати вправу</string>
+    <string name="picker_add">Додати</string>
+    <string name="picker_added">Додано</string>
+    <string name="picker_add_name">Додати: %1$s</string>
+    <string name="picker_added_name">Додано: %1$s</string>
+    <string name="picker_done">Готово (%1$d)</string>
+    <string name="close_picker">Закрити вибір вправ</string>
     <string name="save_program">Зберегти програму</string>
     <string name="cancel_edit">Скасувати</string>
     <string name="copy_name">%1$s (копія)</string>
@@ -32,4 +61,8 @@
     <string name="program_error">Не вдалося отримати доступ до збережених програм.</string>
     <string name="program_name_required">Введіть назву програми.</string>
     <string name="invalid_program">Підготовка й відпочинок: 0–3600 секунд; підходи й кола: 1–100; секунди або повторення: 1–86400; вага: невід’ємне число. Максимум 10000 підходів за всі кола.</string>
+    <string name="program_details">Деталі</string>
+    <string name="preview_sets">Підходи: %1$d</string>
+    <string name="preview_rest">Відпочинок: %1$d с</string>
+    <string name="preview_weight">Вага: %1$s кг</string>
 </resources>

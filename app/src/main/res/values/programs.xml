@@ -1,8 +1,31 @@
 <resources>
+    <string name="estimate_minutes">Estimated: %1$d min</string>
+    <string name="estimate_clock">Estimated: %1$02d:%2$02d</string>
+    <string name="program_saved_notice">Program saved</string>
+    <string name="program_removed_notice">Program deleted</string>
+    <string name="home">Home</string>
+    <string name="all_programs">All programs</string>
+    <string name="builder">Builder</string>
+    <string name="replace_draft">Replace the current draft?</string>
+    <string name="discard_draft">Discard changes</string>
+    <string name="keep_draft">Keep draft</string>
+    <string name="close_program_details">Close program details</string>
+    <string name="preferences_label">PREFERENCES</string>
+    <string name="program_builder_title">Program builder</string>
+    <string name="create_short">Create</string>
+    <string name="saved_program_count">Saved routines: %1$d</string>
+    <string name="new_program">New program</string>
+    <string name="program_studio">PROGRAM STUDIO</string>
+    <string name="my_programs">My programs</string>
+    <string name="program_countdown_chip">Countdown · %1$d s</string>
+    <string name="program_index">%1$02d</string>
+    <string name="program_rounds_summary">Rounds: %1$d</string>
     <string name="create_program_hint">Tap + in the bottom bar to create your first program.</string>
     <string name="program_settings">Program settings</string>
     <string name="editor_exercises">Exercises: %1$d</string>
     <string name="editor_entry_title">%1$d. %2$s</string>
+    <string name="entry_expanded">Expanded</string>
+    <string name="entry_collapsed">Collapsed</string>
     <string name="save_program_prompt">Save program?</string>
     <string name="dont_save">Don’t save</string>
     <string name="save">Save</string>
@@ -24,6 +47,12 @@
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="add_exercise">Add exercise</string>
+    <string name="picker_add">Add</string>
+    <string name="picker_added">Added</string>
+    <string name="picker_add_name">Add: %1$s</string>
+    <string name="picker_added_name">Added: %1$s</string>
+    <string name="picker_done">Done (%1$d)</string>
+    <string name="close_picker">Close exercise picker</string>
     <string name="save_program">Save program</string>
     <string name="cancel_edit">Cancel</string>
     <string name="copy_name">%1$s (copy)</string>
@@ -32,4 +61,8 @@
     <string name="program_error">Could not access local programs.</string>
     <string name="program_name_required">Enter a program name.</string>
     <string name="invalid_program">Preparation and rest: 0–3600 seconds; sets and rounds: 1–100; seconds or reps: 1–86400; weight: a non-negative number. Maximum 10000 work sets across all rounds.</string>
+    <string name="program_details">Details</string>
+    <string name="preview_sets">Sets: %1$d</string>
+    <string name="preview_rest">Rest: %1$d s</string>
+    <string name="preview_weight">Weight: %1$s kg</string>
 </resources>

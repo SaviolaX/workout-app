@@ -10,3 +10,4 @@ captures/
 *.keystore
 *.p12
 keystore.password
+/design/Pulse-Kotlin/

@@ -1,4 +1,6 @@
 <resources>
+    <string name="summary_duration">Тривалість: %1$s</string>
+    <string name="set_without_result">Підхід без результату</string>
     <string name="player_extend_rest">Відпочинок +15 с</string>
     <string name="workout_voice">Голосовий супровід тренування</string>
     <string name="voice_prepare">Підготовка.</string>
@@ -15,12 +17,14 @@
     <string name="workout_notice">%1$s · %2$s</string>
     <string name="foreground_only">Фоновий таймер недоступний. Залиште тренування на екрані.</string>
     <string name="notifications_hidden">Сповіщення тренування вимкнено. Керуйте тренуванням на цьому екрані.</string>
-    <string name="player_start">Почати тренування</string>
+    <string name="player_start">Почати</string>
     <string name="player_prepare">Підготуйтеся</string>
     <string name="player_rest">Відпочинок</string>
     <string name="player_complete">Тренування завершено</string>
     <string name="player_cancelled">Тренування зупинено</string>
-    <string name="player_done">До програм</string>
+    <string name="player_done">Головна</string>
+    <string name="statistics">Статистика</string>
+    <string name="session_not_recorded">Жодного підходу не виконано. Це тренування не додано до історії.</string>
     <string name="player_progress">Підхід %1$d із %2$d за тренування</string>
     <string name="player_position">Коло %1$d із %2$d · Підхід %3$d із %4$d</string>
     <string name="player_paused">На паузі</string>

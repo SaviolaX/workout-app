@@ -1,6 +1,12 @@
 # Releases and application updates
 
-Latest stable release: [0.5.0 (code 7)](https://github.com/SaviolaX/workout-app/releases/tag/v0.5.0). In a signed release build from 0.3.1 onward, check for updates in Settings, download the update and confirm installation. For a manual upgrade, install [workout-0.5.0.apk](https://github.com/SaviolaX/workout-app/releases/download/v0.5.0/workout-0.5.0.apk) over the existing release. The in-app updater uses the identical `workout.apk`; `workout.apk.sha256` covers both filenames.
+Latest stable release: [0.6.0 (code 8)](https://github.com/SaviolaX/workout-app/releases/tag/v0.6.0). In a signed release build from 0.3.1 onward, check for updates in Settings, download the update and confirm installation. For a manual upgrade, install [workout-0.6.0.apk](https://github.com/SaviolaX/workout-app/releases/download/v0.6.0/workout-0.6.0.apk) over the existing release. The in-app updater uses the identical `workout.apk`; `workout.apk.sha256` covers both filenames.
+
+## 0.7.0 candidate
+
+Version 0.7.0 (code 9) includes the Pulse redesign, workout countdown screen-awake behavior and adaptive launcher icon. `bash scripts/test-check-release.sh`, offline debug and instrumentation builds, domain and debug unit tests, debug/release lint and signed release assembly passed. `aapt2` confirmed the stable package and version; `apksigner` confirmed the existing release signer. The APK includes both bundled fonts' OFL notices.
+
+On a fresh API 30 emulator, installed the checksum-verified public 0.6.0, switched to Ukrainian and updated with `adb install -r`. The signed candidate retained the first-install timestamp, opened Home in Ukrainian and showed both programs. No candidate installation on the owner's phone; the Pulse phone acceptance record is in [Testing](TESTING.md#pulse-acceptance-2026-12-29-pk8).
 
 ## 0.5.0 release record
 
@@ -12,9 +18,11 @@ Candidate verification: release guard fixtures, debug assembly, JVM tests, debug
 
 **0.3.1 (code 5)** is the first published version with the install action. The 0.3.0 workflow built and signed the APK but stopped before creating a release. Its tag remains unchanged. See [M0.16](../PLAN.md) for the device verification record.
 
-## 0.6.0 candidate
+## 0.6.0 release record
 
-Version 0.6.0 (code 8) includes the two illustrated offline programs, workout narration and countdowns, the current-rest extension, progress statistics and local backup/restore. On upgrade the pre-submission catalog and programs using its exercises are retired. History and personal exercise records remain local. The latest published version is still 0.5.0.
+Version 0.6.0 (code 8) includes the two illustrated offline programs, workout narration and countdowns, the current-rest extension, progress statistics and local backup/restore. On upgrade the pre-submission catalog and programs using its exercises are retired. History and personal exercise records remain local.
+
+The [publication workflow](https://github.com/SaviolaX/workout-app/actions/runs/52312353992) succeeded at `389d41e`. Both downloaded APKs passed `sha256sum -c` and `cmp`; `release.json` matched their 16,772,407 bytes and SHA-256 `56355c9510b934960ae321b66d78b01ce00dac316fbea90003adea2a4db25310`. `aapt2` confirmed the stable package and version; `apksigner` verified the documented release signer.
 
 ## Post-0.5.0 release rehearsal
 

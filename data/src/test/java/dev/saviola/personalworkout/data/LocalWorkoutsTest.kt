@@ -94,7 +94,7 @@ class LocalWorkoutsTest {
     @Test fun checkpointAndStepsSurviveReopenAndFinalizeTogetherOnce() = runBlocking {
         val initial = PlayerState(Phase.RepWork)
         val names = mapOf(exercise.id to exercise.name)
-        store.startWorkout(ActiveWorkout("s", program, names, initial), 0, java.time.ZoneId.of("UTC"))
+        store.startWorkout(ActiveWorkout("s", program, names, initial, 0), java.time.ZoneId.of("UTC"))
         val step = PerformedStep(first.id, exercise.id, exercise.name, 1, 1, first.mode, first.target,
             StepStatus.Completed, 700, 5, 2.5)
         val rest = PlayerState(Phase.Rest, revision = 1, extendedRestMillis = 16_000)
@@ -102,7 +102,7 @@ class LocalWorkoutsTest {
         db.close()
         db = WorkoutDatabase.open(context)
         store = LocalWorkouts(db)
-        assertEquals(ActiveWorkout("s", program, names, rest), store.activeWorkout())
+        assertEquals(ActiveWorkout("s", program, names, rest, 0), store.activeWorkout())
         val end = PlayerState(Phase.Interrupted, revision = 3)
         // Duplicate set identity makes insertion into immutable history fail after staging.
         assertTrue(runCatching {
@@ -118,6 +118,18 @@ class LocalWorkoutsTest {
         assertNull(store.activeWorkout())
         assertEquals(SessionStatus.Interrupted, store.sessionLog().single().status)
         assertEquals(listOf(step.copy(restElapsedMillis = 100)), store.session("s")!!.steps)
+    }
+
+    @Test fun skippingEverySetReturnsResultsWithoutSavingHistory() = runBlocking {
+        val initial = PlayerState(Phase.RepWork)
+        store.startWorkout(ActiveWorkout("skips", program, emptyMap(), initial, 0), java.time.ZoneId.of("UTC"))
+        val skipped = PerformedStep(first.id, exercise.id, exercise.name, 1, 1, first.mode, first.target,
+            StepStatus.Skipped, 100, null, null)
+        val end = PlayerState(Phase.Completed, revision = 1)
+        assertEquals(listOf(skipped), store.checkpoint("skips", end, listOf(skipped), SessionStatus.Completed, 100))
+        assertNull(store.checkpoint("skips", end, listOf(skipped), SessionStatus.Completed, 100))
+        assertNull(store.activeWorkout())
+        assertTrue(store.sessionLog().isEmpty())
     }
 
     private fun legacyDatabase(version: Int, seed: (android.database.sqlite.SQLiteDatabase) -> Unit) {

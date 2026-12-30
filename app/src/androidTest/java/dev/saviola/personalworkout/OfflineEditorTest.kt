@@ -30,6 +30,11 @@ class OfflineEditorTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    private fun scrollToProgram(name: String) {
+        ui.waitUntil(10_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(name))
+    }
+
     private fun navigationControl(id: Int): SemanticsNodeInteraction {
         // The persisted app locale can take effect after the Activity starts.
         ui.waitUntil(10_000) { ui.onAllNodesWithContentDescription(label(id)).fetchSemanticsNodes().isNotEmpty() }
@@ -37,15 +42,20 @@ class OfflineEditorTest {
     }
 
     @Test fun installShowsSubmittedProgramsAndLibrary() {
-        waitForText(label(R.string.program_morning_low_impact))
-        waitForText(label(R.string.program_dumbbell_home))
+        ui.waitUntil(10_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
+        for (program in listOf(R.string.program_morning_low_impact, R.string.program_dumbbell_home)) {
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label(program)))
+            ui.onNodeWithText(label(program)).assertIsDisplayed()
+        }
         val store = (ui.activity.application as WorkoutApplication).workouts
         val entries = runBlocking { requireNotNull(store.program("template:dumbbell_home")).entries }
         assertEquals(9, entries.size)
         assertEquals(listOf("builtin:supported_dumbbell_row_right", "builtin:supported_dumbbell_row_left"),
             entries.subList(1, 3).map { it.exerciseId })
         navigationControl(R.string.exercises).performClick()
-        waitForText(ui.activity.getString(R.string.library_result_count, 17))
+        val available = runBlocking { store.exercises().filterNot { it.archived } }
+        assertEquals(17, available.count { it.id.startsWith("builtin:") })
+        waitForText(ui.activity.getString(R.string.library_result_count, available.size))
         ui.onNodeWithText(label(R.string.create_exercise)).assertIsDisplayed()
     }
 
@@ -64,13 +74,16 @@ class OfflineEditorTest {
             }
         }
         val title = label(R.string.program_morning_low_impact)
-        waitForText(title)
+        scrollToProgram(title)
         capture("programs")
         navigationControl(R.string.exercises).performClick()
-        waitForText(ui.activity.getString(R.string.library_result_count, 17))
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val exerciseCount = runBlocking { store.exercises().count { !it.archived } }
+        waitForText(ui.activity.getString(R.string.library_result_count, exerciseCount))
         capture("library")
-        navigationControl(R.string.programs).performClick()
-        val start = hasText(label(R.string.player_start)) and hasAnyAncestor(hasTestTag("template:morning_low_impact"))
+        navigationControl(R.string.home).performClick()
+        scrollToProgram(title)
+        val details = hasText(label(R.string.program_details)) and hasAnyAncestor(hasTestTag("template:morning_low_impact"))
         fun tapControl(control: SemanticsNodeInteraction) {
             control.performScrollTo().assertIsDisplayed()
             val target = control.fetchSemanticsNode().touchBoundsInRoot
@@ -78,12 +91,15 @@ class OfflineEditorTest {
             assertTrue("Touch target smaller than 48 dp: $target", target.width >= minimum && target.height >= minimum)
             control.performTouchInput { click() }
         }
-        tapControl(ui.onNode(start))
+        tapControl(ui.onNode(details))
+        waitForText(label(R.string.edit_item))
+        capture("program-details")
+        ui.onNode(hasText(label(R.string.player_start)) and hasAnyAncestor(isDialog())).assertIsDisplayed().performClick()
         waitForText(label(R.string.player_prepare))
-        ui.onNodeWithText(label(R.string.player_skip)).performScrollTo().performClick()
+        ui.onNodeWithText(label(R.string.player_skip)).assertIsDisplayed().performClick()
         waitForText(label(R.string.gentle_march))
         capture("work")
-        ui.onNodeWithText(label(R.string.player_skip)).performScrollTo().performClick()
+        ui.onNodeWithText(label(R.string.player_skip)).assertIsDisplayed().performClick()
         val extend = ui.onNodeWithText(label(R.string.player_extend_rest))
         tapControl(extend)
         val training = (ui.activity.application as WorkoutApplication).training
@@ -105,7 +121,7 @@ class OfflineEditorTest {
                 navigationControl(R.string.settings).performClick()
                 ui.onNodeWithText(label(language)).performScrollTo().performClick()
                 waitForText(heading)
-                navigationControl(R.string.programs).performClick()
+                navigationControl(R.string.home).performClick()
                 waitForText(label(R.string.program_morning_low_impact))
                 waitForText(label(R.string.program_dumbbell_home))
             }
@@ -196,11 +212,12 @@ class OfflineEditorTest {
         try {
             // Reopen Programs to load the new personal exercise into the picker.
             navigationControl(R.string.exercises).performClick()
-            navigationControl(R.string.programs).performClick()
+            navigationControl(R.string.home).performClick()
             waitForText(title)
             ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, title)).performClick()
             ui.onNodeWithText(label(R.string.duplicate_program_item)).performClick()
             editorControl(R.string.program_name).performTextReplacement(name)
+            expandEntry(1, label(R.string.gentle_march))
             val replace = hasText(label(R.string.replace_exercise))
             ui.onNode(hasScrollToIndexAction()).performScrollToNode(replace)
             ui.onAllNodes(replace).onFirst().performScrollTo().performClick()
@@ -228,6 +245,7 @@ class OfflineEditorTest {
         navigationControl(R.string.create_program).performClick()
         repeat(4) {
             ui.onNodeWithText(label(R.string.add_exercise)).performClick()
+            ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA plank"))
             ui.onNodeWithText("QA plank").performScrollTo().performClick()
         }
         ui.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
@@ -235,7 +253,14 @@ class OfflineEditorTest {
         ui.onNodeWithText(label(R.string.cancel_edit)).assertIsDisplayed().performClick()
         ui.onNodeWithText(label(R.string.save_program)).assertDoesNotExist()
         navigationControl(R.string.create_program).performClick()
+        ui.onNodeWithText(label(R.string.builder)).performClick()
         editorControl(R.string.empty_draft).assertIsDisplayed()
+    }
+
+    private fun expandEntry(index: Int, name: String) {
+        val title = ui.activity.getString(R.string.editor_entry_title, index, name)
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(title))
+        ui.onNodeWithText(title).performScrollTo().performClick()
     }
 
     @Test fun saveReorderAndReopenMixedProgram() {
@@ -246,21 +271,28 @@ class OfflineEditorTest {
         navigationControl(R.string.create_program).performClick()
         editorControl(R.string.program_name).performTextReplacement(name)
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
+        ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA squat"))
         ui.onNodeWithText("QA squat").performScrollTo().performClick()
+        expandEntry(1, "QA squat")
         editorControl(R.string.reps).performClick()
         editorControl(R.string.rep_target).performTextReplacement("17")
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
+        ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA plank"))
         ui.onNodeWithText("QA plank").performScrollTo().performClick()
+        expandEntry(2, "QA plank")
         val up = hasText(label(R.string.move_up)) and isEnabled()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(up)
         ui.onNode(up).performScrollTo().performClick()
         ui.onNodeWithText(label(R.string.save_program)).assertIsDisplayed().performClick()
-        ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
         try {
+            waitForText(label(R.string.new_program))
+            scrollToProgram(name)
             ui.activityRule.scenario.recreate()
-            ui.waitUntil(10_000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
-            ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, name)).performClick()
+            scrollToProgram(name)
+            ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, name)).performScrollTo().performClick()
             ui.onNodeWithText(label(R.string.edit_item)).performClick()
+            waitForText(label(R.string.program_name))
+            expandEntry(2, "QA squat")
             editorControl(R.string.rep_target)
             ui.onNodeWithText("17").assertIsDisplayed()
             runBlocking {

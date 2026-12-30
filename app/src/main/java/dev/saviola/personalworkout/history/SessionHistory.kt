@@ -1,6 +1,7 @@
 package dev.saviola.personalworkout.history
 
 import android.database.sqlite.SQLiteException
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,7 +32,7 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
     var program by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf<SessionStatus?>(null) }
     val historyList = rememberLazyListState()
-    var progress by rememberSaveable { mutableStateOf(false) }
+    var progress by rememberSaveable { mutableStateOf(true) }
     var exercise by rememberSaveable { mutableStateOf<String?>(null) }
     var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var retry by remember { mutableIntStateOf(0) }
@@ -39,14 +40,14 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
     var record by remember(selected) { mutableStateOf<SessionRecord?>(null) }
     var failed by remember(selected, retry) { mutableStateOf(false) }
     val id = selected
-    BackHandler(id != null || progress) {
+    BackHandler(id != null || !progress || exercise != null) {
         when {
             id != null -> selected = null
             progress && exercise != null -> exercise = null
-            else -> progress = false
+            else -> progress = true
         }
     }
-    LaunchedEffect(id, retry) {
+    LaunchedEffect(id, retry, progress) {
         try {
             if (id == null) rows = log()
             else { record = load(id); failed = record == null }
@@ -67,8 +68,8 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
             Button(onClick = { retry++ }) { Text(stringResource(R.string.retry)) }
         }
         id != null -> record?.let { SessionView(it, timestamp(it.details)) } ?: CircularProgressIndicator()
-        progress -> ProgressView(loadProgress, exercise, { exercise = it }, { progress = false }, ::timestamp) { selected = it }
         sessions == null -> CircularProgressIndicator()
+        progress -> ProgressView(loadProgress, exercise, { exercise = it }, sessions, { progress = false }, ::timestamp) { selected = it }
         else -> {
             val programs = remember(sessions) { sessions.distinctBy { it.programId }.associate { it.programId to it.programName } }
             val days = remember(sessions) { sessions.map { it.localDate }.distinct().sortedDescending() }
@@ -116,13 +117,24 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
 
 @Composable
 private fun HistoryRow(row: SessionDetails, timestamp: String, open: () -> Unit) {
-    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(WorkoutSpacing.screen)) {
+    OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             Text(row.programName, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(row.status.label()))
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Text(stringResource(row.status.label()), Modifier.padding(horizontal = WorkoutSpacing.optionGap),
+                    style = MaterialTheme.typography.labelLarge)
+            }
             Text(timestamp, style = MaterialTheme.typography.bodySmall)
+            Text(sessionDuration(row), style = MaterialTheme.typography.labelLarge)
         }
     }
+}
+
+@Composable
+private fun sessionDuration(details: SessionDetails): String {
+    val elapsed = (details.endedAtMillis - details.startedAtMillis).coerceAtLeast(0L)
+    return stringResource(R.string.summary_duration, DateUtils.formatElapsedTime(elapsed / 1000))
 }
 
 private fun SessionStatus.label() = when (this) {
@@ -159,22 +171,26 @@ private fun SessionView(session: SessionRecord, timestamp: String) {
                     Text(session.details.programName, style = MaterialTheme.typography.titleLarge)
                     Text(timestamp, style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(session.details.status.label()), style = MaterialTheme.typography.titleMedium)
+                    Text(sessionDuration(session.details))
                     Text(stringResource(R.string.history_counts, completed, session.steps.size - completed))
                 }
             }
         }
         items(session.steps) { step ->
             val builtin = catalog.find { it.id == step.exerciseId && it.key == step.exerciseName }
-            HorizontalDivider()
-            Text(builtin?.let { stringResource(it.name) } ?: step.exerciseName, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.history_position, step.round, step.setNumber))
-            Text(stringResource(if (step.status == StepStatus.Completed) R.string.set_completed else R.string.set_skipped))
-            Text(stringResource(if (step.mode == WorkMode.Timed) R.string.history_target_seconds else R.string.history_target_reps, step.target))
-            Text(stringResource(R.string.history_work, number.format(step.elapsedMillis / 1000.0)))
-            Text(step.restElapsedMillis?.let { stringResource(R.string.history_rest, number.format(it / 1000.0)) }
-                ?: stringResource(R.string.rest_not_recorded))
-            step.actualReps?.let { Text(stringResource(R.string.history_reps, it)) }
-            step.actualWeightKg?.let { Text(stringResource(R.string.history_weight, number.format(it))) }
+            dev.saviola.personalworkout.designsystem.WorkoutFormCard {
+                Text(builtin?.let { stringResource(it.name) } ?: step.exerciseName, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.history_position, step.round, step.setNumber))
+                Text(stringResource(if (step.status == StepStatus.Completed) R.string.set_completed else R.string.set_skipped),
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                HorizontalDivider()
+                Text(stringResource(if (step.mode == WorkMode.Timed) R.string.history_target_seconds else R.string.history_target_reps, step.target))
+                Text(stringResource(R.string.history_work, number.format(step.elapsedMillis / 1000.0)))
+                Text(step.restElapsedMillis?.let { stringResource(R.string.history_rest, number.format(it / 1000.0)) }
+                    ?: stringResource(R.string.rest_not_recorded))
+                step.actualReps?.let { Text(stringResource(R.string.history_reps, it)) }
+                step.actualWeightKg?.let { Text(stringResource(R.string.history_weight, number.format(it))) }
+            }
         }
     }
 }

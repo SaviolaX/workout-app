@@ -7,7 +7,10 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.*
+import dev.saviola.personalworkout.designsystem.WorkoutFormCard
+import dev.saviola.personalworkout.designsystem.WorkoutSaveButton
+import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -84,29 +87,40 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
     }
     BackHandler { if (!busy) cancel() }
     val valid = name.isNotBlank() && instructions.isNotBlank() && (timed || reps)
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        OutlinedTextField(name, { name = it }, enabled = !busy, singleLine = true, label = { Text(stringResource(R.string.exercise_name)) })
-        OutlinedTextField(instructions, { instructions = it }, enabled = !busy, label = { Text(stringResource(R.string.exercise_instructions)) })
-        val categories = exerciseCategories
-        val tools = exerciseEquipment
-        FilterMenu(R.string.all_categories, categories, categories.find { resources.getResourceEntryName(it) == category } ?: 0,
-            includeAll = false) { category = resources.getResourceEntryName(it) }
-        FilterMenu(R.string.all_equipment, tools, tools.find { resources.getResourceEntryName(it) == equipment } ?: 0,
-            includeAll = false) { equipment = resources.getResourceEntryName(it) }
-        FilterChip(hold, { hold = !hold }, { Text(stringResource(R.string.static_exercise)) }, enabled = !busy)
-        FilterChip(timed, { timed = !timed }, { Text(stringResource(R.string.timed)) }, enabled = !busy)
-        FilterChip(reps, { reps = !reps }, { Text(stringResource(R.string.reps)) }, enabled = !busy)
-        if (selected != null) Text(stringResource(R.string.image_selected))
-        else ExercisePicture(media)
-        TextButton(enabled = !busy, onClick = {
-            try { picker.launch(arrayOf("image/jpeg", "image/png")) }
-            catch (_: android.content.ActivityNotFoundException) { error = R.string.image_error }
-        }) { Text(stringResource(R.string.choose_image)) }
-        if (selected != null || media != null) TextButton(enabled = !busy, onClick = {
-            selected = null; media = null; error = 0
-        }) { Text(stringResource(R.string.remove_image)) }
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+        WorkoutFormCard {
+            Text(stringResource(if (original == null) R.string.create_exercise else R.string.edit_item), style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), enabled = !busy, singleLine = true, label = { Text(stringResource(R.string.exercise_name)) })
+            OutlinedTextField(instructions, { instructions = it }, modifier = Modifier.fillMaxWidth(), enabled = !busy, label = { Text(stringResource(R.string.exercise_instructions)) })
+        }
+        WorkoutFormCard {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                val categories = exerciseCategories
+                val tools = exerciseEquipment
+                FilterMenu(R.string.all_categories, categories, categories.find { resources.getResourceEntryName(it) == category } ?: 0,
+                    includeAll = false) { category = resources.getResourceEntryName(it) }
+                FilterMenu(R.string.all_equipment, tools, tools.find { resources.getResourceEntryName(it) == equipment } ?: 0,
+                    includeAll = false) { equipment = resources.getResourceEntryName(it) }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                FilterChip(hold, { hold = !hold }, { Text(stringResource(R.string.static_exercise)) }, enabled = !busy)
+                FilterChip(timed, { timed = !timed }, { Text(stringResource(R.string.timed)) }, enabled = !busy)
+                FilterChip(reps, { reps = !reps }, { Text(stringResource(R.string.reps)) }, enabled = !busy)
+            }
+        }
+        WorkoutFormCard {
+            if (selected != null) Text(stringResource(R.string.image_selected))
+            else ExercisePicture(media)
+            TextButton(enabled = !busy, onClick = {
+                try { picker.launch(arrayOf("image/jpeg", "image/png")) }
+                catch (_: android.content.ActivityNotFoundException) { error = R.string.image_error }
+            }) { Text(stringResource(R.string.choose_image)) }
+            if (selected != null || media != null) TextButton(enabled = !busy, onClick = {
+                selected = null; media = null; error = 0
+            }) { Text(stringResource(R.string.remove_image)) }
+        }
         if (error != 0) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-        Button(enabled = valid && !busy, onClick = { submit(false) }) { Text(stringResource(R.string.save_exercise)) }
+        WorkoutSaveButton(stringResource(R.string.save_exercise), { submit(false) }, Modifier.fillMaxWidth(), enabled = valid && !busy)
         if (original != null) TextButton(enabled = valid && !busy, onClick = { archive = true }) { Text(stringResource(R.string.archive_exercise)) }
         TextButton(enabled = !busy, onClick = cancel) { Text(stringResource(R.string.cancel_edit)) }
     }

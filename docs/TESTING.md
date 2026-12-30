@@ -88,6 +88,33 @@ Record actual date, OS/API, app build identity, steps and result for each applic
 - Upgrade over earlier debug build with same signature when applicable; user data preserved.
 - M2: history/calendar, backup/restore, import image, invalid selected file and denied permissions.
 
+## Pulse acceptance, 2026-12-29 (PK.8)
+
+Verified the native equivalents of §9 against the visual-only scope. The API 30 phone and API 30 emulator used an isolated `.pk8.testbuild` debug application and its matching instrumentation APK. The JVM navigation suite also exercised an empty repository. No personal workout data was used.
+
+| §9 | Result and evidence |
+|---|---|
+| 01 | Emulator: opened the second Home card (dumbbell workout), requested Delete, cancelled, closed its preview and returned to the same visible cards. |
+| 02 | Emulator: Start on that second card opened its player directly, with the configured preparation countdown and dumbbell curl next. |
+| 03 | Native equivalents passed: `equipmentAndNameFilterOpenLocalExerciseDetails` checks retained catalog filters and inline detail; `savesAndReopensAnEditedProgram` checks target persistence; the picker test checks that the Add button for a selected exercise is disabled. The library itself does not add to the builder. |
+| 04 | Emulator: added two QA exercises, filtered to Dumbbells, used system Back and reopened the picker: both still marked Added, Done (2). `addsMultipleExercisesWithoutReopeningPicker` also verifies independent catalog search and saved order. |
+| 05 | Blank name rejected with an inline error. A named empty draft is intentionally saveable in Android; it cannot start a workout. `blankProgramNameShowsAnInlineErrorUntilCorrected`, `ProgramDraftTest`. |
+| 06 | Estimate of 82 s checked for 8 reps, 30 s rest and 20 s timed work. On the phone and compact emulator, saved, reordered and reopened mixed entries and verified their modes and retained target (`saveReorderAndReopenMixedProgram`). |
+| 07 | `replacingDraftRequiresConfirmationAndUpdatesTheSelectedId`: Keep draft preserves the typed name; confirming replacement then saving updates the original program ID without a duplicate. |
+| 08 | Injected-clock engine tests verify pause exclusion in every active phase, deadline crossings and no final rest. Rep confirmation is manual; 82 s is an estimate, not a fixed playback length. |
+| 09 | Skip is disabled while paused in Android. After Resume, skipping work then rest advances to the next set (`stoppingInRestOrSkippingLastSetDistinguishesMissingFromSkipped`). |
+| 10 | Skipped both sets: summary showed two skips and Home only; history count unchanged. Room finalization also checks the all-skipped case. |
+| 11 | Confirmed one of two sets and stopped during rest: 50%, one unrecorded set, Statistics exit and a saved rest measurement. |
+| 12 | Confirmed one and skipped the last: 50%, one explicit skip and a single record for that run. Android retains the terminal workout status separately from completed-set count. |
+| 13 | Phone and emulator: rotated during timed work, with the stop dialog open, and on the result. `WorkoutRotationTest` verifies one 12 s recorded set, one new session and no active checkpoint. |
+| 14 | Same device test opened Stop in the final second, let the timer finish and checked that the dialog disappeared and Home worked. |
+| 15 | `historyFiltersOriginalDatesAndShowsSnapshotsAfterProgramDeletion` verifies the saved name, reps, weight and skipped set after rename/deletion and Activity recreation. Room tests cover reopening storage. |
+| 16 | Phone: theme and Ukrainian locale survived Activity recreation. Emulator: toggled sound, force-stopped the test app and verified the switch on cold launch. No global default-rest control in the approved scope. |
+| 17 | Placed two sessions one second either side of a local midnight; the weekly chart showed one under each correct weekday. The calendar also checks saved dates across a year boundary. Home has no activity chart. |
+| 18 | 360 dp emulator, font scale 1.3: exercised player, preview, picker and editor, both theme selections and reachable actions. At normal scale verified the actual IME, text input and Tab focus advance in the builder. Phone also passed populated player and editor checks. These are representative routes, not a full accessibility audit. |
+
+The first cold-install list check raced initial loading; older device checks also assumed visible lazy-list items, a fixed catalog size and a different Create return tab. The updated tests wait for the list/editor, scroll to the program, account for QA exercises in the screen review, and explicitly reopen Builder. The initial failures were not counted as passes.
+
 ## Gates for each PLAN task
 
 1. Relevant unit/integration checks pass; applicable code builds and lint has no new blocking issues. Run a focused check plus full relevant suites when behavior changes.
@@ -95,3 +122,14 @@ Record actual date, OS/API, app build identity, steps and result for each applic
 3. Verify diff and generated files; no ignored local paths or personal data. Document tests added, commands, pass/fail/not run and remaining limitations in the PLAN task note. Do not invent coverage percentages or require arbitrary coverage targets.
 4. Before accepting a milestone, run all available automated tests and manual acceptance appropriate to scope on both device types. For optional/deferred tasks, specify acceptance before coding.
 5. CI can run Linux wrapper build, lint and JVM tests after setup (no compulsory provider; do not create externally hosted pipelines without approval). Connected tests remain a separate gate.
+
+## Visible workout countdown and system screen timeout
+
+On an unlocked API 30 test emulator, install the isolated debug app and matching test APK. Record `adb -e shell settings get system screen_off_timeout` and `adb -e shell settings get global stay_on_while_plugged_in`. Set those values to `10000` and `0` with `settings put`, then run:
+
+```sh
+adb -e shell am instrument -w -e class dev.saviola.personalworkout.training.PlayerScreenTimeoutTest \
+  "$test_package/androidx.test.runner.AndroidJUnitRunner"
+```
+
+Restore both settings after the run. The test starts a synthetic workout and checks the actual interactive display state after 16 seconds without input in each scenario.

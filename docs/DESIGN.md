@@ -1,22 +1,22 @@
 # Design and localization
 
-Status: initial design direction (not finished visuals). Build a distinct minimal interface, designed for personal use and quick operation while exercising. User-selected final style, colors, typography and artwork are not yet fixed.
+Status: the next release targets the owner's Pulse prototype. Programs is the first native screen under visual review; the remaining screens follow after owner acceptance.
 
-Implemented foundation: the shared Material 3 theme has teal primary colors, system/light/dark modes, and common spacing and minimum touch-target tokens. Settings offers scrollable, labeled single-selection groups for theme and language. All current strings have English and Ukrainian resources. AppCompat applies per-app locales; Android 13+ owns language persistence and exposes the supported locales to system Settings.
+The Programs preview uses Pulse's graphite and lime dark palette and pale green light palette through the shared Material 3 theme. System/light/dark modes remain available. Manrope and Space Grotesk are bundled from the [Google Fonts OFL collection](https://github.com/google/fonts/tree/main/ofl); license notices ship under `assets/licenses`. Ukrainian headings use Manrope because Space Grotesk lacks Ukrainian coverage. AppCompat applies per-app locales; Android 13+ owns language persistence.
 
 ## Structure
 
 - Programs: default landing screen, saved program list, create/edit/duplicate/delete, and prominent Start action.
-  With no saved programs, a short hint points to the bottom bar’s Create button. With saved programs the list starts directly with the first card.
-  Each card shows its name and Start button; an overflow menu groups editing, duplication, moving and confirmed deletion.
-  The editor separates program settings from numbered exercise cards. Move controls sit beside each card title; adding an exercise scrolls to its card. Cancel stays above the scrolling fields, and Add and Save stay below them.
-- Exercises: searchable local list, filter and detail page with images, technique and add-to-program action.
-- Training: focused full-screen session with phase label, large remaining time or target reps, static exercise media, sets/round position, next exercise, and accessible pause/skip/end controls. Rep confirmation may show editable actual count/weight. The work card leads with the current exercise and remaining seconds or repetition target. The rest card pairs remaining seconds with the next exercise. Controls wrap above set details; each new phase or set starts at the top. Cancellation is explicit and confirms intent.
-  The final screen keeps the session outcome separate from set results. It counts completed sets against all planned sets across rounds and shows skipped sets separately from sets without a recorded outcome (including a set stopped mid-work).
-- History: Progress opens from the calendar header. Below the month, recorded workout cards show the saved program name, outcome and local timestamp. Opening a card shows the session summary above the individual set results.
-- Settings: four scrolling cards group appearance and language, workout signals, local backup and application updates.
+  With no saved programs, a short hint points to the bottom bar’s Create button. With saved programs the count and New program action precede numbered cards.
+  Each numbered card shows its name, rounds and start countdown. Start and Details are directly accessible. Details previews the saved exercise order, targets, sets, rest, optional weight and rounds. Start and Edit act on that program; previewing it does not create a session. The three-dot menu holds editing, duplication, reordering and deletion; deleting requires confirmation.
+  The editor separates program settings from numbered exercise rows. Entries start collapsed; tap a row to reveal its settings and actions, tap again to collapse, or tap another row to switch. Collapsing preserves edits. When creating or editing a program, Add exercise opens a searchable list with a thumbnail, name, metadata and trailing Add button per row. Add appends the movement and keeps the picker open; Added indicates an existing draft entry. Done shows the total entry count. Done, Close and Back retain additions in the draft. Tapping the row itself adds one entry and returns to the editor. Only Save persists the program.
+- Exercises: searchable, filtered local list with expandable details and personal exercise editing.
+- Training: focused full-screen session with phase label, large remaining time or target reps, static exercise media, sets/round position, next exercise, and accessible pause/skip/end controls. Rep confirmation may show editable actual count/weight. The work card leads with the current exercise and remaining seconds or repetition target. The rest card pairs remaining seconds with the next exercise. Preparation, timed work and rest use a remaining-time ring. Pause/resume and Skip stay at the bottom while the exercise, inputs and set details scroll; each new phase or set starts at the top. Cancellation is explicit and confirms intent.
+  The final screen shows the session outcome, program name, finish date, elapsed time from start to finish and percentage of planned sets completed. Below the counts, the scrollable list follows workout order across rounds and distinguishes completed, skipped and unrecorded sets (including a set stopped mid-work). Home stays visible; Statistics appears beside it only after at least one completed set.
+- Statistics shows all-time totals, a seven-day chart of completed workouts by saved local date, and exercise trends. Today is highlighted. History opens the calendar; each session card shows its saved program name, outcome, local timestamp and elapsed duration. The same duration appears in the session detail above the individual set cards.
+- Settings: scrolling cards separate theme, language, workout signals, local backup and application updates. Signal switches appear at the end of each labeled row. Backup explains where the data lives; Updates displays the installed version in a badge. Program and personal exercise editors share the rounded form cards and lime Save action.
 
-The fixed bottom bar uses icons only: Programs, Exercises, a prominent central Create program button, History and Settings. Each control has a localized accessibility name; the active destination has a selection indicator. Create reopens the current draft after visiting another section. Tapping Programs returns to the saved list: an untouched editor closes immediately; a changed draft offers Save or Don’t save. Save uses the editor’s validation and returns to the list on success. The workout player stays full-screen.
+The bottom bar has Home, Exercises, Create, Statistics and Settings. Create remembers the selected Builder or My programs section. Home → All programs opens My programs without clearing the draft. Ordinary tab switches preserve unfinished edits; replacing a changed draft requires confirmation. The workout player stays full-screen.
 
 Navigation should be predictable; back from active session must not silently stop it. Keep active session reachable and avoid unnecessary decorative elements, marketing, empty badges or repeated titles. Show honest empty/validation/error states. In prototype, unavailable features can be omitted rather than inert buttons; scaffold navigation only where task scope requires it.
 
@@ -26,11 +26,17 @@ History → Progress covers all recorded sessions independently of the list filt
 
 ## Visual system
 
+The adaptive launcher icon is an original vector kettlebell in Pulse lime on graphite. The pulse cutout stays visible when a launcher applies its own monochrome palette or mask.
+
+In dark mode the page background is `#151A15`; the bottom navigation and other standard surfaces use `#293329`. In both themes the calendar grid matches the page background. The selected date keeps its highlight, and a dot marks dates with recorded workouts.
+
+Program details open over their source lists in expanded bottom sheets; the builder picker uses the same header and dismissal behavior. Catalog queries and filters survive tab switches. Cancelling deletion from a program sheet restores that sheet. The entries scroll above the fixed Start and Edit actions; Close and system Back reveal the list at its previous position.
+
+In the Pulse shell, the fourth tab is Statistics. It opens the progress summary directly; History opens the calendar and filters. Back from the calendar returns to Statistics.
+
 Use the owner's clickable browser prototype as a visual reference for layout, navigation and control placement in native Compose screens. Its demo programs, settings, repetition timing and completion rules do not define Android behavior; the requirements and workout engine remain authoritative.
 
-The exercise library adapts Pulse's search-first layout and card grid to the native catalog. Cards wrap long names and show category and equipment; the grid adapts to available width. Search and filters show a result count, with a reset action when nothing matches.
-
-Each row stretches to its tallest card, including when larger fonts wrap Ukrainian names. Exercise details group the name and metadata above the local image, followed by instructions and badges for the supported tracking modes.
+The exercise library lists illustrated rows with wrapping names, category and equipment. Tap a row to reveal its larger illustration, instructions, tracking modes and (for personal exercises) Edit. One row opens at a time; tap again or use Back to collapse. Search and filters show a result count, with a reset action when nothing matches.
 
 Use Material 3 semantic color roles and centrally managed typography, spacing, shapes and iconography. Compose theme provides light/dark/system mode; use a single coherent palette for first version (proposed neutral charcoal/slate with teal accent, subject to owner preference). No arbitrary hard-coded colors or duplicated typography inside screens. Theme customization later should change token values, not copy UI. Ensure phase state uses text/icons as well as color. Prefer clear contrast and large controls (at least standard Android touch-target guidance), readable numeric timer and scaling at larger font sizes. Dynamic color and alternative accents may be added later.
 

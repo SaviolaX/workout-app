@@ -59,7 +59,7 @@ internal fun SessionCalendar(sessions: List<SessionDetails>, day: LocalDate, sel
                             else fullDate.format(date)
                         val colors = MaterialTheme.colorScheme
                         Surface(modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.small,
-                            color = if (selectedDate == date) colors.secondaryContainer else colors.surface) {
+                            color = if (selectedDate == date) colors.secondaryContainer else colors.background) {
                             Box(Modifier.heightIn(min = 48.dp).selectable(selectedDate == date, role = Role.Button,
                                 onClick = { select(date) }).semantics { contentDescription = description },
                                 contentAlignment = Alignment.Center) {

@@ -72,8 +72,9 @@ internal interface WorkoutDao {
     @Query("DELETE FROM programs WHERE id = :id") suspend fun deleteProgram(id: String)
     @Query("SELECT * FROM programs WHERE id = :id") suspend fun program(id: String): ProgramRow?
     @Query("SELECT * FROM programs ORDER BY position, updatedAtMillis DESC, id") suspend fun programs(): List<ProgramRow>
-    @Query("SELECT MIN(position) FROM programs") suspend fun firstPosition(): Long?
+    @Query("SELECT MAX(position) FROM programs") suspend fun lastPosition(): Long?
     @Query("UPDATE programs SET position = :position WHERE id = :id") suspend fun setPosition(id: String, position: Long)
+    @Query("SELECT * FROM entries ORDER BY programId, position") suspend fun orderedEntries(): List<EntryRow>
     @Query("SELECT * FROM entries WHERE programId = :id ORDER BY position") suspend fun entries(id: String): List<EntryRow>
     @Insert suspend fun insertSession(row: SessionRow)
     @Insert suspend fun insertSteps(rows: List<StepRow>)

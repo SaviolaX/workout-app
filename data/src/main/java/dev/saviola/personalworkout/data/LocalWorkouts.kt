@@ -7,7 +7,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 data class ActiveWorkout(val id: String, val program: WorkoutProgram, val names: Map<String, String>,
-    val state: PlayerState)
+    val state: PlayerState, val startedAtMillis: Long)
 
 class ExerciseChangedException : IllegalStateException()
 
@@ -51,6 +51,10 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     }
     override suspend fun exercises() = dao.exercises().map { it.exercise }
     override suspend fun programs() = dao.programs().map { it.details }
+    override suspend fun orderedPrograms(): List<WorkoutProgram> = db.withTransaction {
+        val entries = dao.orderedEntries().groupBy({ it.programId }, { it.entry })
+        dao.programs().map { WorkoutProgram(it.details, entries[it.details.id].orEmpty()) }
+    }
     override suspend fun deleteProgram(id: String) = dao.deleteProgram(id)
 
     override suspend fun moveProgram(id: String, offset: Int) = db.withTransaction {
@@ -65,7 +69,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
 
     override suspend fun saveProgram(program: WorkoutProgram) = db.withTransaction {
         val id = program.details.id
-        val position = dao.program(id)?.position ?: ((dao.firstPosition() ?: 0L) - 1L)
+        val position = dao.program(id)?.position ?: ((dao.lastPosition() ?: -1L) + 1L)
         val previous = dao.entries(id).associate { it.entry.id to it.entry.exerciseId }
         dao.putProgram(ProgramRow(program.details, position))
         dao.clearEntries(id)
@@ -94,7 +98,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
 
     internal suspend fun backupRecords() = db.withTransaction {
         BackupRecords(exercises().filter { it.id.startsWith("custom:") },
-            programs().map { requireNotNull(program(it.id)) }, historicalRecords())
+            orderedPrograms(), historicalRecords())
     }
 
     internal suspend fun replaceRecords(records: BackupRecords, bundled: List<ExerciseDefinition>): List<String> =
@@ -123,8 +127,8 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { calculateProgress(records) }
     }
 
-    suspend fun startWorkout(active: ActiveWorkout, started: Long, zone: ZoneId) = db.withTransaction {
-        dao.start(CheckpointRow(sessionId = active.id, started = started, zone = zone.id,
+    suspend fun startWorkout(active: ActiveWorkout, zone: ZoneId) = db.withTransaction {
+        dao.start(CheckpointRow(sessionId = active.id, started = active.startedAtMillis, zone = zone.id,
             program = active.program.details, state = active.state))
         dao.snapshot(active.program.entries.mapIndexed { i, entry ->
             SnapshotEntry(i, active.names[entry.exerciseId] ?: entry.exerciseId, entry)
@@ -135,7 +139,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         dao.checkpoint()?.let { row ->
             val entries = dao.snapshot()
             ActiveWorkout(row.sessionId, WorkoutProgram(row.program, entries.map { it.entry }),
-                entries.associate { it.entry.exerciseId to it.name }, row.state)
+                entries.associate { it.entry.exerciseId to it.name }, row.state, row.started)
         }
     }
 
@@ -143,7 +147,10 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList()): List<PerformedStep>? = db.withTransaction {
         val row = dao.checkpoint()
         if (row?.sessionId != id) {
-            check(outcome != null && dao.session(id)?.details?.status == outcome)
+            check(outcome != null)
+            // A terminal retry after an unrecorded workout has nothing left to commit.
+            val existing = dao.session(id) ?: return@withTransaction null
+            check(existing.details.status == outcome)
             return@withTransaction dao.steps(id).map { it.step }
         }
         if (row.state == state) return@withTransaction null
@@ -157,12 +164,14 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
             dao.advance(row.copy(state = state))
             null
         } else {
-            val date = Instant.ofEpochMilli(row.started).atZone(ZoneId.of(row.zone)).toLocalDate()
-            val details = SessionDetails(id, row.program.id, row.program.name, row.started, observedAt,
-                date.toString(), row.zone, outcome)
-            dao.insertSession(SessionRow(details))
             val recorded = dao.pending()
-            dao.insertSteps(recorded.map { StepRow(id, it.position, it.step) })
+            if (recorded.any { it.step.status == StepStatus.Completed }) {
+                val date = Instant.ofEpochMilli(row.started).atZone(ZoneId.of(row.zone)).toLocalDate()
+                val details = SessionDetails(id, row.program.id, row.program.name, row.started, observedAt,
+                    date.toString(), row.zone, outcome)
+                dao.insertSession(SessionRow(details))
+                dao.insertSteps(recorded.map { StepRow(id, it.position, it.step) })
+            }
             dao.clearPending()
             dao.clearSnapshot()
             dao.clearCheckpoint()
