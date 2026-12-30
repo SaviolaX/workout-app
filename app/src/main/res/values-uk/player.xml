@@ -33,6 +33,7 @@
     <string name="player_seconds">%1$d с</string>
     <string name="player_next">Далі: %1$s</string>
     <string name="actual_reps">Виконано повторень</string>
+    <string name="invalid_actual_reps">Введіть хоча б 1 повторення або пропустіть підхід.</string>
     <string name="actual_weight">Фактична вага (кг, необов’язково)</string>
     <string name="confirm_set">Підтвердити підхід</string>
     <string name="player_pause">Пауза</string>

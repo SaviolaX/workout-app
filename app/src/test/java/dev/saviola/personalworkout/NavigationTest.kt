@@ -414,6 +414,11 @@ class NavigationTest {
         ui.onNodeWithText(ui.activity.getString(R.string.player_next, "Squat")).assertExists()
         ui.onNodeWithText("Skip").assertIsDisplayed().performClick()
         waitFor("Completed repetitions")
+        for (invalid in listOf("", "0", "-1", "2.5", "2147483648")) {
+            ui.onNodeWithText("Completed repetitions").performScrollTo().performTextReplacement(invalid)
+            ui.onNodeWithText("Confirm set").assertIsNotEnabled()
+            ui.onNodeWithText("Enter at least 1 repetition or skip the set.").assertExists()
+        }
         ui.onNodeWithText("Completed repetitions").performScrollTo().performTextReplacement("4")
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText("Keep training").performClick()

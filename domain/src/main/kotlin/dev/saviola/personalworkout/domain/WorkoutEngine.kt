@@ -101,7 +101,7 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
                             revision = state.revision + 1)
                     }
                     is PlayerAction.Confirm -> if (!state.paused && state.phase == Phase.RepWork &&
-                        action.reps >= 0 && (action.weightKg == null || (action.weightKg.isFinite() && action.weightKg >= 0))) {
+                        action.reps > 0 && (action.weightKg == null || (action.weightKg.isFinite() && action.weightKg >= 0))) {
                         next(StepStatus.Completed, action, this)
                     }
                     PlayerAction.Tick -> Unit

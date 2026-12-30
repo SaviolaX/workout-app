@@ -147,11 +147,13 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
             if (state.phase == Phase.RepWork) {
                 var reps by rememberSaveable(state.index) { mutableStateOf(set.entry.target.toString()) }
                 var weight by rememberSaveable(state.index) { mutableStateOf("") }
-                OutlinedTextField(reps, { reps = it }, singleLine = true, label = { Text(stringResource(R.string.actual_reps)) })
+                val count = reps.toIntOrNull()?.takeIf { it > 0 }
+                OutlinedTextField(reps, { reps = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.actual_reps)) }, isError = count == null,
+                    supportingText = if (count == null) {{ Text(stringResource(R.string.invalid_actual_reps)) }} else null)
                 OutlinedTextField(weight, { weight = it }, singleLine = true, label = { Text(stringResource(R.string.actual_weight)) })
-                val count = reps.toIntOrNull()
                 val kg = weight.replace(',', '.').toDoubleOrNull()
-                Button(enabled = !state.paused && count != null && count >= 0 &&
+                Button(enabled = !state.paused && count != null &&
                     (weight.isBlank() || (kg != null && kg.isFinite() && kg >= 0)),
                     onClick = { count?.let { send(PlayerAction.Confirm(it, kg)) } }) { Text(stringResource(R.string.confirm_set)) }
             }

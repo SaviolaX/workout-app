@@ -33,6 +33,7 @@
     <string name="player_seconds">%1$d s</string>
     <string name="player_next">Next: %1$s</string>
     <string name="actual_reps">Completed repetitions</string>
+    <string name="invalid_actual_reps">Enter at least 1 repetition or skip the set.</string>
     <string name="actual_weight">Actual weight (kg, optional)</string>
     <string name="confirm_set">Confirm set</string>
     <string name="player_pause">Pause</string>

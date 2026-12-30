@@ -2,6 +2,20 @@
 
 Status: [0.7.0 is published](docs/RELEASES.md#070-release-record), including the Pulse redesign.
 
+## Current cycle — owner-approved workout specification
+
+Follow the owner's local [WORKOUT_SPEC.md](WORKOUT_SPEC.md) in order; apply section I to each item.
+
+- [x] **A1 — Require positive confirmed repetitions.** Player rejects empty, zero, negative, fractional and overflowing counts with a localized hint. Engine rejects nonpositive counts. Focused `WorkoutEngineTest` and `NavigationTest.playsMixedProgramAndRetainsPauseOnRecreation` passed, as did `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug`. API 30 emulator: `OfflineWorkoutTest#timedRepsAndCancellation` passed in the isolated build.
+- [ ] **A2** — Session fulfillment and statistics.
+- [ ] **C1 → C2a → C2b → C3a → C3b** — Shared artwork source, replacement and backup, then GIF and animated WebP.
+- [ ] **D1 → D2 → D3 → D4** — Player improvements.
+- [ ] **E1 → E2 → E3** — Navigation, Home and duration (UI.6.7).
+- [ ] **F1 → F2 → F3** — History (UI.6.8–11), progress and templates.
+- [ ] **G1 → G2 → G3 → G4 → G5** — Optional offline features in specification order.
+- [ ] **H1 → H2 → H3** — Performance, emulator smoke test and cleanup.
+- [ ] **Z** — Dark palette and UI.6.12 visual acceptance, last.
+
 ## After 0.7.0
 
 - [x] **UI.7 — Try the owner's blue dark palette.** Recolored the existing dark theme. Installed the debug APK in place on the API 30 emulator, sampled all four supplied colors on Home and in the player, and returned to Ukrainian dark Home for owner review. `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug` passed.
