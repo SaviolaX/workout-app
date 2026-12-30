@@ -1,4 +1,5 @@
 <resources>
+    <string name="discard_image_selection">Скасувати вибір зображення</string>
     <string name="restore_artwork">Відновити оригінал</string>
     <string name="restore_artwork_message">Прибрати заміну й знову показувати початкову ілюстрацію вправи?</string>
     <string name="remove_artwork_message">Ця вправа не має початкової ілюстрації. Прибрати заміну й показувати заглушку?</string>

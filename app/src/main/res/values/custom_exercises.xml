@@ -1,4 +1,5 @@
 <resources>
+    <string name="discard_image_selection">Discard selected image</string>
     <string name="restore_artwork">Restore original illustration</string>
     <string name="restore_artwork_message">Remove this replacement and show the exercise’s original illustration again?</string>
     <string name="remove_artwork_message">This exercise has no original illustration. Remove the replacement and show the placeholder?</string>

@@ -347,6 +347,41 @@ class NavigationTest {
         ui.onNodeWithText(name).assertIsDisplayed()
     }
 
+    @Test fun discardingPickedImageKeepsOriginalAfterSaving() {
+        val app = ui.activity.application as WorkoutApplication
+        val key = "${java.util.UUID.randomUUID()}.png"
+        val file = java.io.File(app.filesDir, "exercise-images/$key")
+        file.parentFile!!.mkdirs()
+        val bytes = java.io.ByteArrayOutputStream().use { output ->
+            val bitmap = android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888)
+            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            bitmap.recycle()
+            output.toByteArray()
+        }
+        file.writeBytes(bytes)
+        val exercise = ExerciseDefinition("custom:photo", "Saved photo", "Cue", "strength", "bodyweight",
+            false, true, true, key)
+        runBlocking { app.workouts.saveExercise(exercise) }
+        tapNavigation("Exercises")
+        waitFor("Saved photo")
+        ui.onNodeWithText("Saved photo").performClick()
+        ui.onNodeWithText("Edit").performScrollTo().performClick()
+        ui.onNodeWithText("Choose local image (JPEG or PNG)").performScrollTo().performClick()
+        ui.runOnIdle {
+            val activity = org.robolectric.Shadows.shadowOf(ui.activity)
+            val request = activity.nextStartedActivityForResult.intent
+            activity.receiveResult(request, android.app.Activity.RESULT_OK,
+                android.content.Intent().setData(android.net.Uri.parse("content://picker/new-image")))
+        }
+        ui.activityRule.scenario.recreate()
+        waitFor("Discard selected image")
+        ui.onNodeWithText("Discard selected image").performScrollTo().performClick()
+        ui.onNodeWithText("Save exercise").performScrollTo().performClick()
+        waitFor("Saved photo")
+        org.junit.Assert.assertEquals(key, runBlocking { app.workouts.exercises().single { it.id == exercise.id }.media })
+        org.junit.Assert.assertArrayEquals(bytes, file.readBytes())
+    }
+
     @Test fun savesRenamesAndArchivesCustomExercise() {
         tapNavigation("Exercises")
         waitFor("Create exercise")

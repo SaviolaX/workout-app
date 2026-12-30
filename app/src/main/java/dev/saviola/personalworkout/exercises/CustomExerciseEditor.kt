@@ -115,8 +115,11 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
                 try { picker.launch(arrayOf("image/jpeg", "image/png")) }
                 catch (_: android.content.ActivityNotFoundException) { error = R.string.image_error }
             }) { Text(stringResource(R.string.choose_image)) }
-            if (selected != null || media != null) TextButton(enabled = !busy, onClick = {
-                selected = null; media = null; error = 0
+            if (selected != null) TextButton(enabled = !busy, onClick = {
+                selected = null; error = 0
+            }) { Text(stringResource(R.string.discard_image_selection)) }
+            else if (media != null) TextButton(enabled = !busy, onClick = {
+                media = null; error = 0
             }) { Text(stringResource(R.string.remove_image)) }
         }
         if (error != 0) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
