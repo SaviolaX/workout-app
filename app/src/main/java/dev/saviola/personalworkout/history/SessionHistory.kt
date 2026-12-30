@@ -37,6 +37,7 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
     var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var retry by remember { mutableIntStateOf(0) }
     var rows by remember { mutableStateOf<List<SessionDetails>?>(null) }
+    var totals by remember { mutableStateOf<WorkoutProgress?>(null) }
     var record by remember(selected) { mutableStateOf<SessionRecord?>(null) }
     var failed by remember(selected, retry) { mutableStateOf(false) }
     val id = selected
@@ -49,7 +50,10 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
     }
     LaunchedEffect(id, retry, progress) {
         try {
-            if (id == null) rows = log()
+            if (id == null) {
+                totals = loadProgress()
+                rows = log()
+            }
             else { record = load(id); failed = record == null }
         } catch (_: SQLiteException) { failed = true }
     }
@@ -68,8 +72,8 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
             Button(onClick = { retry++ }) { Text(stringResource(R.string.retry)) }
         }
         id != null -> record?.let { SessionView(it, timestamp(it.details)) } ?: CircularProgressIndicator()
-        sessions == null -> CircularProgressIndicator()
-        progress -> ProgressView(loadProgress, exercise, { exercise = it }, sessions, { progress = false }, ::timestamp) { selected = it }
+        sessions == null || totals == null -> CircularProgressIndicator()
+        progress -> ProgressView(requireNotNull(totals), exercise, { exercise = it }, sessions, { progress = false }, ::timestamp) { selected = it }
         else -> {
             val programs = remember(sessions) { sessions.distinctBy { it.programId }.associate { it.programId to it.programName } }
             val days = remember(sessions) { sessions.map { it.localDate }.distinct().sortedDescending() }
@@ -108,7 +112,7 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
                     Text(stringResource(if (date != null && date !in days) R.string.empty_day else R.string.no_filtered_history))
                 }
                 items(matches, key = { it.id }) { row ->
-                    HistoryRow(row, timestamp(row)) { selected = row.id }
+                    HistoryRow(row, timestamp(row), totals?.fulfillment?.get(row.id)) { selected = row.id }
                 }
             }
         }
@@ -116,16 +120,17 @@ internal fun SessionHistory(log: suspend () -> List<SessionDetails>, load: suspe
 }
 
 @Composable
-private fun HistoryRow(row: SessionDetails, timestamp: String, open: () -> Unit) {
+private fun HistoryRow(row: SessionDetails, timestamp: String, fulfillment: SetFulfillment?, open: () -> Unit) {
     OutlinedCard(onClick = open, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(WorkoutSpacing.screen), verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
             Text(row.programName, style = MaterialTheme.typography.titleMedium)
             Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
-                Text(stringResource(row.status.label()), Modifier.padding(horizontal = WorkoutSpacing.optionGap),
+                Text(stringResource(row.status.label(fulfillment)), Modifier.padding(horizontal = WorkoutSpacing.optionGap),
                     style = MaterialTheme.typography.labelLarge)
             }
             Text(timestamp, style = MaterialTheme.typography.bodySmall)
+            fulfillment?.let { FulfillmentText(it) }
             Text(sessionDuration(row), style = MaterialTheme.typography.labelLarge)
         }
     }
@@ -137,10 +142,22 @@ private fun sessionDuration(details: SessionDetails): String {
     return stringResource(R.string.summary_duration, DateUtils.formatElapsedTime(elapsed / 1000))
 }
 
-private fun SessionStatus.label() = when (this) {
-    SessionStatus.Completed -> R.string.player_complete
+private fun SessionStatus.label(result: SetFulfillment? = null) = when (this) {
+    SessionStatus.Completed -> when {
+        result?.full == true -> R.string.player_complete
+        result != null && result.performed > 0 -> R.string.workout_partial
+        else -> R.string.session_ended
+    }
     SessionStatus.Cancelled -> R.string.player_cancelled
     SessionStatus.Interrupted -> R.string.player_interrupted
+}
+
+@Composable
+private fun FulfillmentText(result: SetFulfillment) {
+    val percent = result.percent
+    if (percent == null) Text(stringResource(R.string.progress_sets, result.performed))
+    else Text(stringResource(R.string.history_fulfillment, result.performed, requireNotNull(result.planned),
+        NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0]).format(percent / 100.0)))
 }
 
 @Composable
@@ -162,7 +179,7 @@ private fun <T : Any> HistoryFilter(all: Int, choices: List<T>, selected: T?,
 private fun SessionView(session: SessionRecord, timestamp: String) {
     val locale = LocalConfiguration.current.locales[0]
     val number = remember(locale) { NumberFormat.getNumberInstance(locale) }
-    val completed = remember(session) { session.steps.count { it.status == StepStatus.Completed } }
+    val result = remember(session) { session.fulfillment() }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
         item {
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
@@ -170,9 +187,10 @@ private fun SessionView(session: SessionRecord, timestamp: String) {
                 Column(Modifier.padding(WorkoutSpacing.screen)) {
                     Text(session.details.programName, style = MaterialTheme.typography.titleLarge)
                     Text(timestamp, style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(session.details.status.label()), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(session.details.status.label(result)), style = MaterialTheme.typography.titleMedium)
                     Text(sessionDuration(session.details))
-                    Text(stringResource(R.string.history_counts, completed, session.steps.size - completed))
+                    FulfillmentText(result)
+                    Text(stringResource(R.string.history_counts, result.performed, session.steps.count { it.status == StepStatus.Skipped }))
                 }
             }
         }
@@ -181,7 +199,11 @@ private fun SessionView(session: SessionRecord, timestamp: String) {
             dev.saviola.personalworkout.designsystem.WorkoutFormCard {
                 Text(builtin?.let { stringResource(it.name) } ?: step.exerciseName, style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.history_position, step.round, step.setNumber))
-                Text(stringResource(if (step.status == StepStatus.Completed) R.string.set_completed else R.string.set_skipped),
+                Text(stringResource(when {
+                    step.countsAsPerformed -> R.string.set_completed
+                    step.status == StepStatus.Skipped -> R.string.set_skipped
+                    else -> R.string.set_without_result
+                }),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 HorizontalDivider()
                 Text(stringResource(if (step.mode == WorkMode.Timed) R.string.history_target_seconds else R.string.history_target_reps, step.target))

@@ -36,7 +36,7 @@ internal fun voicePrompt(context: Context, phase: Phase, name: String): String =
         Phase.Preparation -> context.getString(R.string.voice_prepare)
         Phase.TimedWork, Phase.RepWork -> context.getString(R.string.voice_exercise, name)
         Phase.Rest -> context.getString(R.string.voice_rest)
-        Phase.Completed -> context.getString(R.string.player_complete)
+        Phase.Completed -> context.getString(R.string.session_ended)
         Phase.Cancelled -> context.getString(R.string.player_cancelled)
         Phase.Interrupted -> context.getString(R.string.player_interrupted)
     }

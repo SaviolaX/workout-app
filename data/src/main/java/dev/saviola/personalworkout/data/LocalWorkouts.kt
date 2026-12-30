@@ -165,7 +165,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
             null
         } else {
             val recorded = dao.pending()
-            if (recorded.any { it.step.status == StepStatus.Completed }) {
+            if (recorded.any { it.step.countsAsPerformed }) {
                 val date = Instant.ofEpochMilli(row.started).atZone(ZoneId.of(row.zone)).toLocalDate()
                 val details = SessionDetails(id, row.program.id, row.program.name, row.started, observedAt,
                     date.toString(), row.zone, outcome)

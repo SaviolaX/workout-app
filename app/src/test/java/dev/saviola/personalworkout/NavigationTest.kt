@@ -423,8 +423,8 @@ class NavigationTest {
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText("Keep training").performClick()
         ui.onNodeWithText("Confirm set").performScrollTo().performClick()
-        waitFor("Workout complete")
-        ui.onNodeWithText("Workout complete").assertIsDisplayed()
+        waitFor("Partially completed")
+        ui.onNodeWithText("Partially completed").assertIsDisplayed()
         ui.onNodeWithText("Sets completed: 1 of 2").assertExists()
         ui.onNodeWithText("Skipped: 1").assertExists()
         ui.onNodeWithText("Without a result: 0").assertExists()
@@ -437,7 +437,7 @@ class NavigationTest {
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Set skipped"))
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Set completed"))
         ui.onNodeWithText("Statistics").assertIsDisplayed().performClick()
-        waitFor("Completed workouts: 1")
+        waitFor("Completed workouts: 0")
         tapNavigation("Home")
         waitFor("Start workout")
         ui.onNodeWithText("Start workout").performClick()
@@ -456,7 +456,7 @@ class NavigationTest {
         ui.onNodeWithText("History").performClick()
         waitFor("Next month")
         org.junit.Assert.assertEquals(1, runBlocking { store.sessionLog().size })
-        scrollHistoryTo("Workout complete")
+        scrollHistoryTo("Partially completed")
     }
 
     @Test fun stoppingInRestOrSkippingLastSetDistinguishesMissingFromSkipped() {
@@ -522,7 +522,9 @@ class NavigationTest {
             for (start in listOf(midnight.minusSeconds(1), midnight.plusSeconds(1))) {
                 val millis = start.toInstant().toEpochMilli()
                 store.recordSession(SessionRecord(SessionDetails("id:$millis", "p", "Midnight", millis,
-                    millis + 2000, start.toLocalDate().toString(), zone.id, SessionStatus.Completed), emptyList()))
+                    millis + 2000, start.toLocalDate().toString(), zone.id, SessionStatus.Completed),
+                    listOf(PerformedStep("entry", "builtin:squat", "Squat", 1, 1, WorkMode.Timed, 2,
+                        StepStatus.Completed, 2000, null, null))))
             }
         }
         tapNavigation("Statistics")
@@ -573,7 +575,7 @@ class NavigationTest {
         ui.onNodeWithText("Workout stopped").performClick()
         scrollHistoryTo("No sessions match these filters.")
         ui.onNodeWithText("Workout stopped").performClick()
-        ui.onNodeWithText("Workout complete").performClick()
+        ui.onNodeWithText("Session ended").performClick()
         scrollHistoryTo("First routine")
         ui.onNodeWithText("First routine").performClick()
         waitFor("Completed sets: 1 · Skipped: 1")

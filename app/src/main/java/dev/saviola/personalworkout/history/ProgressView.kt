@@ -1,6 +1,5 @@
 package dev.saviola.personalworkout.history
 
-import android.database.sqlite.SQLiteException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,30 +23,14 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 
 @Composable
-internal fun ProgressView(load: suspend () -> WorkoutProgress, exercise: String?, select: (String?) -> Unit,
+internal fun ProgressView(progress: WorkoutProgress, exercise: String?, select: (String?) -> Unit,
     sessions: List<SessionDetails>, close: () -> Unit, timestamp: (SessionDetails) -> String, openSession: (String) -> Unit) {
-    var attempt by remember { mutableIntStateOf(0) }
-    var result by remember { mutableStateOf<WorkoutProgress?>(null) }
-    var failed by remember(attempt) { mutableStateOf(false) }
-    LaunchedEffect(attempt) {
-        try { result = load() } catch (_: SQLiteException) { failed = true }
-    }
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.workout_progress), style = MaterialTheme.typography.titleLarge)
         OutlinedButton(onClick = { if (exercise == null) close() else select(null) }) {
             Text(stringResource(if (exercise == null) R.string.history else R.string.back_progress))
         }
-    }
-    val progress = result
-    if (failed) {
-        Text(stringResource(R.string.session_storage_error))
-        Button(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
-        return
-    }
-    if (progress == null) {
-        CircularProgressIndicator()
-        return
     }
     val locale = LocalConfiguration.current.locales[0]
     val number = remember(locale) { NumberFormat.getNumberInstance(locale) }
@@ -63,7 +46,7 @@ internal fun ProgressView(load: suspend () -> WorkoutProgress, exercise: String?
                     Text(stringResource(R.string.progress_work, number.format(progress.workMillis / 1000.0)))
                 }
             }
-            item { WeeklyActivity(sessions) }
+            item { WeeklyActivity(sessions.filter { progress.fulfillment[it.id]?.full == true }) }
             if (progress.exercises.isEmpty()) item { Text(stringResource(R.string.no_exercise_progress)) }
             else item { Text(stringResource(R.string.exercises), style = MaterialTheme.typography.titleMedium) }
             items(progress.exercises.keys.toList(), key = { it }) { id ->
@@ -101,8 +84,7 @@ private fun WeeklyActivity(sessions: List<SessionDetails>) {
     val today = LocalDate.now()
     val locale = LocalConfiguration.current.locales[0]
     val days = remember(today, sessions) {
-        val counts = sessions.filter { it.status == dev.saviola.personalworkout.domain.SessionStatus.Completed }
-            .groupingBy { it.localDate }.eachCount()
+        val counts = sessions.groupingBy { it.localDate }.eachCount()
         (6L downTo 0L).map { offset ->
             val date = today.minusDays(offset)
             date to (counts[date.toString()] ?: 0)

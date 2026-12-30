@@ -21,7 +21,8 @@ internal fun WorkoutSummary(plan: ExecutionPlan, training: TrainingState, phase:
     onHome: () -> Unit, onStatistics: () -> Unit) {
     val steps = training.finalSteps
     val total = plan.sets.size
-    val completed = steps.count { it.status == StepStatus.Completed }
+    val completed = steps.count { it.countsAsPerformed }
+    val fulfillment = SetFulfillment(completed, total)
     val fraction = completed.toDouble() / total
     val locale = LocalConfiguration.current.locales[0]
     val duration = (training.finishedAtMillis - training.startedAtMillis).coerceAtLeast(0)
@@ -33,16 +34,17 @@ internal fun WorkoutSummary(plan: ExecutionPlan, training: TrainingState, phase:
                     Text(stringResource(when (phase) {
                         Phase.Cancelled -> R.string.player_cancelled
                         Phase.Interrupted -> R.string.player_interrupted
-                        else -> R.string.player_complete
+                        else -> if (fulfillment.full) R.string.player_complete else if (completed > 0)
+                            R.string.workout_partial else R.string.session_ended
                     }), style = MaterialTheme.typography.headlineMedium)
                     Text(plan.program.name, style = MaterialTheme.typography.titleMedium)
                     Text(DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(training.finishedAtMillis)))
                     Text(stringResource(R.string.summary_duration, DateUtils.formatElapsedTime(duration / 1000)))
                     HorizontalDivider()
                     Text(stringResource(R.string.summary_sets, completed, total), style = MaterialTheme.typography.titleMedium)
-                    Text(NumberFormat.getPercentInstance(locale).format(fraction))
+                    Text(NumberFormat.getPercentInstance(locale).format(requireNotNull(fulfillment.percent) / 100.0))
                     LinearProgressIndicator(progress = { fraction.toFloat() }, modifier = Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.summary_skipped, steps.size - completed))
+                    Text(stringResource(R.string.summary_skipped, steps.count { it.status == StepStatus.Skipped }))
                     Text(stringResource(R.string.summary_unrecorded, total - steps.size))
                     if (completed == 0) Text(stringResource(R.string.session_not_recorded))
                 }
@@ -52,10 +54,11 @@ internal fun WorkoutSummary(plan: ExecutionPlan, training: TrainingState, phase:
                 WorkoutFormCard {
                     Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.history_position, set.round, set.number))
-                    Text(stringResource(when (steps.getOrNull(index)?.status) {
-                        StepStatus.Completed -> R.string.set_completed
-                        StepStatus.Skipped -> R.string.set_skipped
-                        null -> R.string.set_without_result
+                    val step = steps.getOrNull(index)
+                    Text(stringResource(when {
+                        step?.countsAsPerformed == true -> R.string.set_completed
+                        step?.status == StepStatus.Skipped -> R.string.set_skipped
+                        else -> R.string.set_without_result
                     }), color = MaterialTheme.colorScheme.primary)
                 }
             }

@@ -30,7 +30,7 @@ class WorkoutVoiceTest {
         assertEquals("Вправа: Моя вправа.", prompt(Phase.RepWork))
         assertEquals("Вправа: Моя вправа.", prompt(Phase.TimedWork))
         assertEquals("Час відпочити.", prompt(Phase.Rest))
-        assertEquals("Тренування завершено", prompt(Phase.Completed))
+        assertEquals("Сесію завершено", prompt(Phase.Completed))
         assertEquals("Тренування зупинено", prompt(Phase.Cancelled))
     }
 

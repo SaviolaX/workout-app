@@ -7,8 +7,8 @@ Status: [0.7.0 is published](docs/RELEASES.md#070-release-record), including the
 Follow the owner's local [WORKOUT_SPEC.md](WORKOUT_SPEC.md) in order; apply section I to each item.
 
 - [x] **A1 — Require positive confirmed repetitions.** Player rejects empty, zero, negative, fractional and overflowing counts with a localized hint. Engine rejects nonpositive counts. Focused `WorkoutEngineTest` and `NavigationTest.playsMixedProgramAndRetainsPauseOnRecreation` passed, as did `./gradlew --offline -q :app:assembleDebug :app:assembleDebugAndroidTest :domain:test testDebugUnitTest lintDebug`. API 30 emulator: `OfflineWorkoutTest#timedRepsAndCancellation` passed in the isolated build.
-- [ ] **A2** — Session fulfillment and statistics.
-- [ ] **C1 → C2a → C2b → C3a → C3b** — Shared artwork source, replacement and backup, then GIF and animated WebP.
+- [x] **A2 — Session fulfillment and statistics.** Summary, historical outcomes and weekly/all-time counts distinguish terminal status from proven fulfillment. Checked partial, all-skipped, stopped, interrupted, zero-rep and timed cases. `:domain:test --tests '*ProgressTest' :app:testDebugUnitTest --tests '*NavigationTest*'` passed. Full offline A1 command passed after updating the Ukrainian terminal voice expectation. API 30 `WorkoutRotationTest` passed with one recorded session. Historical stopped/interrupted denominators remain unknown until C2a.
+- [ ] **C1 → C2a → C2b → C3a → C3b** — Shared artwork source, replacement and backup, then GIF and animated WebP. Include nullable `plannedSets` in C2a's explicit Room and backup migration: finalization currently discards the expanded plan after committing the step journal.
 - [ ] **D1 → D2 → D3 → D4** — Player improvements.
 - [ ] **E1 → E2 → E3** — Navigation, Home and duration (UI.6.7).
 - [ ] **F1 → F2 → F3** — History (UI.6.8–11), progress and templates.

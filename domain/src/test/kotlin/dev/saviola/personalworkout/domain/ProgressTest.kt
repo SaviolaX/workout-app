@@ -17,10 +17,10 @@ class ProgressTest {
             SessionRecord(stopped, listOf(set.copy(exerciseName = "Renamed", actualReps = 0, actualWeightKg = null))),
             SessionRecord(session.copy(id = "empty", status = SessionStatus.Interrupted), emptyList()),
         ))
-        assertEquals(1, result.completedWorkouts)
+        assertEquals(0, result.completedWorkouts)
         assertEquals(2010L, result.workMillis)
         assertEquals(listOf(
-            ExerciseSessionResult(stopped, "Renamed", 1, 500, 0, null),
+            ExerciseSessionResult(stopped, "Renamed", 0, 500, null, null),
             ExerciseSessionResult(session, "Original", 2, 1010, 5, 3.5),
         ), result.exercises.getValue("custom:a"))
         assertEquals(ExerciseSessionResult(session, "Original", 1, 500, null, null),
@@ -33,5 +33,18 @@ class ProgressTest {
         val result = calculateProgress(listOf(SessionRecord(session, listOf(skipped))))
         assertEquals(ExerciseSessionResult(session, "Original", 0, 500, null, null),
             result.exercises.getValue(set.exerciseId).single())
+    }
+
+    @Test fun fulfillmentUsesOnlyEvidenceFromTheRecordedSession() {
+        val skipped = set.copy(status = StepStatus.Skipped, actualReps = null)
+        fun result(steps: List<PerformedStep>, status: SessionStatus = SessionStatus.Completed) =
+            SessionRecord(session.copy(status = status), steps).fulfillment()
+        assertTrue(result(List(10) { set }).full)
+        assertEquals(10, result(listOf(set) + List(9) { skipped }).percent)
+        assertEquals(0, result(List(10) { skipped }).percent)
+        assertEquals(66, result(listOf(set, set, skipped)).percent)
+        assertEquals(SetFulfillment(2, null), result(listOf(set, set), SessionStatus.Cancelled))
+        assertNull(result(listOf(set), SessionStatus.Interrupted).percent)
+        assertFalse(result(emptyList()).full)
     }
 }
