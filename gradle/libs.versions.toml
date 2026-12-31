@@ -12,8 +12,11 @@ lifecycle = "2.9.4"
 room = "2.8.4"
 ksp = "2.3.6"
 coroutines = "1.10.2"
+frameAnimation = "3.0.5"
 
 [libraries]
+animation-gif = { module = "com.github.penfeizhou.android.animation:gif", version.ref = "frameAnimation" }
+animation-webp = { module = "com.github.penfeizhou.android.animation:awebp", version.ref = "frameAnimation" }
 android-test-runner = { module = "androidx.test:runner", version.ref = "androidTestRunner" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
