@@ -2,6 +2,8 @@ package dev.saviola.personalworkout.exercises
 
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
 import android.widget.ImageView
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
@@ -18,21 +20,54 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import dev.saviola.personalworkout.R
+import com.github.penfeizhou.animation.gif.GifDrawable
+import com.github.penfeizhou.animation.webp.WebPDrawable
+import com.github.penfeizhou.animation.loader.ByteBufferLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.nio.ByteBuffer
+
+private class ArtworkPlayback(val drawable: Drawable, val play: (Boolean) -> Unit, val release: () -> Unit)
 
 @RequiresApi(28)
+private fun platformPlayback(file: File): ArtworkPlayback? {
+    val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) as? AnimatedImageDrawable ?: return null
+    drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+    return ArtworkPlayback(drawable, { enabled ->
+        if (!enabled) drawable.stop() else if (!drawable.isRunning) drawable.start()
+    }, drawable::stop)
+}
+
+private fun legacyPlayback(file: File): ArtworkPlayback? {
+    val bytes = file.readBytes()
+    val loader = object : ByteBufferLoader() {
+        override fun getByteBuffer(): ByteBuffer = ByteBuffer.wrap(bytes)
+    }
+    val drawable = if (file.extension == "gif") GifDrawable(loader) else WebPDrawable(loader)
+    drawable.setAutoPlay(false)
+    drawable.setLoopLimit(0)
+    val decoder = drawable.frameSeqDecoder
+    if (decoder.bounds.isEmpty || decoder.frameCount < 2) return null
+    return ArtworkPlayback(drawable, { enabled ->
+        when {
+            !enabled -> drawable.pause()
+            !drawable.isRunning -> drawable.start()
+            drawable.isPaused -> drawable.resume()
+        }
+    }, drawable::stop)
+}
+
 @Composable
 internal fun AnimatedArtwork(file: File, workoutPaused: Boolean, poster: @Composable () -> Unit) {
     var motionPaused by rememberSaveable(file.path) { mutableStateOf(false) }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (!lifecycle.isAtLeast(Lifecycle.State.STARTED)) return poster()
-    val decoded by produceState<AnimatedImageDrawable?>(null, file) {
+    val decoded by produceState<ArtworkPlayback?>(null, file) {
         value = withContext(Dispatchers.IO) {
             try {
-                ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) as? AnimatedImageDrawable
+                if (Build.VERSION.SDK_INT >= 28) platformPlayback(file) else legacyPlayback(file)
             } catch (_: IOException) {
                 null // Keep the already decoded poster.
             }
@@ -40,18 +75,19 @@ internal fun AnimatedArtwork(file: File, workoutPaused: Boolean, poster: @Compos
     }
     val animation = decoded ?: return poster()
     DisposableEffect(animation) {
-        animation.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
-        onDispose { animation.stop() }
+        onDispose { animation.release() }
     }
     Box(Modifier.fillMaxSize()) {
-        AndroidView(
+        val enabled = !motionPaused && !workoutPaused
+        var played by remember(animation) { mutableStateOf(false) }
+        if (!played && !enabled) poster() else AndroidView(
             factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
             modifier = Modifier.fillMaxSize(),
             onRelease = { it.setImageDrawable(null) },
             update = { view ->
-                if (view.drawable !== animation) view.setImageDrawable(animation)
-                if (motionPaused || workoutPaused) animation.stop()
-                else if (!animation.isRunning) animation.start()
+                if (view.drawable !== animation.drawable) view.setImageDrawable(animation.drawable)
+                if (enabled) played = true
+                animation.play(enabled)
             },
         )
         Button(onClick = { motionPaused = !motionPaused }, modifier = Modifier.align(Alignment.BottomEnd)) {

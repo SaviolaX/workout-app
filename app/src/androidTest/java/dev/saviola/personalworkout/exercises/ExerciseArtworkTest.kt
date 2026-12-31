@@ -32,7 +32,6 @@ class ExerciseArtworkTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     @Test fun fullViewLoopsAndHonorsBothPauseControls() {
-        assumeTrue(android.os.Build.VERSION.SDK_INT >= 28)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         assumeTrue(context.packageName.endsWith(".testbuild"))

@@ -2,7 +2,6 @@ package dev.saviola.personalworkout.exercises
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,7 +77,7 @@ private fun ExerciseArtwork(exerciseId: String, media: String?, thumbnail: Boole
                 val still: @Composable () -> Unit = {
                     Image(loaded.second.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 }
-                if (file != null && Build.VERSION.SDK_INT >= 28) AnimatedArtwork(file, workoutPaused, still)
+                if (file != null) AnimatedArtwork(file, workoutPaused, still)
                 else still()
             }
         }

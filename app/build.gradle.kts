@@ -122,8 +122,8 @@ androidComponents.onVariants { variant ->
 }
 
 dependencies {
-    androidTestImplementation(libs.animation.gif)
-    androidTestImplementation(libs.animation.webp)
+    implementation(libs.animation.gif)
+    implementation(libs.animation.webp)
     implementation(project(":domain"))
     implementation(project(":data"))
     implementation(project(":core:designsystem"))
