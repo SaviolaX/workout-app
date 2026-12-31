@@ -24,12 +24,18 @@ internal class TrainingState(private val context: Context, private val workouts:
     private var latestWeights = emptyMap<String, PerformedStep>()
     private var previousSets = emptyMap<Triple<String, Int, Int>, PerformedStep>()
 
-    private suspend fun loadWeights(program: WorkoutProgram) {
+    private var lastRecordedStep by mutableStateOf<PerformedStep?>(null)
+    val confirmedRestStep: PerformedStep? get() = lastRecordedStep?.takeIf {
+        current?.phase == Phase.Rest && it.status == StepStatus.Completed && (it.actualReps ?: 0) > 0
+    }
+
+    private suspend fun loadSetMemory(program: WorkoutProgram) {
         val memory = workouts.weightMemory(program.details.id)
         latestWeights = memory.latest.associateBy { it.exerciseId }
         previousSets = memory.previousProgram.associateBy { Triple(it.entryId, it.round, it.setNumber) }
         sessionWeights.clear()
         rememberWeights(memory.active)
+        lastRecordedStep = memory.active.lastOrNull()
     }
 
     private fun rememberWeights(steps: List<PerformedStep>) {
@@ -95,7 +101,7 @@ internal class TrainingState(private val context: Context, private val workouts:
         serialized {
             val active = workouts.activeWorkout()
             if (active != null) {
-                loadWeights(active.program)
+                loadSetMemory(active.program)
                 val session = WorkoutEngine(ExecutionPlan(active.program), SystemClock::elapsedRealtime)
                 session.recover(active.state)
                 countdown = CountdownSignals().apply { sample(session.state, session.remainingMillis) }
@@ -122,7 +128,7 @@ internal class TrainingState(private val context: Context, private val workouts:
             val initial = WorkoutEngine(plan, SystemClock::elapsedRealtime).state
             startedAtMillis = System.currentTimeMillis()
             workouts.startWorkout(ActiveWorkout(id, program, names, initial, startedAtMillis), ZoneId.systemDefault())
-            loadWeights(program)
+            loadSetMemory(program)
             val session = WorkoutEngine(plan, SystemClock::elapsedRealtime)
             engine = session
             current = session.state
@@ -195,6 +201,7 @@ internal class TrainingState(private val context: Context, private val workouts:
                     effects.filterIsInstance<PlayerEffect.RestEnded>())
                 if (recorded != null) finalSteps = recorded
                 rememberWeights(steps)
+                if (steps.isNotEmpty()) lastRecordedStep = steps.last()
                 if (state.finished) finishedAtMillis = observedAt
                 savedElapsed = state.elapsedMillis
             }

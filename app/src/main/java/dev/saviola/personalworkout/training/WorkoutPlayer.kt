@@ -106,6 +106,12 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
             })
             val activePhase = state.phase == Phase.TimedWork || state.phase == Phase.RepWork || state.phase == Phase.Rest
             if (training.recovering) Text(phaseLabel, style = MaterialTheme.typography.headlineMedium)
+            training.confirmedRestStep?.let { step ->
+                val weight = step.actualWeightKg
+                val reps = checkNotNull(step.actualReps)
+                Text(if (weight == null) stringResource(R.string.confirmed_reps_only, reps)
+                    else stringResource(R.string.confirmed_reps_weight, reps, weightText(weight)))
+            }
             if (training.recovering) {
                 Text(stringResource(R.string.workout_recovery))
                 Button(onClick = { send(PlayerAction.Resume) }) { Text(stringResource(R.string.player_resume)) }
