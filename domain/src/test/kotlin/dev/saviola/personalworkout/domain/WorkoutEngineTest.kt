@@ -109,6 +109,48 @@ class WorkoutEngineTest {
         assertNull(sample())
     }
 
+    @Test fun skipExerciseOnlyAffectsCurrentEntryAndRound() {
+        val session = engine(manual.copy(sets = 3), manual.copy(id = "again"), prep = 0, rounds = 2)
+        session.send(PlayerAction.Pause)
+        assertTrue(session.send(PlayerAction.SkipExercise).isEmpty())
+        session.send(PlayerAction.Resume)
+        session.send(PlayerAction.SkipWithoutRest, 180)
+        val revision = session.state.revision
+        val skipped = session.send(PlayerAction.SkipExercise, 90).filterIsInstance<PlayerEffect.Step>()
+        assertEquals(listOf(90L, 0L), skipped.map { it.elapsedMillis })
+        assertTrue(skipped.all { it.status == StepStatus.Skipped && it.actualReps == null && it.actualWeightKg == null })
+        assertTrue(session.send(PlayerAction.SkipExercise, revision = revision).isEmpty())
+        assertEquals("again", session.plan.sets[session.state.index].entry.id)
+        session.send(PlayerAction.SkipExercise)
+        assertEquals(2, session.plan.sets[session.state.index].round)
+        session.send(PlayerAction.SkipExercise)
+        val last = session.send(PlayerAction.SkipWithoutRest)
+        assertEquals(1, last.filterIsInstance<PlayerEffect.Step>().size)
+        assertEquals(PlayerEffect.Finished(SessionStatus.Completed), last.last())
+        assertTrue(session.send(PlayerAction.SkipWithoutRest).isEmpty())
+        val repeated = engine(manual.copy(sets = 3), prep = 0, rounds = 2)
+        repeated.send(PlayerAction.SkipExercise)
+        assertEquals(3, repeated.state.index)
+    }
+
+    @Test fun shortenedRestSurvivesRecoveryAndEndsOnlyOnce() {
+        val entry = manual.copy(restSeconds = 36, sets = 2)
+        val session = engine(entry, prep = 0)
+        session.send(PlayerAction.Skip)
+        session.send(PlayerAction.ShortenRest, 1500)
+        assertEquals(19_500L, session.remainingMillis)
+        val restored = engine(entry, prep = 0)
+        restored.recover(session.state)
+        assertTrue(restored.send(PlayerAction.ShortenRest, 60_000).isEmpty())
+        restored.send(PlayerAction.Resume)
+        restored.send(PlayerAction.ShortenRest)
+        val revision = restored.state.revision
+        val end = restored.send(PlayerAction.ShortenRest, 500)
+        assertEquals(listOf(PlayerEffect.RestEnded(0, 2000), PlayerEffect.Cue(Phase.RepWork)), end)
+        assertTrue(restored.send(PlayerAction.ShortenRest, revision = revision).isEmpty())
+        assertEquals(1, restored.state.index)
+    }
+
     @Test fun recoveryUsesSavedProgressEvenWithAnUnrelatedClockAnchor() {
         val original = engine(timed, prep = 0)
         original.send(delay = 1250)

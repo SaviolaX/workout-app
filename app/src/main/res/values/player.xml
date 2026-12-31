@@ -2,6 +2,14 @@
     <string name="summary_duration">Duration: %1$s</string>
     <string name="set_without_result">No set result</string>
     <string name="player_extend_rest">Rest +15 s</string>
+    <string name="player_shorten_rest">Rest −15 s</string>
+    <string name="workout_queue">Workout queue</string>
+    <string name="queue_current">Current step</string>
+    <string name="queue_next">Up next</string>
+    <string name="skip_without_rest">Skip set without rest</string>
+    <string name="skip_exercise">Skip exercise</string>
+    <string name="skip_exercise_scope">Skip the remaining sets of this entry in this round without rest?</string>
+    <string name="close_queue">Close queue</string>
     <string name="workout_voice">Spoken workout guidance</string>
     <string name="voice_prepare">Get ready.</string>
     <string name="voice_halfway">Halfway there.</string>

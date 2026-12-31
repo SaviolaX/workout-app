@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -76,6 +78,8 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
         }
     }
     var stopping by rememberSaveable { mutableStateOf(false) }
+    var showQueue by rememberSaveable { mutableStateOf(false) }
+    var skipAtRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     BackHandler { if (state.finished) onHome() else stopping = true }
     if (state.finished) {
         WorkoutSummary(engine.plan, training, state.phase, onHome, onStatistics)
@@ -186,10 +190,16 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                     onClick = { count?.let { send(PlayerAction.Confirm(it, kg)) } }) { Text(stringResource(R.string.confirm_set)) }
             }
             if (state.phase == Phase.Rest) {
-                OutlinedButton(enabled = !state.paused, onClick = { send(PlayerAction.ExtendRest) }) {
-                    Text(stringResource(R.string.player_extend_rest))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
+                    OutlinedButton(enabled = !state.paused, onClick = { send(PlayerAction.ShortenRest) }) {
+                        Text(stringResource(R.string.player_shorten_rest))
+                    }
+                    OutlinedButton(enabled = !state.paused, onClick = { send(PlayerAction.ExtendRest) }) {
+                        Text(stringResource(R.string.player_extend_rest))
+                    }
                 }
             }
+            TextButton(onClick = { showQueue = true }) { Text(stringResource(R.string.workout_queue)) }
             if (activePhase) {
                 WorkoutFormCard {
                     Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds, set.number, set.entry.sets),
@@ -216,6 +226,44 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
             }
         }
     }
+    if (showQueue) {
+        val sets = engine.plan.sets
+        AlertDialog(onDismissRequest = { showQueue = false }, title = { Text(stringResource(R.string.workout_queue)) },
+            text = {
+                Column {
+                    LazyColumn(Modifier.weight(1f, fill = false),
+                        state = rememberLazyListState(initialFirstVisibleItemIndex = state.index)) {
+                        items(sets.size) { index ->
+                            val set = sets[index]
+                            Column(Modifier.padding(vertical = WorkoutSpacing.optionGap)) {
+                                if (index == state.index) Text(stringResource(R.string.queue_current))
+                                if (index == state.index + 1) Text(stringResource(R.string.queue_next))
+                                Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds,
+                                    set.number, set.entry.sets))
+                            }
+                        }
+                    }
+                    if (state.phase == Phase.TimedWork || state.phase == Phase.RepWork) {
+                        TextButton(enabled = !state.paused, onClick = {
+                            showQueue = false
+                            send(PlayerAction.SkipWithoutRest)
+                        }) { Text(stringResource(R.string.skip_without_rest)) }
+                        TextButton(enabled = !state.paused, onClick = {
+                            showQueue = false
+                            skipAtRevision = state.revision
+                        }) { Text(stringResource(R.string.skip_exercise)) }
+                    }
+                }
+            }, confirmButton = { TextButton(onClick = { showQueue = false }) { Text(stringResource(R.string.close_queue)) } })
+    }
+    if (skipAtRevision == state.revision) AlertDialog(onDismissRequest = { skipAtRevision = null },
+        title = { Text(stringResource(R.string.skip_exercise)) }, text = { Text(stringResource(R.string.skip_exercise_scope)) },
+        confirmButton = { TextButton(onClick = {
+            skipAtRevision = null
+            send(PlayerAction.SkipExercise)
+        }) { Text(stringResource(R.string.skip_exercise)) } },
+        dismissButton = { TextButton(onClick = { skipAtRevision = null }) { Text(stringResource(R.string.keep_workout)) } })
     if (stopping) AlertDialog(onDismissRequest = { stopping = false },
         title = { Text(stringResource(R.string.confirm_stop)) },
         confirmButton = { TextButton(onClick = { stopping = false; send(if (training.recovering) PlayerAction.FinishInterrupted else PlayerAction.Cancel) }) { Text(stringResource(R.string.player_stop)) } },

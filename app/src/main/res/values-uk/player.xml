@@ -1,4 +1,12 @@
 <resources>
+    <string name="player_shorten_rest">Відпочинок −15 с</string>
+    <string name="workout_queue">Черга тренування</string>
+    <string name="queue_current">Поточний крок</string>
+    <string name="queue_next">Далі</string>
+    <string name="skip_without_rest">Пропустити підхід без відпочинку</string>
+    <string name="skip_exercise">Пропустити вправу</string>
+    <string name="skip_exercise_scope">Пропустити решту підходів цього запису в поточному колі без відпочинку?</string>
+    <string name="close_queue">Закрити чергу</string>
     <string name="summary_duration">Тривалість: %1$s</string>
     <string name="set_without_result">Підхід без результату</string>
     <string name="player_extend_rest">Відпочинок +15 с</string>

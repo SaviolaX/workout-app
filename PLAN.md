@@ -31,6 +31,7 @@ Follow the owner's local [WORKOUT_SPEC.md](WORKOUT_SPEC.md) in order; apply sect
 - [ ] **D1 → D2 → D3 → D4** — Player improvements.
   - [x] **D1 — Remember confirmed weights.** Suggestions and previous results use stable IDs and positive confirmed reps. `WeightMemoryTest` passed both invocations on API 30, including A 8 → B 5 → A 8 after force-stop, explicit zero, clearing across recreation, skipping and a different program. Full offline builds, unit tests and lint passed.
   - [x] **D2 — One-handed repetition controls.** The player supports direct numeric input and labeled 48 dp buttons for ±1 rep and ±0.5 kg. On a 360 dp API 30 emulator `RepControlsTest` verified both lower bounds, ten consecutive taps, 7,5 + 0.5 = 8 and confirming with the IME open. Both `WeightMemoryTest` invocations and the full offline build/test/lint gate passed.
+  - [x] **D3 — Queue, skips and rest.** `WorkoutEngineTest` verified stale/paused commands, final steps, repeated exercise IDs, round boundaries and shortened rest on recovery. API 30 `WorkoutQueueTest` passed queue inspection, cancelling and confirming an entry skip, both rest controls, skipping without rest and checking persisted results. Full offline builds, unit tests and lint passed.
 - [ ] **E1 → E2 → E3** — Navigation, Home and duration (UI.6.7).
 - [ ] **F1 → F2 → F3** — History (UI.6.8–11), progress and templates.
 - [ ] **G1 → G2 → G3 → G4 → G5** — Optional offline features in specification order.
