@@ -33,9 +33,13 @@ internal class TrainingState(private val context: Context, private val workouts:
         val memory = workouts.weightMemory(program.details.id)
         latestWeights = memory.latest.associateBy { it.exerciseId }
         previousSets = memory.previousProgram.associateBy { Triple(it.entryId, it.round, it.setNumber) }
+        restoreActiveResults(memory.active)
+    }
+
+    private fun restoreActiveResults(steps: List<PerformedStep>) {
         sessionWeights.clear()
-        rememberWeights(memory.active)
-        lastRecordedStep = memory.active.lastOrNull()
+        rememberWeights(steps)
+        lastRecordedStep = steps.lastOrNull()
     }
 
     private fun rememberWeights(steps: List<PerformedStep>) {
@@ -183,6 +187,7 @@ internal class TrainingState(private val context: Context, private val workouts:
         if (action == PlayerAction.Tick && lock.isLocked) return
         serialized {
             if (engine !== session) return@serialized
+            if (action is PlayerAction.CorrectSet && (confirmedRestStep == null || recovering)) return@serialized
             val previous = session.state.revision
             val effects = session.dispatch(action, revision)
             val state = session.state
@@ -196,9 +201,11 @@ internal class TrainingState(private val context: Context, private val workouts:
                         restElapsedMillis = 0L)
                 }
                 val observedAt = System.currentTimeMillis()
+                val correction = effects.filterIsInstance<PlayerEffect.SetCorrected>().singleOrNull()
                 val recorded = workouts.checkpoint(checkNotNull(sessionId), state, steps,
                     effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, observedAt,
-                    effects.filterIsInstance<PlayerEffect.RestEnded>())
+                    effects.filterIsInstance<PlayerEffect.RestEnded>(), correction)
+                if (correction != null) restoreActiveResults(workouts.pendingResults())
                 if (recorded != null) finalSteps = recorded
                 rememberWeights(steps)
                 if (steps.isNotEmpty()) lastRecordedStep = steps.last()

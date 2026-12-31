@@ -47,6 +47,7 @@ sealed interface PlayerAction {
     data object Cancel : PlayerAction
     data object FinishInterrupted : PlayerAction
     data class Confirm(val reps: Int, val weightKg: Double?) : PlayerAction
+    data class CorrectSet(val reps: Int, val weightKg: Double?) : PlayerAction
 }
 
 sealed interface PlayerEffect {
@@ -55,6 +56,7 @@ sealed interface PlayerEffect {
         val actualReps: Int?, val actualWeightKg: Double?) : PlayerEffect
     data class Finished(val status: SessionStatus) : PlayerEffect
     data class RestEnded(val setIndex: Int, val elapsedMillis: Long) : PlayerEffect
+    data class SetCorrected(val setIndex: Int, val reps: Int, val weightKg: Double?) : PlayerEffect
     data class Cue(val phase: Phase) : PlayerEffect
 }
 
@@ -116,8 +118,13 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
                         state = state.copy(extendedRestMillis = checkNotNull(durationMillis()) + 15_000L,
                             revision = state.revision + 1)
                     }
+                    is PlayerAction.CorrectSet -> if (state.phase == Phase.Rest &&
+                        plan.sets[state.index].entry.mode == WorkMode.Repetitions && validResult(action.reps, action.weightKg)) {
+                        add(PlayerEffect.SetCorrected(state.index, action.reps, action.weightKg))
+                        state = state.copy(revision = state.revision + 1)
+                    }
                     is PlayerAction.Confirm -> if (!state.paused && state.phase == Phase.RepWork &&
-                        action.reps > 0 && (action.weightKg == null || (action.weightKg.isFinite() && action.weightKg >= 0))) {
+                        validResult(action.reps, action.weightKg)) {
                         next(StepStatus.Completed, action, this)
                     }
                     PlayerAction.Tick -> Unit
@@ -151,6 +158,8 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
     private fun setPaused(paused: Boolean) {
         state = state.copy(paused = paused, revision = state.revision + 1)
     }
+
+    private fun validResult(reps: Int, kg: Double?) = reps > 0 && (kg == null || (kg.isFinite() && kg >= 0))
 
     private fun enter(phase: Phase, index: Int = state.index) {
         state = PlayerState(phase, index, revision = state.revision + 1)

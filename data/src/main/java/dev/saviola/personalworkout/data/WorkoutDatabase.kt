@@ -68,6 +68,11 @@ internal interface WorkoutDao {
     @Insert suspend fun append(rows: List<PendingStep>)
     @Query("UPDATE active_steps SET restElapsedMillis = :elapsed WHERE position = :position")
     suspend fun recordRest(position: Int, elapsed: Long): Int
+    @Query("""
+        UPDATE active_steps SET actualReps = :reps, actualWeightKg = :kg
+        WHERE position = :position AND mode = 'Repetitions' AND status = 'Completed' AND actualReps > 0
+    """)
+    suspend fun correctSet(position: Int, reps: Int, kg: Double?): Int
     @Query("SELECT * FROM active_session WHERE slot = 1") suspend fun checkpoint(): CheckpointRow?
     @Query("SELECT * FROM active_entries ORDER BY position") suspend fun snapshot(): List<SnapshotEntry>
     @Query("SELECT * FROM active_steps ORDER BY position") suspend fun pending(): List<PendingStep>

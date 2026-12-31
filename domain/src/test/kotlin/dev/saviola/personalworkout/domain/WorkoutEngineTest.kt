@@ -151,6 +151,21 @@ class WorkoutEngineTest {
         assertEquals(1, restored.state.index)
     }
 
+    @Test fun correctingAResultDoesNotMoveTheRestDeadlineOrTouchTheFollowingSet() {
+        val session = engine(manual.copy(sets = 2), prep = 0)
+        session.send(PlayerAction.Confirm(7, 3.0))
+        val deadline = session.phaseDeadlineMillis
+        val revision = session.state.revision
+        val edit = PlayerAction.CorrectSet(9, null)
+        assertEquals(listOf(PlayerEffect.SetCorrected(0, 9, null)), session.send(edit, 300))
+        assertEquals(deadline, session.phaseDeadlineMillis)
+        assertTrue(session.send(edit, revision = revision).isEmpty())
+        assertEquals(700L, session.remainingMillis)
+        val effects = session.send(edit, 700)
+        assertEquals(listOf(PlayerEffect.RestEnded(0, 1000), PlayerEffect.Cue(Phase.RepWork)), effects)
+        assertTrue(session.send(edit).isEmpty())
+    }
+
     @Test fun recoveryUsesSavedProgressEvenWithAnUnrelatedClockAnchor() {
         val original = engine(timed, prep = 0)
         original.send(delay = 1250)

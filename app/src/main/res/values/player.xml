@@ -1,4 +1,6 @@
 <resources>
+    <string name="correct_set">Edit confirmed set</string>
+    <string name="save_correction">Save correction</string>
     <string name="confirmed_reps_only">Confirmed: %1$d reps</string>
     <string name="confirmed_reps_weight">Confirmed: %1$d × %2$s kg</string>
     <string name="summary_duration">Duration: %1$s</string>

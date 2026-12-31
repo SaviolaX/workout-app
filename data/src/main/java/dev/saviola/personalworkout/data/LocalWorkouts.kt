@@ -129,10 +129,11 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     }
 
     suspend fun sessionLog() = dao.log().map { it.details }
+    suspend fun pendingResults() = dao.pending().map { it.step }
 
     suspend fun weightMemory(programId: String) = db.withTransaction {
         WorkoutWeightMemory(dao.latestWeightedSets().map { it.step }, dao.previousWeightedSets(programId).map { it.step },
-            dao.pending().map { it.step })
+            pendingResults())
     }
 
     internal suspend fun backupRecords() = db.withTransaction {
@@ -186,7 +187,8 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     }
 
     suspend fun checkpoint(id: String, state: PlayerState, steps: List<PerformedStep>,
-        outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList()): List<PerformedStep>? = db.withTransaction {
+        outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList(),
+        correction: PlayerEffect.SetCorrected? = null): List<PerformedStep>? = db.withTransaction {
         val row = dao.checkpoint()
         if (row?.sessionId != id) {
             check(outcome != null)
@@ -197,6 +199,12 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
         }
         if (row.state == state) return@withTransaction null
         check(state.revision >= row.state.revision && state.finished == (outcome != null))
+        if (correction != null) {
+            check(row.state.phase == Phase.Rest && state.phase == Phase.Rest && state.index == row.state.index &&
+                state.index == correction.setIndex && state.revision > row.state.revision && steps.isEmpty())
+            require(correction.reps > 0 && correction.weightKg.let { it == null || (it.isFinite() && it >= 0) })
+            check(dao.correctSet(state.index, correction.reps, correction.weightKg) == 1)
+        }
         if (steps.isNotEmpty()) {
             val first = dao.stepCount()
             dao.append(steps.mapIndexed { i, step -> PendingStep(first + i, step) })

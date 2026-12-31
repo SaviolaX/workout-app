@@ -1,4 +1,6 @@
 <resources>
+    <string name="correct_set">Редагувати підтверджений підхід</string>
+    <string name="save_correction">Зберегти виправлення</string>
     <string name="confirmed_reps_only">Підтверджено повторень: %1$d</string>
     <string name="confirmed_reps_weight">Підтверджено: %1$d × %2$s кг</string>
     <string name="player_shorten_rest">Відпочинок −15 с</string>

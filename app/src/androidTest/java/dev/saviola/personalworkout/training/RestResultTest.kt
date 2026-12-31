@@ -19,7 +19,7 @@ class RestResultTest {
     private val app get() = ui.activity.application as WorkoutApplication
     private val training get() = app.training
     private fun field(id: Int) = ui.onNodeWithText(ui.activity.getString(id))
-    private fun weighted() = ui.onNodeWithText(ui.activity.getString(R.string.confirmed_reps_weight, 7, "0"))
+    private fun weighted(reps: Int, kg: String) = ui.onNodeWithText(ui.activity.getString(R.string.confirmed_reps_weight, reps, kg))
 
     @Test fun confirmedResultDuringRest() {
         assumeTrue(app.packageName.endsWith(".restresult.testbuild"))
@@ -33,22 +33,34 @@ class RestResultTest {
         field(R.string.actual_weight).performScrollTo().performTextReplacement("0")
         field(R.string.confirm_set).performScrollTo().performClick()
         ui.waitUntil(5000) { training.current?.phase == Phase.Rest }
-        weighted().assertExists()
+        weighted(7, "0").assertExists()
+        field(R.string.correct_set).performScrollTo().performClick()
+        field(R.string.actual_reps).performTextReplacement("0")
+        field(R.string.save_correction).assertIsNotEnabled()
+        field(R.string.actual_reps).performTextReplacement("9")
+        field(R.string.actual_weight).performTextReplacement("2,5")
+        field(R.string.save_correction).performClick()
+        weighted(9, "2.5").assertExists()
     }
 
     @Test fun reopenedRestShowsOnlyItsOwnConfirmedResult() {
         assumeTrue(app.packageName.endsWith(".restresult.testbuild"))
         ui.waitUntil(10_000) { training.recovering }
-        weighted().assertExists()
+        weighted(9, "2.5").assertExists()
         val id = checkNotNull(training.sessionId)
         field(R.string.player_resume).performScrollTo().performClick()
         ui.waitUntil(5000) { !training.recovering }
+        field(R.string.correct_set).performScrollTo().performClick()
+        field(R.string.actual_weight).performTextReplacement("")
+        field(R.string.save_correction).performClick()
+        ui.onNodeWithText(ui.activity.getString(R.string.confirmed_reps_only, 9)).assertExists()
         fun skip() = field(R.string.player_skip).performClick()
         skip()
-        weighted().assertDoesNotExist()
+        field(R.string.correct_set).assertDoesNotExist()
+        assertEquals(null, training.suggestedWeight(training.engine!!.plan.sets.first().entry.exerciseId))
         skip()
         ui.waitUntil(5000) { training.current?.phase == Phase.Rest }
-        weighted().assertDoesNotExist()
+        field(R.string.correct_set).assertDoesNotExist()
         skip()
         field(R.string.actual_weight).performScrollTo().performTextReplacement("")
         field(R.string.confirm_set).performScrollTo().performClick()
@@ -57,7 +69,7 @@ class RestResultTest {
         skip()
         ui.waitUntil(5000) { training.current?.finished == true }
         val steps = runBlocking { checkNotNull(app.workouts.session(id)).steps }
-        assertEquals(listOf(7, null, 10, null), steps.map { it.actualReps })
-        assertEquals(listOf(0.0, null, null, null), steps.map { it.actualWeightKg })
+        assertEquals(listOf(9, null, 10, null), steps.map { it.actualReps })
+        assertEquals(listOf(null, null, null, null), steps.map { it.actualWeightKg })
     }
 }

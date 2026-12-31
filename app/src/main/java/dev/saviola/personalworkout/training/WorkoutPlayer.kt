@@ -111,6 +111,9 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                 val reps = checkNotNull(step.actualReps)
                 Text(if (weight == null) stringResource(R.string.confirmed_reps_only, reps)
                     else stringResource(R.string.confirmed_reps_weight, reps, weightText(weight)))
+                if (!training.recovering) key(training.sessionId, state.index, state.revision) {
+                    CorrectSet(reps, weight) { count, kg -> send(PlayerAction.CorrectSet(count, kg)) }
+                }
             }
             if (training.recovering) {
                 Text(stringResource(R.string.workout_recovery))
@@ -288,6 +291,29 @@ private fun CountdownRing(remainingMillis: Long, elapsedMillis: Long, modifier: 
 }
 
 private fun weightText(kg: Double): String = java.math.BigDecimal.valueOf(kg).stripTrailingZeros().toPlainString()
+
+@Composable
+private fun CorrectSet(originalReps: Int, originalWeight: Double?, save: (Int, Double?) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { editing = true }) { Text(stringResource(R.string.correct_set)) }
+    if (!editing) return
+    var reps by rememberSaveable { mutableStateOf(originalReps.toString()) }
+    var weight by rememberSaveable { mutableStateOf(originalWeight?.let(::weightText).orEmpty()) }
+    val count = reps.toIntOrNull()?.takeIf { it > 0 }
+    val kg = weight.replace(',', '.').toDoubleOrNull()
+    AlertDialog(onDismissRequest = { editing = false }, title = { Text(stringResource(R.string.correct_set)) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            OutlinedTextField(reps, { reps = it }, singleLine = true, isError = count == null,
+                label = { Text(stringResource(R.string.actual_reps)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(weight, { weight = it }, singleLine = true,
+                label = { Text(stringResource(R.string.actual_weight)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        } },
+        confirmButton = { TextButton(enabled = count != null && (weight.isBlank() || kg != null && kg.isFinite() && kg >= 0),
+            onClick = { editing = false; count?.let { save(it, kg) } }) { Text(stringResource(R.string.save_correction)) } },
+        dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.cancel_edit)) } })
+}
 
 @Composable
 private fun StepperField(decrease: Int, increase: Int, onStep: (Int) -> Unit,
