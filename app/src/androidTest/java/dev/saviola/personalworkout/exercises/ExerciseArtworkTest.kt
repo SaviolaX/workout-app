@@ -2,6 +2,9 @@ package dev.saviola.personalworkout.exercises
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.drawable.Animatable
+import android.widget.ImageView
+import androidx.core.view.descendants
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +33,52 @@ import org.junit.Test
 
 class ExerciseArtworkTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    @Test fun switchingExercisesReleasesEveryPreviousAnimation() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        assumeTrue(context.packageName.endsWith(".testbuild"))
+        val directory = File(context.filesDir, "exercise-images").also { it.mkdirs() }
+        val files = listOf("gif", "webp").map { format ->
+            File(directory, "${UUID.randomUUID()}.$format").also { file ->
+                instrumentation.context.assets.open("artwork/red-blue-loop.$format").use { input ->
+                    file.outputStream().use { input.copyTo(it) }
+                }
+            }
+        }
+        val selected = mutableStateOf(0)
+        val observed = mutableListOf<Pair<ImageView, Animatable>>()
+        fun oldAnimationsReleased() = observed.all { (view, animation) ->
+            !animation.isRunning && view.drawable !== animation
+        }
+        try {
+            ui.activityRule.scenario.onActivity { it.setContent {
+                val index = selected.value
+                if (index >= 0) ExercisePicture(files[index % files.size].name, "custom:exercise-$index")
+            } }
+            for (index in 0..20) {
+                ui.runOnIdle { selected.value = index }
+                ui.waitUntil(5000) {
+                    ui.runOnIdle {
+                        val root = ui.activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                        val view = root.descendants.filterIsInstance<ImageView>()
+                            .singleOrNull { (it.drawable as? Animatable)?.isRunning == true }
+                        val animation = view?.drawable as? Animatable
+                        if (view != null && animation != null && oldAnimationsReleased() &&
+                            observed.none { it.second === animation }) {
+                            observed.add(view to animation)
+                            true
+                        } else false
+                    }
+                }
+            }
+            ui.runOnIdle { selected.value = -1 }
+            ui.waitUntil(5000) { ui.runOnIdle { oldAnimationsReleased() } }
+            org.junit.Assert.assertEquals(21, observed.size)
+        } finally {
+            files.forEach { it.delete() }
+        }
+    }
 
     @Test fun fullViewLoopsAndHonorsBothPauseControls() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
