@@ -116,7 +116,10 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
     }
 
     private fun validateImage(key: String, bytes: ByteArray) {
-        if (ExerciseImages.mimeType(key) == "image/gif") return GifArtwork.validate(bytes)
+        when (ExerciseImages.mimeType(key)) {
+            "image/gif" -> return GifArtwork.validate(bytes)
+            "image/webp" -> return WebpArtwork(bytes).validate()
+        }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         // The image importer samples down to at most 1025 px (rounding odd source dimensions).

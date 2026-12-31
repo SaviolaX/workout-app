@@ -22,7 +22,7 @@ class ExerciseImages(private val context: Context) {
         writeBytes(directory, bytes, extension)
 
     private fun writeBytes(destination: File, bytes: ByteArray, extension: String): String {
-        require(extension == "png" || extension == "gif")
+        require(extension in setOf("png", "gif", "webp"))
         destination.mkdirs()
         val target = File(destination, "${UUID.randomUUID()}.$extension")
         try {
@@ -52,6 +52,7 @@ class ExerciseImages(private val context: Context) {
         if (source.length() !in 1..8L * 1024 * 1024) throw IOException("Missing or invalid draft")
         val bytes = source.readBytes()
         if (source.extension == "gif") GifArtwork.validate(bytes)
+        if (source.extension == "webp") WebpArtwork(bytes).validate()
         restore(bytes, source.extension)
     }
 
@@ -79,6 +80,11 @@ class ExerciseImages(private val context: Context) {
             }
             output.toByteArray()
         } ?: throw IOException("Image unavailable")
+        if (bytes.size >= 12 && String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" &&
+            String(bytes, 8, 4, Charsets.US_ASCII) == "WEBP") {
+            WebpArtwork(bytes).validate()
+            return@withContext writeBytes(destination, bytes, "webp")
+        }
         if (bytes.size >= 3 && bytes[0] == 'G'.code.toByte() && bytes[1] == 'I'.code.toByte() &&
             bytes[2] == 'F'.code.toByte()) {
             GifArtwork.validate(bytes)
@@ -113,7 +119,7 @@ class ExerciseImages(private val context: Context) {
     }
 
     internal companion object {
-        val filename = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.(?:png|gif)")
+        val filename = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.(?:png|gif|webp)")
         fun mimeType(key: String): String {
             require(filename.matches(key))
             return "image/${key.substringAfterLast('.')}"

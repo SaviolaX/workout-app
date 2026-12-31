@@ -1,4 +1,5 @@
 <resources>
+    <string name="webp_dimensions_exceeded">Виберіть WebP, у якому жодна сторона не перевищує 1024 пікселі.</string>
     <string name="gif_dimensions_exceeded">Виберіть GIF, у якому жодна сторона не перевищує 1024 пікселі.</string>
     <string name="image_file_too_large">Файл завеликий. Виберіть зображення розміром до 8 МіБ.</string>
     <string name="image_dimensions_exceeded">Зображення надто широке або високе. Виберіть JPEG або PNG, у якому жодна сторона не перевищує 16384 пікселі.</string>
@@ -12,10 +13,10 @@
     <string name="exercise_name">Назва вправи</string>
     <string name="exercise_instructions">Інструкція</string>
     <string name="static_exercise">Статичне утримання</string>
-    <string name="choose_image">Вибрати зображення на пристрої (JPEG, PNG або GIF)</string>
+    <string name="choose_image">Вибрати зображення на пристрої (JPEG, PNG, GIF або WebP)</string>
     <string name="remove_image">Прибрати зображення</string>
     <string name="image_selected">Вибрано нове зображення для імпорту</string>
-    <string name="image_error">Не вдалося прочитати або зберегти зображення. Виберіть JPEG, PNG або GIF до 8 МіБ.</string>
+    <string name="image_error">Не вдалося прочитати або зберегти зображення. Виберіть JPEG, PNG, GIF або WebP до 8 МіБ.</string>
     <string name="save_exercise">Зберегти вправу</string>
     <string name="archive_exercise">Архівувати вправу</string>
     <string name="archive_effect">Приховати вправу в бібліотеці та списку для додавання? У збережених програмах та історії тренувань вона залишиться.</string>

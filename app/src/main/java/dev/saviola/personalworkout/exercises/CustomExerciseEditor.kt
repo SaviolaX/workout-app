@@ -32,11 +32,12 @@ internal fun IOException.imageErrorMessage(): Int = when (this) {
     is dev.saviola.personalworkout.data.ImageFileTooLargeException -> R.string.image_file_too_large
     is dev.saviola.personalworkout.data.ImageDimensionsExceededException -> R.string.image_dimensions_exceeded
     is dev.saviola.personalworkout.data.GifDimensionsExceededException -> R.string.gif_dimensions_exceeded
+    is dev.saviola.personalworkout.data.WebpDimensionsExceededException -> R.string.webp_dimensions_exceeded
     else -> R.string.image_error
 }
 
 internal object LocalImagePicker : ActivityResultContracts.OpenDocument() {
-    val formats get() = arrayOf("image/jpeg", "image/png", "image/gif")
+    val formats get() = arrayOf("image/jpeg", "image/png", "image/gif", "image/webp")
     override fun createIntent(context: Context, input: Array<String>): Intent =
         super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
 }

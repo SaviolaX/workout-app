@@ -41,9 +41,22 @@ class WorkoutBackupsTest {
     @After fun close() = db.close()
 
     @Test fun gifOriginalAndReplacementSurviveRoundTripAndBadInputs() = runBlocking {
+        verifyFormat("gif") { loop ->
+            listOf(loop.clone().apply { this[lastIndex - 4] = 0xff.toByte() }, loop.clone().apply { this[7] = 5 })
+        }
+    }
+
+    @Test fun webpOriginalAndReplacementSurviveRoundTripAndBadInputs() = runBlocking {
+        verifyFormat("webp") { loop ->
+            // Break only the second frame's VP8L signature, then independently exceed the canvas limit.
+            listOf(loop.clone().apply { this[124] = 0 }, loop.clone().apply { this[25] = 5 })
+        }
+    }
+
+    private suspend fun verifyFormat(extension: String, malformed: (ByteArray) -> List<ByteArray>) {
         fun fixture(name: String) = javaClass.getResourceAsStream("/$name")!!.use { it.readBytes() }
-        val still = fixture("red-still.gif")
-        val loop = fixture("red-blue-loop.gif")
+        val still = fixture("red-still.$extension")
+        val loop = fixture("red-blue-loop.$extension")
         val uri = android.net.Uri.parse("content://picker/no-extension")
         val resolver = org.robolectric.Shadows.shadowOf(context.contentResolver)
         resolver.registerInputStreamSupplier(uri) { still.inputStream() }
@@ -59,19 +72,21 @@ class WorkoutBackupsTest {
         assertArrayEquals(still, preview.media[original])
         assertArrayEquals(loop, preview.media[saved])
         val records = ByteArrayOutputStream().apply { BackupCodec.write(preview.records, this) }.toByteArray()
-        val corruptFrame = loop.clone().apply { this[lastIndex - 4] = 0xff.toByte() }
-        for (bad in listOf(loop.copyOf(loop.size - 1), corruptFrame, loop.clone().apply { this[7] = 5 })) {
+        for (bad in listOf(loop.copyOf(loop.size - 1)) + malformed(loop)) {
             resolver.registerInputStreamSupplier(uri) { bad.inputStream() }
             assertTrue(runCatching { images.stage(uri) }.exceptionOrNull() is java.io.IOException)
             val zip = archive("records.bin" to records, "images/$original" to still, "images/$saved" to bad)
             assertTrue(runCatching { backups.preview { zip.inputStream() } }.isFailure)
             assertEquals(saved, store.artworkOverrides.first()[custom.id])
         }
+        val disguised = archive("records.bin" to records, "images/$original" to still,
+            "images/$saved" to fixture(if (extension == "gif") "red-still.webp" else "red-still.gif"))
+        assertTrue(runCatching { backups.preview { disguised.inputStream() } }.isFailure)
         backups.restore(preview)
         val restoredOriginal = store.exercises().single { it.id == custom.id }.media!!
         val override = db.workouts().artwork().single()
-        assertEquals("image/gif", override.mimeType)
-        assertTrue(restoredOriginal.endsWith(".gif") && override.fileKey.endsWith(".gif"))
+        assertEquals("image/$extension", override.mimeType)
+        assertTrue(restoredOriginal.endsWith(".$extension") && override.fileKey.endsWith(".$extension"))
         assertArrayEquals(still, images.file(restoredOriginal)!!.readBytes())
         assertArrayEquals(loop, images.file(override.fileKey)!!.readBytes())
     }

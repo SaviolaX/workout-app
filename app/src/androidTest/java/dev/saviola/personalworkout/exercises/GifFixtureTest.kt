@@ -31,14 +31,22 @@ class GifFixtureTest {
     }
 
     @Test fun localImportRetainsBothGifFilesAfterSourceRemoval() = runBlocking {
+        verifyImport("gif")
+    }
+
+    @Test fun localImportRetainsBothWebpFilesAfterSourceRemoval() = runBlocking {
+        verifyImport("webp")
+    }
+
+    private suspend fun verifyImport(extension: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val images = ExerciseImages(context)
         val resolver = context.contentResolver
-        for (name in listOf("red-still.gif", "red-blue-loop.gif")) {
+        for (name in listOf("red-still.$extension", "red-blue-loop.$extension")) {
             val bytes = fixture(name)
             val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, name)
-                put(MediaStore.Images.Media.MIME_TYPE, "image/gif")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/$extension")
             }))
             val key = try {
                 checkNotNull(resolver.openOutputStream(uri)).use { it.write(bytes) }
