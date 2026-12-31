@@ -1,4 +1,5 @@
 <resources>
+    <string name="artwork_backup_limit">Заміна перевищить межі резервної копії: до 8 МіБ на зображення або файл записів, 32 МіБ загалом і до 1024 зображень. Збережена ілюстрація не змінилася.</string>
     <string name="discard_image_selection">Скасувати вибір зображення</string>
     <string name="restore_artwork">Відновити оригінал</string>
     <string name="restore_artwork_message">Прибрати заміну й знову показувати початкову ілюстрацію вправи?</string>

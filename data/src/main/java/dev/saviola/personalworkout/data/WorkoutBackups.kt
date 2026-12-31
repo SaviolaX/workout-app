@@ -12,6 +12,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
+class ArtworkBackupLimitException : IOException()
+
 class BackupPreview internal constructor(
     internal val records: BackupRecords,
     internal val media: Map<String, ByteArray>,
@@ -82,7 +84,7 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
     private fun readArchive(file: File): BackupPreview {
         require(file.length() in 1..MAX_FILE_BYTES)
         return ZipFile(file).use { zip ->
-            require(zip.size() in 1..1025)
+            require(zip.size() in 1..MAX_IMAGES + 1)
             val names = mutableSetOf<String>()
             val media = mutableMapOf<String, ByteArray>()
             var records: BackupRecords? = null
@@ -121,28 +123,47 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
         requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)).recycle()
     }
 
-    private companion object {
-        const val RECORDS = "records.bin"
-        const val MAX_RECORD_BYTES = 8L * 1024 * 1024
-        const val MAX_IMAGE_BYTES = 8L * 1024 * 1024
-        const val MAX_TOTAL_BYTES = 32L * 1024 * 1024
-        const val MAX_FILE_BYTES = MAX_TOTAL_BYTES + 1024 * 1024
+    internal companion object {
+        private const val RECORDS = "records.bin"
+        private const val MAX_RECORD_BYTES = 8L * 1024 * 1024
+        private const val MAX_IMAGE_BYTES = 8L * 1024 * 1024
+        private const val MAX_TOTAL_BYTES = 32L * 1024 * 1024
+        private const val MAX_FILE_BYTES = MAX_TOTAL_BYTES + 1024 * 1024
+        private const val MAX_IMAGES = 1024
+
+        fun checkArtworkBudget(records: BackupRecords, images: ExerciseImages) {
+            val keys = records.mediaKeys
+            if (keys.size > MAX_IMAGES) throw ArtworkBackupLimitException()
+            val counter = LimitedOutput(null, MAX_RECORD_BYTES)
+            try {
+                BackupCodec.write(records, counter)
+            } catch (_: IllegalArgumentException) {
+                throw ArtworkBackupLimitException()
+            }
+            var total = counter.written
+            for (key in keys) {
+                val length = images.file(key)?.length() ?: 0L
+                if (length == 0L) throw IOException("Missing artwork")
+                total += length
+                if (length > MAX_IMAGE_BYTES || total > MAX_TOTAL_BYTES) throw ArtworkBackupLimitException()
+            }
+        }
     }
 }
 
-private class LimitedOutput(private val target: OutputStream, private val limit: Long) : OutputStream() {
+private class LimitedOutput(private val target: OutputStream?, private val limit: Long) : OutputStream() {
     var written = 0L
         private set
 
     override fun write(b: Int) {
         require(written < limit)
-        target.write(b)
+        target?.write(b)
         written++
     }
 
     override fun write(bytes: ByteArray, offset: Int, length: Int) {
         require(written + length <= limit)
-        target.write(bytes, offset, length)
+        target?.write(bytes, offset, length)
         written += length
     }
 }

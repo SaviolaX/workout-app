@@ -1,4 +1,5 @@
 <resources>
+    <string name="artwork_backup_limit">Replacement would exceed backup limits: 8 MiB per image or workout record file, 32 MiB total, and up to 1024 images. Your saved illustration is unchanged.</string>
     <string name="discard_image_selection">Discard selected image</string>
     <string name="restore_artwork">Restore original illustration</string>
     <string name="restore_artwork_message">Remove this replacement and show the exercise’s original illustration again?</string>

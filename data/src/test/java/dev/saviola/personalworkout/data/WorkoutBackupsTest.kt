@@ -40,6 +40,35 @@ class WorkoutBackupsTest {
 
     @After fun close() = db.close()
 
+    @Test fun replacementBudgetIncludesRecordsAndCountsSharedMediaOnce() = runBlocking {
+        val png = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        val uri = android.net.Uri.parse("content://picker/budget")
+        org.robolectric.Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { png.inputStream() }
+        val keys = List(4) { index ->
+            val key = images.restore(png)
+            store.saveExercise(custom.copy(id = "custom:$index", media = key))
+            java.io.RandomAccessFile(images.file(key)!!, "rw").use { it.setLength(8L * 1024 * 1024) }
+            key
+        }
+        store.saveExercise(custom.copy(media = keys.first()))
+        store.saveExercise(builtin)
+        db.workouts().putArtwork(ArtworkOverride(builtin.id, keys.first(), "image/png"))
+        val draft = images.stage(uri)
+        val directory = images.file(keys.first())!!.parentFile!!
+        // Leave room for the new image but not records.bin.
+        java.io.RandomAccessFile(images.file(keys.last())!!, "rw").use { it.setLength(it.length() - png.size) }
+        assertTrue(runCatching { store.replaceArtwork(builtin.id, keys.first(), draft, images) }
+            .exceptionOrNull() is ArtworkBackupLimitException)
+        assertEquals(keys.toSet(), directory.list()!!.toSet())
+        assertEquals(keys.first(), store.artworkOverrides.first()[builtin.id])
+        images.file(keys.last())!!.writeBytes(png)
+        store.replaceArtwork(builtin.id, keys.first(), draft, images)
+        assertTrue(images.file(keys.first())!!.exists())
+        assertNotEquals(keys.first(), store.artworkOverrides.first()[builtin.id])
+    }
+
     @Test fun stagedReplacementCommitsOnceAndStaleSaveRollsBack() = runBlocking {
         val uri = android.net.Uri.parse("content://picker/photo")
         val bytes = ByteArrayOutputStream().apply {

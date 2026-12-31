@@ -74,7 +74,8 @@ internal fun ArtworkDraftEditor(exercise: ExerciseDefinition, save: suspend (Str
                 try {
                     save(exercise.id, expected.ifEmpty { null }, key)
                     close()
-                } catch (_: IOException) { error = R.string.image_error }
+                } catch (_: dev.saviola.personalworkout.data.ArtworkBackupLimitException) { error = R.string.artwork_backup_limit }
+                catch (_: IOException) { error = R.string.image_error }
                 catch (_: dev.saviola.personalworkout.data.ExerciseChangedException) { error = R.string.exercise_changed }
                 catch (_: android.database.sqlite.SQLiteException) { error = R.string.library_error }
                 finally { closing = false }

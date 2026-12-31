@@ -48,6 +48,10 @@ internal object BackupCodec {
 
     fun write(records: BackupRecords, output: OutputStream, version: Int = 2) = with(DataOutputStream(output)) {
         require(version in 1..2)
+        val rowCount = records.exercises.size.toLong() +
+            records.programs.sumOf { 1L + it.entries.size } + records.sessions.sumOf { 1L + it.steps.size } +
+            (if (version == 2) records.overrides.size else 0)
+        require(rowCount <= MAX_ROWS)
         writeInt(MAGIC)
         writeInt(version)
         writeInt(records.exercises.size)

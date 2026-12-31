@@ -54,6 +54,8 @@ Custom exercises reuse the existing exercise rows. Their text is user-authored r
 
 On develop, editing personal exercise metadata preserves its original image. Both kinds of exercise use the same replacement editor: preview reads a validated cache PNG, and Save copies it under a fresh private key before checking the expected override and updating Room transactionally. A stale save or failed transaction removes the new file. Success removes the draft and unlinks the previous override only if no artwork reference needs it. A later pick sweeps abandoned draft files older than seven days.
 
+The same transaction checks the replacement against export limits using the projected manifest, each distinct referenced file size and the actual encoded record size (counted without retaining another byte buffer). Over-budget saves roll back and keep the draft available for a different choice.
+
 ### Recovery and schema v3
 
 The additive Room 2 → 3 migration introduces one active checkpoint, ordered entry snapshots with exercise names, and staged performed steps. Starting a session captures the original time zone. Each transition commits the new player state together with its performed steps before the player publishes it. During ticks, elapsed time is also checkpointed every five observed seconds. Finalization writes the session and its ordered steps and clears all active rows in one transaction; repeating the terminal write uses the existing session ID.
