@@ -12,6 +12,9 @@ data class ActiveWorkout(val id: String, val program: WorkoutProgram, val names:
 
 class ExerciseChangedException : IllegalStateException()
 
+data class WorkoutWeightMemory(val latest: List<PerformedStep>, val previousProgram: List<PerformedStep>,
+    val active: List<PerformedStep>)
+
 class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     ExerciseRepository, ProgramRepository, SessionRepository {
     constructor(context: Context) : this(WorkoutDatabase.open(context))
@@ -126,6 +129,11 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     }
 
     suspend fun sessionLog() = dao.log().map { it.details }
+
+    suspend fun weightMemory(programId: String) = db.withTransaction {
+        WorkoutWeightMemory(dao.latestWeightedSets().map { it.step }, dao.previousWeightedSets(programId).map { it.step },
+            dao.pending().map { it.step })
+    }
 
     internal suspend fun backupRecords() = db.withTransaction {
         BackupRecords(exercises().filter { it.id.startsWith("custom:") },

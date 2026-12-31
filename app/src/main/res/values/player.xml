@@ -38,6 +38,8 @@
     <string name="actual_reps">Completed repetitions</string>
     <string name="invalid_actual_reps">Enter at least 1 repetition or skip the set.</string>
     <string name="actual_weight">Actual weight (kg, optional)</string>
+    <string name="previous_set_weight">Last time · %1$d × %2$s kg</string>
+    <string name="latest_set_weight">Latest record · %1$d × %2$s kg</string>
     <string name="confirm_set">Confirm set</string>
     <string name="player_pause">Pause</string>
     <string name="player_resume">Resume</string>

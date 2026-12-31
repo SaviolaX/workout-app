@@ -20,6 +20,29 @@ internal class TrainingState(private val context: Context, private val workouts:
     private var names = emptyMap<String, String>()
     private var images = emptyMap<String, String?>()
     private var savedElapsed = 0L
+    private val sessionWeights = mutableMapOf<String, Double>()
+    private var latestWeights = emptyMap<String, PerformedStep>()
+    private var previousSets = emptyMap<Triple<String, Int, Int>, PerformedStep>()
+
+    private suspend fun loadWeights(program: WorkoutProgram) {
+        val memory = workouts.weightMemory(program.details.id)
+        latestWeights = memory.latest.associateBy { it.exerciseId }
+        previousSets = memory.previousProgram.associateBy { Triple(it.entryId, it.round, it.setNumber) }
+        sessionWeights.clear()
+        rememberWeights(memory.active)
+    }
+
+    private fun rememberWeights(steps: List<PerformedStep>) {
+        for (step in steps) {
+            val kg = step.actualWeightKg ?: continue
+            if (step.status == StepStatus.Completed && (step.actualReps ?: 0) > 0) sessionWeights[step.exerciseId] = kg
+        }
+    }
+
+    fun suggestedWeight(id: String) = sessionWeights[id] ?: latestWeights[id]?.actualWeightKg
+    fun latestWeightedSet(id: String) = latestWeights[id]
+    fun previousWeightedSet(set: WorkSet) = previousSets[Triple(set.entry.id, set.round, set.number)]
+        ?.takeIf { it.exerciseId == set.entry.exerciseId }
     var startedAtMillis = 0L
         private set
     var finishedAtMillis = 0L
@@ -72,6 +95,7 @@ internal class TrainingState(private val context: Context, private val workouts:
         serialized {
             val active = workouts.activeWorkout()
             if (active != null) {
+                loadWeights(active.program)
                 val session = WorkoutEngine(ExecutionPlan(active.program), SystemClock::elapsedRealtime)
                 session.recover(active.state)
                 countdown = CountdownSignals().apply { sample(session.state, session.remainingMillis) }
@@ -98,6 +122,7 @@ internal class TrainingState(private val context: Context, private val workouts:
             val initial = WorkoutEngine(plan, SystemClock::elapsedRealtime).state
             startedAtMillis = System.currentTimeMillis()
             workouts.startWorkout(ActiveWorkout(id, program, names, initial, startedAtMillis), ZoneId.systemDefault())
+            loadWeights(program)
             val session = WorkoutEngine(plan, SystemClock::elapsedRealtime)
             engine = session
             current = session.state
@@ -169,6 +194,7 @@ internal class TrainingState(private val context: Context, private val workouts:
                     effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, observedAt,
                     effects.filterIsInstance<PlayerEffect.RestEnded>())
                 if (recorded != null) finalSteps = recorded
+                rememberWeights(steps)
                 if (state.finished) finishedAtMillis = observedAt
                 savedElapsed = state.elapsedMillis
             }

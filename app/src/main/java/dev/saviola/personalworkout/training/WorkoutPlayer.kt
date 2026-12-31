@@ -144,9 +144,17 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                     if (upcoming != null) Text(stringResource(R.string.player_next, upcoming), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (state.phase == Phase.RepWork) {
-                var reps by rememberSaveable(state.index) { mutableStateOf(set.entry.target.toString()) }
-                var weight by rememberSaveable(state.index) { mutableStateOf("") }
+            if (state.phase == Phase.RepWork) key(training.sessionId, state.index) {
+                var reps by rememberSaveable { mutableStateOf(set.entry.target.toString()) }
+                var weight by rememberSaveable {
+                    mutableStateOf(training.suggestedWeight(set.entry.exerciseId)?.let(::weightText).orEmpty())
+                }
+                val previous = training.previousWeightedSet(set)
+                val record = previous ?: training.latestWeightedSet(set.entry.exerciseId)
+                if (record != null) {
+                    Text(stringResource(if (previous != null) R.string.previous_set_weight else R.string.latest_set_weight,
+                        checkNotNull(record.actualReps), weightText(checkNotNull(record.actualWeightKg))))
+                }
                 val count = reps.toIntOrNull()?.takeIf { it > 0 }
                 OutlinedTextField(reps, { reps = it }, singleLine = true,
                     label = { Text(stringResource(R.string.actual_reps)) }, isError = count == null,
@@ -204,3 +212,5 @@ private fun CountdownRing(remainingMillis: Long, elapsedMillis: Long, modifier: 
             style = MaterialTheme.typography.headlineMedium)
     }
 }
+
+private fun weightText(kg: Double): String = java.math.BigDecimal.valueOf(kg).stripTrailingZeros().toPlainString()
