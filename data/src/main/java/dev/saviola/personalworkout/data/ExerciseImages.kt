@@ -18,9 +18,13 @@ class ExerciseImages(private val context: Context) {
     private val directory get() = File(context.filesDir, "exercise-images")
     internal fun file(key: String) = key.takeIf { filename.matches(it) }?.let { File(directory, it) }
 
-    internal fun restore(bytes: ByteArray): String {
-        directory.mkdirs()
-        val target = File(directory, "${UUID.randomUUID()}.png")
+    internal fun restore(bytes: ByteArray, extension: String = "png"): String =
+        writeBytes(directory, bytes, extension)
+
+    private fun writeBytes(destination: File, bytes: ByteArray, extension: String): String {
+        require(extension == "png" || extension == "gif")
+        destination.mkdirs()
+        val target = File(destination, "${UUID.randomUUID()}.$extension")
         try {
             target.outputStream().use { it.write(bytes); it.fd.sync() }
         } catch (e: IOException) {
@@ -46,7 +50,9 @@ class ExerciseImages(private val context: Context) {
         if (!filename.matches(key)) throw IOException("Invalid draft")
         val source = File(drafts, key)
         if (source.length() !in 1..8L * 1024 * 1024) throw IOException("Missing or invalid draft")
-        restore(source.readBytes())
+        val bytes = source.readBytes()
+        if (source.extension == "gif") GifArtwork.validate(bytes)
+        restore(bytes, source.extension)
     }
 
     suspend fun readDraft(key: String): Bitmap? = withContext(Dispatchers.IO) {
@@ -73,6 +79,11 @@ class ExerciseImages(private val context: Context) {
             }
             output.toByteArray()
         } ?: throw IOException("Image unavailable")
+        if (bytes.size >= 3 && bytes[0] == 'G'.code.toByte() && bytes[1] == 'I'.code.toByte() &&
+            bytes[2] == 'F'.code.toByte()) {
+            GifArtwork.validate(bytes)
+            return@withContext writeBytes(destination, bytes, "gif")
+        }
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         if (options.outMimeType !in setOf("image/png", "image/jpeg") ||
@@ -102,6 +113,10 @@ class ExerciseImages(private val context: Context) {
     }
 
     internal companion object {
-        val filename = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.png")
+        val filename = Regex("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.(?:png|gif)")
+        fun mimeType(key: String): String {
+            require(filename.matches(key))
+            return "image/${key.substringAfterLast('.')}"
+        }
     }
 }

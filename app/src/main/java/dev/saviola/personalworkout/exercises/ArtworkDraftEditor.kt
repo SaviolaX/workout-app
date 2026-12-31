@@ -63,7 +63,7 @@ internal fun ArtworkDraftEditor(exercise: ExerciseDefinition, save: suspend (Str
         if (pending != null) CircularProgressIndicator()
         if (error != 0) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
         OutlinedButton(enabled = pending == null && !closing, onClick = {
-            try { picker.launch(arrayOf("image/jpeg", "image/png")) }
+            try { picker.launch(LocalImagePicker.formats) }
             catch (_: ActivityNotFoundException) { error = R.string.image_error }
         }) { Text(stringResource(R.string.choose_image)) }
         Button(enabled = draft != null && pending == null && !closing, onClick = {

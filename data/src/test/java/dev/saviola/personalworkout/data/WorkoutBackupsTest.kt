@@ -40,6 +40,42 @@ class WorkoutBackupsTest {
 
     @After fun close() = db.close()
 
+    @Test fun gifOriginalAndReplacementSurviveRoundTripAndBadInputs() = runBlocking {
+        fun fixture(name: String) = javaClass.getResourceAsStream("/$name")!!.use { it.readBytes() }
+        val still = fixture("red-still.gif")
+        val loop = fixture("red-blue-loop.gif")
+        val uri = android.net.Uri.parse("content://picker/no-extension")
+        val resolver = org.robolectric.Shadows.shadowOf(context.contentResolver)
+        resolver.registerInputStreamSupplier(uri) { still.inputStream() }
+        val original = images.import(uri)
+        store.saveExercise(custom.copy(media = original))
+        resolver.registerInputStreamSupplier(uri) { loop.inputStream() }
+        val draft = images.stage(uri)
+        assertEquals(2, images.readDraft(draft)?.width)
+        store.replaceArtwork(custom.id, null, draft, images)
+        val saved = store.artworkOverrides.first().getValue(custom.id)
+        val exportBytes = export()
+        val preview = backups.preview { exportBytes.inputStream() }
+        assertArrayEquals(still, preview.media[original])
+        assertArrayEquals(loop, preview.media[saved])
+        val records = ByteArrayOutputStream().apply { BackupCodec.write(preview.records, this) }.toByteArray()
+        val corruptFrame = loop.clone().apply { this[lastIndex - 4] = 0xff.toByte() }
+        for (bad in listOf(loop.copyOf(loop.size - 1), corruptFrame, loop.clone().apply { this[7] = 5 })) {
+            resolver.registerInputStreamSupplier(uri) { bad.inputStream() }
+            assertTrue(runCatching { images.stage(uri) }.exceptionOrNull() is java.io.IOException)
+            val zip = archive("records.bin" to records, "images/$original" to still, "images/$saved" to bad)
+            assertTrue(runCatching { backups.preview { zip.inputStream() } }.isFailure)
+            assertEquals(saved, store.artworkOverrides.first()[custom.id])
+        }
+        backups.restore(preview)
+        val restoredOriginal = store.exercises().single { it.id == custom.id }.media!!
+        val override = db.workouts().artwork().single()
+        assertEquals("image/gif", override.mimeType)
+        assertTrue(restoredOriginal.endsWith(".gif") && override.fileKey.endsWith(".gif"))
+        assertArrayEquals(still, images.file(restoredOriginal)!!.readBytes())
+        assertArrayEquals(loop, images.file(override.fileKey)!!.readBytes())
+    }
+
     @Test fun replacementBudgetIncludesRecordsAndCountsSharedMediaOnce() = runBlocking {
         val png = ByteArrayOutputStream().apply {
             Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)

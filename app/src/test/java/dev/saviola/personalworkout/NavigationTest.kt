@@ -361,11 +361,12 @@ class NavigationTest {
         waitFor("Artwork draft")
         ui.onNodeWithText("Artwork draft").performScrollTo().performClick()
         ui.onNodeWithText("Change illustration").performScrollTo().performClick()
-        ui.onNodeWithText("Choose local image (JPEG or PNG)").performClick()
+        ui.onNodeWithText(context.getString(R.string.choose_image)).performClick()
         ui.runOnIdle {
             val activity = org.robolectric.Shadows.shadowOf(ui.activity)
             val request = activity.nextStartedActivityForResult.intent
             org.junit.Assert.assertTrue(request.getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY, false))
+            org.junit.Assert.assertTrue("image/gif" in request.getStringArrayExtra(android.content.Intent.EXTRA_MIME_TYPES)!!)
             activity.receiveResult(request, android.app.Activity.RESULT_OK, android.content.Intent().setData(uri))
         }
         val directory = java.io.File(context.cacheDir, "artwork-drafts")
@@ -401,7 +402,7 @@ class NavigationTest {
         ui.onNodeWithText("Change illustration").performScrollTo().performClick()
         val uri = android.net.Uri.parse("content://picker/new-image")
         org.robolectric.Shadows.shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { bytes.inputStream() }
-        ui.onNodeWithText("Choose local image (JPEG or PNG)").performScrollTo().performClick()
+        ui.onNodeWithText(app.getString(R.string.choose_image)).performScrollTo().performClick()
         ui.runOnIdle {
             val activity = org.robolectric.Shadows.shadowOf(ui.activity)
             val request = activity.nextStartedActivityForResult.intent

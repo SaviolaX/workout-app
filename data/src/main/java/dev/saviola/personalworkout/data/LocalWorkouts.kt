@@ -25,7 +25,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
             try {
                 val removePrevious = db.withTransaction {
                     if (dao.exercise(id) == null || dao.artworkKey(id) != expected) throw ExerciseChangedException()
-                    dao.putArtwork(ArtworkOverride(id, file, "image/png"))
+                    dao.putArtwork(ArtworkOverride(id, file, ExerciseImages.mimeType(file)))
                     WorkoutBackups.checkArtworkBudget(backupRecords(), images)
                     expected != null && !dao.isArtworkReferenced(expected)
                 }

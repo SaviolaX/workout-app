@@ -69,7 +69,7 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
     suspend fun restore(preview: BackupPreview) = withContext(Dispatchers.IO + NonCancellable) {
         val newKeys = mutableMapOf<String, String>()
         val oldKeys = try {
-            for ((key, bytes) in preview.media) newKeys[key] = images.restore(bytes)
+            for ((key, bytes) in preview.media) newKeys[key] = images.restore(bytes, key.substringAfterLast('.'))
             val records = preview.records
             val remapped = records.exercises.map { it.copy(media = it.media?.let(newKeys::getValue)) }
             val overrides = records.overrides.map { it.copy(fileKey = newKeys.getValue(it.fileKey)) }
@@ -104,7 +104,7 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
                 }
                 if (isRecords) records = BackupCodec.read(bytes.inputStream())
                 else {
-                    validateImage(bytes)
+                    validateImage(key, bytes)
                     media[key] = bytes
                 }
             }
@@ -115,7 +115,8 @@ class WorkoutBackups(context: Context, private val store: LocalWorkouts,
         }
     }
 
-    private fun validateImage(bytes: ByteArray) {
+    private fun validateImage(key: String, bytes: ByteArray) {
+        if (ExerciseImages.mimeType(key) == "image/gif") return GifArtwork.validate(bytes)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         // The image importer samples down to at most 1025 px (rounding odd source dimensions).

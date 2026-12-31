@@ -31,10 +31,12 @@ import java.util.UUID
 internal fun IOException.imageErrorMessage(): Int = when (this) {
     is dev.saviola.personalworkout.data.ImageFileTooLargeException -> R.string.image_file_too_large
     is dev.saviola.personalworkout.data.ImageDimensionsExceededException -> R.string.image_dimensions_exceeded
+    is dev.saviola.personalworkout.data.GifDimensionsExceededException -> R.string.gif_dimensions_exceeded
     else -> R.string.image_error
 }
 
 internal object LocalImagePicker : ActivityResultContracts.OpenDocument() {
+    val formats get() = arrayOf("image/jpeg", "image/png", "image/gif")
     override fun createIntent(context: Context, input: Array<String>): Intent =
         super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
 }
@@ -116,7 +118,7 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
             if (selected != null) Text(stringResource(R.string.image_selected))
             else ExercisePicture(original?.media, id)
             if (original == null) TextButton(enabled = !busy, onClick = {
-                try { picker.launch(arrayOf("image/jpeg", "image/png")) }
+                try { picker.launch(LocalImagePicker.formats) }
                 catch (_: android.content.ActivityNotFoundException) { error = R.string.image_error }
             }) { Text(stringResource(R.string.choose_image)) }
             if (selected != null) TextButton(enabled = !busy, onClick = {

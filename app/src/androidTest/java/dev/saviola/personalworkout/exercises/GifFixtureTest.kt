@@ -5,9 +5,15 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Movie
+import android.content.ContentValues
+import android.provider.MediaStore
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.saviola.personalworkout.data.ExerciseImages
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
 
 class GifFixtureTest {
     private fun fixture(name: String) = InstrumentationRegistry.getInstrumentation().context.assets
@@ -21,6 +27,31 @@ class GifFixtureTest {
             assertEquals(2, bitmap.height)
             assertEquals(Color.RED, bitmap.getPixel(1, 1))
             bitmap.recycle()
+        }
+    }
+
+    @Test fun localImportRetainsBothGifFilesAfterSourceRemoval() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val images = ExerciseImages(context)
+        val resolver = context.contentResolver
+        for (name in listOf("red-still.gif", "red-blue-loop.gif")) {
+            val bytes = fixture(name)
+            val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/gif")
+            }))
+            val key = try {
+                checkNotNull(resolver.openOutputStream(uri)).use { it.write(bytes) }
+                images.import(uri)
+            } finally {
+                resolver.delete(uri, null, null)
+            }
+            try {
+                assertArrayEquals(bytes, File(context.filesDir, "exercise-images/$key").readBytes())
+                assertEquals(Color.RED, images.read(key)!!.getPixel(1, 1))
+            } finally {
+                images.remove(key)
+            }
         }
     }
 

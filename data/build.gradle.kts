@@ -15,6 +15,7 @@ android {
     }
     testOptions.unitTests.isIncludeAndroidResources = true
     sourceSets["test"].resources.srcDir("schemas")
+    sourceSets["test"].resources.srcDir("../app/src/androidTest/assets/artwork")
 }
 kotlin { jvmToolchain(17) }
 room { schemaDirectory("$projectDir/schemas") }

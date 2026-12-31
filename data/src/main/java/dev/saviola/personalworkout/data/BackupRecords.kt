@@ -21,7 +21,7 @@ internal data class BackupRecords(
         require(overrides.distinctBy { it.exerciseId }.size == overrides.size)
         for (item in overrides) {
             if (item.exerciseId.startsWith("builtin:") && item.exerciseId !in definitions) throw MissingBundledArtwork()
-            require(item.exerciseId in definitions && item.mimeType == "image/png")
+            require(item.exerciseId in definitions && item.mimeType == ExerciseImages.mimeType(item.fileKey))
         }
         require(programs.distinctBy { it.details.id }.size == programs.size)
         require(sessions.distinctBy { it.details.id }.size == sessions.size)
