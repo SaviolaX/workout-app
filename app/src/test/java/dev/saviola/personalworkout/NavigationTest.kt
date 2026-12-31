@@ -347,6 +347,39 @@ class NavigationTest {
         ui.onNodeWithText(name).assertIsDisplayed()
     }
 
+    @Test fun artworkDraftSurvivesRecreationAndBackDiscardsPrivateCopy() {
+        val context = ui.activity.application
+        val uri = android.net.Uri.parse("content://picker/new-art")
+        val bytes = java.io.ByteArrayOutputStream().apply {
+            android.graphics.Bitmap.createBitmap(5, 7, android.graphics.Bitmap.Config.ARGB_8888)
+                .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        val resolver = org.robolectric.Shadows.shadowOf(context.contentResolver)
+        resolver.registerInputStreamSupplier(uri) { bytes.inputStream() }
+        addExercise("draft", "Artwork draft")
+        tapNavigation("Exercises")
+        waitFor("Artwork draft")
+        ui.onNodeWithText("Artwork draft").performScrollTo().performClick()
+        ui.onNodeWithText("Change illustration").performScrollTo().performClick()
+        ui.onNodeWithText("Choose local image (JPEG or PNG)").performClick()
+        ui.runOnIdle {
+            val activity = org.robolectric.Shadows.shadowOf(ui.activity)
+            val request = activity.nextStartedActivityForResult.intent
+            org.junit.Assert.assertTrue(request.getBooleanExtra(android.content.Intent.EXTRA_LOCAL_ONLY, false))
+            activity.receiveResult(request, android.app.Activity.RESULT_OK, android.content.Intent().setData(uri))
+        }
+        val directory = java.io.File(context.cacheDir, "artwork-drafts")
+        waitFor(context.getString(R.string.image_selected))
+        val draft = directory.listFiles()!!.single()
+        resolver.registerInputStreamSupplier(uri) { throw java.io.FileNotFoundException() }
+        ui.activityRule.scenario.recreate()
+        waitFor(context.getString(R.string.image_selected))
+        org.junit.Assert.assertEquals(7, android.graphics.BitmapFactory.decodeFile(draft.path).height)
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Artwork draft")
+        org.junit.Assert.assertFalse(draft.exists())
+    }
+
     @Test fun discardingPickedImageKeepsOriginalAfterSaving() {
         val app = ui.activity.application as WorkoutApplication
         val key = "${java.util.UUID.randomUUID()}.png"

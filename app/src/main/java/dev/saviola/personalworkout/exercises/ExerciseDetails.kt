@@ -13,7 +13,8 @@ import dev.saviola.personalworkout.designsystem.WorkoutFormCard
 import dev.saviola.personalworkout.domain.ExerciseDefinition
 
 @Composable
-internal fun ExerciseDetails(exercise: ExerciseDefinition, edit: () -> Unit, resetArtwork: suspend (String, String) -> Unit) {
+internal fun ExerciseDetails(exercise: ExerciseDefinition, edit: () -> Unit, changeArtwork: () -> Unit,
+    resetArtwork: suspend (String, String) -> Unit) {
     val builtin = catalog.find { it.id == exercise.id }
     Column(Modifier.padding(vertical = WorkoutSpacing.optionGap),
         verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.screen)) {
@@ -21,6 +22,7 @@ internal fun ExerciseDetails(exercise: ExerciseDefinition, edit: () -> Unit, res
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Box(Modifier.fillMaxWidth().padding(WorkoutSpacing.screen)) { ExercisePicture(exercise.media, exercise.id) }
         }
+        OutlinedButton(onClick = changeArtwork) { Text(stringResource(R.string.change_artwork)) }
         LocalArtworkOverrides.current[exercise.id]?.let { replacement ->
             key(exercise.id, replacement) {
                 ResetArtworkControl(builtin != null || exercise.media != null) { resetArtwork(exercise.id, replacement) }

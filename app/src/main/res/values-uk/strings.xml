@@ -1,4 +1,5 @@
 <resources>
+    <string name="change_artwork">Змінити ілюстрацію</string>
     <string name="backup_local_hint">Програми й історія тренувань зберігаються на цьому пристрої. Експортуйте резервну копію, щоб зберегти їх окремо.</string>
     <string name="app_name">Особисті тренування</string>
     <string name="programs">Програми</string>

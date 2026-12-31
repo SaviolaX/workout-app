@@ -1,4 +1,5 @@
 <resources>
+    <string name="change_artwork">Change illustration</string>
     <string name="backup_local_hint">Programs and workout history are stored on this device. Export a backup to keep a separate copy.</string>
     <string name="app_name">Personal Workout</string>
     <string name="programs">Programs</string>

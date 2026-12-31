@@ -37,7 +37,7 @@ class ExerciseArtworkTest {
         val label = ui.activity.getString(dev.saviola.personalworkout.R.string.restore_artwork)
         ui.activityRule.scenario.onActivity { it.setContent {
             CompositionLocalProvider(LocalArtworkOverrides provides overrides.value) {
-                ExerciseDetails(exercise, edit = {}) { id, key ->
+                ExerciseDetails(exercise, edit = {}, changeArtwork = {}) { id, key ->
                     org.junit.Assert.assertEquals(exercise.id, id)
                     org.junit.Assert.assertEquals("missing.png", key)
                     overrides.value = emptyMap()

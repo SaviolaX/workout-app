@@ -31,7 +31,22 @@ class ExerciseImages(private val context: Context) {
         file(key)?.let { BitmapFactory.decodeFile(it.path) }
     }
 
-    suspend fun import(uri: Uri): String = withContext(Dispatchers.IO) {
+    private val drafts get() = File(context.cacheDir, "artwork-drafts")
+
+    suspend fun stage(uri: Uri): String = writeImage(uri, drafts)
+
+    suspend fun readDraft(key: String): Bitmap? = withContext(Dispatchers.IO) {
+        if (filename.matches(key)) BitmapFactory.decodeFile(File(drafts, key).path) else null
+    }
+
+    suspend fun discardDraft(key: String) = withContext(Dispatchers.IO) {
+        if (filename.matches(key)) File(drafts, key).delete()
+        Unit
+    }
+
+    suspend fun import(uri: Uri): String = writeImage(uri, directory)
+
+    private suspend fun writeImage(uri: Uri, destination: File): String = withContext(Dispatchers.IO) {
         if (uri.scheme != "content" || uri.authority == null) throw IOException("Expected picker URI")
         val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
             val output = java.io.ByteArrayOutputStream()
@@ -52,9 +67,9 @@ class ExerciseImages(private val context: Context) {
         options.inSampleSize = 1
         while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 1024) options.inSampleSize *= 2
         val image = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: throw IOException("Invalid image")
-        val target = File(directory, "${UUID.randomUUID()}.png")
+        val target = File(destination, "${UUID.randomUUID()}.png")
         try {
-            directory.mkdirs()
+            destination.mkdirs()
             target.outputStream().use {
                 if (!image.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("Image write failed")
             }

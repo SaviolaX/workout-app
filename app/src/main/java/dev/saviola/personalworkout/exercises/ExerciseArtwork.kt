@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 internal sealed interface ArtworkSource {
     data class Bundled(val resource: Int) : ArtworkSource
     data class PrivateFile(val key: String) : ArtworkSource
+    data class Draft(val key: String) : ArtworkSource
 }
 
 internal val LocalArtworkOverrides = compositionLocalOf<Map<String, String>> { emptyMap() }
@@ -38,15 +39,16 @@ internal fun ExerciseThumbnail(exerciseId: String, media: String?) =
     ExerciseArtwork(exerciseId, media, thumbnail = true)
 
 @Composable
-internal fun ExercisePicture(key: String?, exerciseId: String) =
-    ExerciseArtwork(exerciseId, key, thumbnail = false)
+internal fun ExercisePicture(key: String?, exerciseId: String, draft: String? = null) =
+    ExerciseArtwork(exerciseId, key, thumbnail = false, draft = draft)
 
 @Composable
-private fun ExerciseArtwork(exerciseId: String, media: String?, thumbnail: Boolean) {
+private fun ExerciseArtwork(exerciseId: String, media: String?, thumbnail: Boolean, draft: String? = null) {
     val context = LocalContext.current
     val modifier = if (thumbnail) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(180.dp)
     BoxWithConstraints(modifier) {
-        val sources = artworkSources(exerciseId, media, LocalArtworkOverrides.current[exerciseId])
+        val sources = if (draft == null) artworkSources(exerciseId, media, LocalArtworkOverrides.current[exerciseId])
+            else listOf(ArtworkSource.Draft(draft))
         key(context, exerciseId, sources, constraints.maxWidth, constraints.maxHeight, thumbnail) {
             val bitmap by produceState<Bitmap?>(null) {
                 value = withContext(Dispatchers.IO) {
@@ -55,6 +57,7 @@ private fun ExerciseArtwork(exerciseId: String, media: String?, thumbnail: Boole
                             is ArtworkSource.Bundled -> BitmapFactory.decodeResource(context.resources, source.resource,
                                 BitmapFactory.Options().apply { inSampleSize = if (thumbnail) 2 else 1 })
                             is ArtworkSource.PrivateFile -> ExerciseImages(context).read(source.key)
+                            is ArtworkSource.Draft -> ExerciseImages(context).readDraft(source.key)
                         }
                     }
                 }

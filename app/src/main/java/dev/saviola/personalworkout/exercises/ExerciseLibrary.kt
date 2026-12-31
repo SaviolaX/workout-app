@@ -56,11 +56,16 @@ internal fun ExerciseLibrary(filters: ExerciseFilters, load: suspend () -> List<
     val browserState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val detail = exercises.find { it.id == selected && !it.archived }
     var editing by rememberSaveable { mutableStateOf(false) }
+    var editingArtwork by rememberSaveable { mutableStateOf(false) }
     fun refreshed() {
         editing = false
         selected = null
         records = null
         attempt++
+    }
+    if (editingArtwork && detail != null) {
+        ArtworkDraftEditor(detail) { editingArtwork = false }
+        return
     }
     if (editing) {
         CustomExerciseEditor(detail, save, ::refreshed) { editing = false }
@@ -71,7 +76,7 @@ internal fun ExerciseLibrary(filters: ExerciseFilters, load: suspend () -> List<
         ExerciseBrowser(exercises, filters = filters, expandedId = selected,
             onOpen = { selected = if (selected == it) null else it },
             create = { selected = null; editing = true },
-            details = { if (detail != null) ExerciseDetails(detail, edit = { editing = true }, resetArtwork) })
+            details = { if (detail != null) ExerciseDetails(detail, { editing = true }, { editingArtwork = true }, resetArtwork) })
     }
 }
 
