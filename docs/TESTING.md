@@ -4,6 +4,8 @@ The 0.5.0 release was checked with domain tests, Room migration and persistence 
 
 ## Required layers
 
+`ArtworkTransferTest` uses two newly installed disposable API 30 builds (application ID suffixes `.artsource.testbuild` and `.artrestore.testbuild`). Run `#exportAfterTwoReplacements` on the source. Copy only `cache/artwork-transfer.zip` between the packages with `adb exec-out run-as`, `adb push` to `/data/local/tmp`, and `run-as` on the destination; compare file hashes. Run `#restoreOnFreshInstall`, force-stop the destination, then run `#reopenedInstallCanResetBothToOriginals`. Each separate instrumentation invocation must report `OK (1 test)`. Use fresh QA installations for another run.
+
 `OfflineManifestTest` reads AGP's merged **application** manifest (the unit-test harness manifest is a different file), checking updater Internet permission and the explicit cleartext prohibition. Navigation tests run offline with a failing release source. `UpdateChecksTest` exercises stable selection by installed code, malformed metadata, server backoff, manual retry, persisted interval and opt-out without network access. See M0.16 in the [plan](../PLAN.md) for the completed 0.3.1 → 0.4.0 device checks and [Releases](RELEASES.md) for the procedure.
 
 `ApkDownloadTest` uses offline streams and archive identity fixtures to test bounded transfers, cancellation, cleanup, digest and identity mismatches. Actual platform parsing and installation of a newer same-key release are part of device acceptance.
