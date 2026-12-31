@@ -80,6 +80,7 @@ internal fun WorkoutApp(
     loadExercises: suspend () -> List<ExerciseDefinition>,
     saveExercise: suspend (ExerciseDefinition?, ExerciseDefinition) -> Unit,
     resetArtwork: suspend (String, String) -> Unit,
+    replaceArtwork: suspend (String, String?, String) -> Unit,
     programs: ProgramRepository,
     sessionLog: suspend () -> List<SessionDetails>,
     session: suspend (String) -> SessionRecord?,
@@ -188,7 +189,7 @@ internal fun WorkoutApp(
                 if (destination == Destination.Settings) {
                     AppearanceControls(theme, language, onTheme, onLanguage, cueControls, backupControls, updateControls)
                 } else if (destination == Destination.Exercises) {
-                    ExerciseLibrary(exerciseFilters, loadExercises, saveExercise, resetArtwork)
+                    ExerciseLibrary(exerciseFilters, loadExercises, saveExercise, resetArtwork, replaceArtwork)
                 } else if (destination == Destination.Home || destination == Destination.Create) {
                     if (destination == Destination.Create) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {

@@ -22,12 +22,14 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 @Composable
-internal fun ArtworkDraftEditor(exercise: ExerciseDefinition, close: () -> Unit) {
+internal fun ArtworkDraftEditor(exercise: ExerciseDefinition, save: suspend (String, String?, String) -> Unit, close: () -> Unit) {
     val context = LocalContext.current.applicationContext
     val images = remember(context) { ExerciseImages(context) }
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
     var pending by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var error by rememberSaveable { mutableStateOf(false) }
+    val currentKey = LocalArtworkOverrides.current[exercise.id]
+    val expected = rememberSaveable { currentKey.orEmpty() }
+    var error by rememberSaveable { mutableIntStateOf(0) }
     var closing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(LocalImagePicker) { uri ->
@@ -38,10 +40,10 @@ internal fun ArtworkDraftEditor(exercise: ExerciseDefinition, close: () -> Unit)
         try {
             val previous = draft
             draft = images.stage(uri)
-            error = false
+            error = 0
             previous?.let { withContext(NonCancellable) { images.discardDraft(it) } }
-        } catch (_: IOException) { error = true }
-        catch (_: SecurityException) { error = true }
+        } catch (_: IOException) { error = R.string.image_error }
+        catch (_: SecurityException) { error = R.string.image_error }
         pending = null
     }
     fun cancel() {
@@ -59,11 +61,25 @@ internal fun ArtworkDraftEditor(exercise: ExerciseDefinition, close: () -> Unit)
         ExercisePicture(exercise.media, exercise.id, draft)
         if (draft != null) Text(stringResource(R.string.image_selected))
         if (pending != null) CircularProgressIndicator()
-        if (error) Text(stringResource(R.string.image_error), color = MaterialTheme.colorScheme.error)
+        if (error != 0) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
         OutlinedButton(enabled = pending == null && !closing, onClick = {
             try { picker.launch(arrayOf("image/jpeg", "image/png")) }
-            catch (_: ActivityNotFoundException) { error = true }
+            catch (_: ActivityNotFoundException) { error = R.string.image_error }
         }) { Text(stringResource(R.string.choose_image)) }
+        Button(enabled = draft != null && pending == null && !closing, onClick = {
+            val key = draft ?: return@Button
+            if (closing) return@Button
+            closing = true
+            scope.launch {
+                try {
+                    save(exercise.id, expected.ifEmpty { null }, key)
+                    close()
+                } catch (_: IOException) { error = R.string.image_error }
+                catch (_: dev.saviola.personalworkout.data.ExerciseChangedException) { error = R.string.exercise_changed }
+                catch (_: android.database.sqlite.SQLiteException) { error = R.string.library_error }
+                finally { closing = false }
+            }
+        }) { Text(stringResource(R.string.save)) }
         TextButton(enabled = !closing, onClick = ::cancel) { Text(stringResource(R.string.cancel_edit)) }
     }
 }

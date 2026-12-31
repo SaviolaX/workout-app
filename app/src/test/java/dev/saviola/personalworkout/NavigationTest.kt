@@ -380,7 +380,7 @@ class NavigationTest {
         org.junit.Assert.assertFalse(draft.exists())
     }
 
-    @Test fun discardingPickedImageKeepsOriginalAfterSaving() {
+    @Test fun replacingArtworkThenEditingMetadataPreservesOriginal() {
         val app = ui.activity.application as WorkoutApplication
         val key = "${java.util.UUID.randomUUID()}.png"
         val file = java.io.File(app.filesDir, "exercise-images/$key")
@@ -398,19 +398,25 @@ class NavigationTest {
         tapNavigation("Exercises")
         waitFor("Saved photo")
         ui.onNodeWithText("Saved photo").performClick()
-        ui.onNodeWithText("Edit").performScrollTo().performClick()
+        ui.onNodeWithText("Change illustration").performScrollTo().performClick()
+        val uri = android.net.Uri.parse("content://picker/new-image")
+        org.robolectric.Shadows.shadowOf(app.contentResolver).registerInputStreamSupplier(uri) { bytes.inputStream() }
         ui.onNodeWithText("Choose local image (JPEG or PNG)").performScrollTo().performClick()
         ui.runOnIdle {
             val activity = org.robolectric.Shadows.shadowOf(ui.activity)
             val request = activity.nextStartedActivityForResult.intent
             activity.receiveResult(request, android.app.Activity.RESULT_OK,
-                android.content.Intent().setData(android.net.Uri.parse("content://picker/new-image")))
+                android.content.Intent().setData(uri))
         }
+        waitFor(app.getString(R.string.image_selected))
         ui.activityRule.scenario.recreate()
-        waitFor("Discard selected image")
-        ui.onNodeWithText("Discard selected image").performScrollTo().performClick()
+        waitFor("Save")
+        ui.onNodeWithText("Save").performClick()
+        waitFor("Edit")
+        ui.onNodeWithText("Edit").performScrollTo().performClick()
+        ui.onNodeWithText("Exercise name").performTextReplacement("Updated photo")
         ui.onNodeWithText("Save exercise").performScrollTo().performClick()
-        waitFor("Saved photo")
+        waitFor("Updated photo")
         org.junit.Assert.assertEquals(key, runBlocking { app.workouts.exercises().single { it.id == exercise.id }.media })
         org.junit.Assert.assertArrayEquals(bytes, file.readBytes())
     }

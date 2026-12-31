@@ -47,7 +47,6 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
     var timed by rememberSaveable { mutableStateOf(original?.supportsTime ?: true) }
     var reps by rememberSaveable { mutableStateOf(original?.supportsReps ?: true) }
     var hold by rememberSaveable { mutableStateOf(original?.isStatic ?: false) }
-    var media by rememberSaveable { mutableStateOf(original?.media) }
     var selected by rememberSaveable { mutableStateOf<Uri?>(null) }
     var archive by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableIntStateOf(0) }
@@ -59,8 +58,8 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
         if (busy) return
         busy = true
         val definition = ExerciseDefinition(id, name.trim(), instructions.trim(), category, equipment,
-            hold, timed, reps, media, archived)
-        val source = selected
+            hold, timed, reps, original?.media, archived)
+        val source = selected.takeIf { original == null }
         scope.launch {
             try {
                 withContext(NonCancellable) {
@@ -71,7 +70,6 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
                         val updated = definition.copy(media = imported ?: definition.media)
                         save(original, updated)
                         committed = true
-                        original?.media?.takeIf { it != updated.media }?.let { images.remove(it) }
                     } finally {
                         if (!committed && imported != null) images.remove(imported)
                     }
@@ -110,17 +108,14 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
         }
         WorkoutFormCard {
             if (selected != null) Text(stringResource(R.string.image_selected))
-            else ExercisePicture(media, id)
-            TextButton(enabled = !busy, onClick = {
+            else ExercisePicture(original?.media, id)
+            if (original == null) TextButton(enabled = !busy, onClick = {
                 try { picker.launch(arrayOf("image/jpeg", "image/png")) }
                 catch (_: android.content.ActivityNotFoundException) { error = R.string.image_error }
             }) { Text(stringResource(R.string.choose_image)) }
             if (selected != null) TextButton(enabled = !busy, onClick = {
                 selected = null; error = 0
             }) { Text(stringResource(R.string.discard_image_selection)) }
-            else if (media != null) TextButton(enabled = !busy, onClick = {
-                media = null; error = 0
-            }) { Text(stringResource(R.string.remove_image)) }
         }
         if (error != 0) Text(stringResource(error), color = MaterialTheme.colorScheme.error)
         WorkoutSaveButton(stringResource(R.string.save_exercise), { submit(false) }, Modifier.fillMaxWidth(), enabled = valid && !busy)

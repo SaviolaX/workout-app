@@ -33,7 +33,18 @@ class ExerciseImages(private val context: Context) {
 
     private val drafts get() = File(context.cacheDir, "artwork-drafts")
 
-    suspend fun stage(uri: Uri): String = writeImage(uri, drafts)
+    suspend fun stage(uri: Uri): String = withContext(Dispatchers.IO) {
+        val cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+        drafts.listFiles()?.filter { filename.matches(it.name) && it.lastModified() < cutoff }?.forEach { it.delete() }
+        writeImage(uri, drafts)
+    }
+
+    internal suspend fun copyDraft(key: String): String = withContext(Dispatchers.IO) {
+        if (!filename.matches(key)) throw IOException("Invalid draft")
+        val source = File(drafts, key)
+        if (source.length() !in 1..8L * 1024 * 1024) throw IOException("Missing or invalid draft")
+        restore(source.readBytes())
+    }
 
     suspend fun readDraft(key: String): Bitmap? = withContext(Dispatchers.IO) {
         if (filename.matches(key)) BitmapFactory.decodeFile(File(drafts, key).path) else null

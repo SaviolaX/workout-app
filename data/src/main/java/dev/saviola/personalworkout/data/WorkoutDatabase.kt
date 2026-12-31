@@ -51,6 +51,8 @@ internal data class InstalledProgram(val id: String)
 @Dao
 internal interface WorkoutDao {
     @Upsert suspend fun putArtwork(row: ArtworkOverride)
+    @Query("SELECT fileKey FROM artwork_overrides WHERE exerciseId = :id")
+    suspend fun artworkKey(id: String): String?
     @Query("SELECT * FROM artwork_overrides ORDER BY exerciseId") suspend fun artwork(): List<ArtworkOverride>
     @Query("SELECT * FROM artwork_overrides ORDER BY exerciseId")
     fun observeArtwork(): kotlinx.coroutines.flow.Flow<List<ArtworkOverride>>

@@ -18,6 +18,24 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     private val dao = db.workouts()
     val artworkOverrides = dao.observeArtwork().map { rows -> rows.associate { it.exerciseId to it.fileKey } }
 
+    suspend fun replaceArtwork(id: String, expected: String?, draft: String, images: ExerciseImages) =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+            val file = images.copyDraft(draft)
+            var committed = false
+            try {
+                val removePrevious = db.withTransaction {
+                    if (dao.exercise(id) == null || dao.artworkKey(id) != expected) throw ExerciseChangedException()
+                    dao.putArtwork(ArtworkOverride(id, file, "image/png"))
+                    expected != null && !dao.isArtworkReferenced(expected)
+                }
+                committed = true
+                if (expected != null && removePrevious) images.remove(expected)
+                images.discardDraft(draft)
+            } finally {
+                if (!committed) images.remove(file)
+            }
+        }
+
     suspend fun resetArtwork(id: String, expected: String, images: ExerciseImages) =
         kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
             val unused = db.withTransaction {

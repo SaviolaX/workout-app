@@ -141,6 +141,9 @@ class MainActivity : AppCompatActivity() {
                         app.loadCatalog(resources)
                     },
                     saveExercise = (application as WorkoutApplication).workouts::saveCustomExercise,
+                    replaceArtwork = { id, expected, draft ->
+                        app.workouts.replaceArtwork(id, expected, draft, dev.saviola.personalworkout.data.ExerciseImages(app))
+                    },
                     resetArtwork = { id, key ->
                         app.workouts.resetArtwork(id, key, dev.saviola.personalworkout.data.ExerciseImages(app))
                     },

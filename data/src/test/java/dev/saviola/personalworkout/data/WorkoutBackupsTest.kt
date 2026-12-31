@@ -40,6 +40,36 @@ class WorkoutBackupsTest {
 
     @After fun close() = db.close()
 
+    @Test fun stagedReplacementCommitsOnceAndStaleSaveRollsBack() = runBlocking {
+        val uri = android.net.Uri.parse("content://picker/photo")
+        val bytes = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        org.robolectric.Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { bytes.inputStream() }
+        val original = images.restore(bytes)
+        store.saveExercise(custom.copy(media = original))
+        store.saveExercise(builtin)
+        val directory = images.file(original)!!.parentFile!!
+        for (exercise in listOf(custom, builtin)) {
+            val first = images.stage(uri)
+            store.replaceArtwork(exercise.id, null, first, images)
+            assertNull(images.readDraft(first))
+            val saved = store.artworkOverrides.first().getValue(exercise.id)
+            val second = images.stage(uri)
+            val files = directory.list()!!.toSet()
+            assertTrue(runCatching { store.replaceArtwork(exercise.id, null, second, images) }.exceptionOrNull() is ExerciseChangedException)
+            assertEquals(files, directory.list()!!.toSet())
+            assertNotNull(images.readDraft(second))
+            store.replaceArtwork(exercise.id, saved, second, images)
+            assertFalse(images.file(saved)!!.exists())
+            val replacement = store.artworkOverrides.first().getValue(exercise.id)
+            assertEquals(8, images.read(replacement)?.width)
+            store.resetArtwork(exercise.id, replacement, images)
+            assertEquals(setOf(original), directory.list()!!.toSet())
+        }
+        assertArrayEquals(bytes, images.file(original)!!.readBytes())
+    }
+
     @Test fun resetOnlyRemovesTheExpectedUnreferencedReplacement() = runBlocking {
         val original = images.restore(byteArrayOf(1))
         val shared = images.restore(byteArrayOf(2))
