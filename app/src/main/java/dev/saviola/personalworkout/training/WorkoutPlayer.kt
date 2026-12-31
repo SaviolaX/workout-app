@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -18,6 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -80,7 +84,7 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
     fun send(action: PlayerAction) = training.dispatch(engine, state.revision, action)
     val scroll = key(state.phase, state.index) { rememberScrollState() }
     val screenModifier = if (engine.phaseDeadlineMillis != null) Modifier.keepScreenOn() else Modifier
-    Column(screenModifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+    Column(screenModifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding()) {
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(WorkoutSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) body@{
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -156,10 +160,26 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                         checkNotNull(record.actualReps), weightText(checkNotNull(record.actualWeightKg))))
                 }
                 val count = reps.toIntOrNull()?.takeIf { it > 0 }
-                OutlinedTextField(reps, { reps = it }, singleLine = true,
-                    label = { Text(stringResource(R.string.actual_reps)) }, isError = count == null,
-                    supportingText = if (count == null) {{ Text(stringResource(R.string.invalid_actual_reps)) }} else null)
-                OutlinedTextField(weight, { weight = it }, singleLine = true, label = { Text(stringResource(R.string.actual_weight)) })
+                StepperField(R.string.decrease_reps, R.string.increase_reps, onStep = { direction ->
+                    val current = reps.toIntOrNull()?.toLong() ?: 0L
+                    reps = (current + direction).coerceIn(1L, Int.MAX_VALUE.toLong()).toString()
+                }) { field ->
+                    OutlinedTextField(reps, { reps = it }, field, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        label = { Text(stringResource(R.string.actual_reps)) }, isError = count == null,
+                        supportingText = if (count == null) {{ Text(stringResource(R.string.invalid_actual_reps)) }} else null)
+                }
+                StepperField(R.string.decrease_weight, R.string.increase_weight, onStep = { direction ->
+                    val kg = weight.replace(',', '.').toDoubleOrNull() ?: 0.0
+                    if (kg.isFinite()) {
+                        val adjusted = java.math.BigDecimal.valueOf(kg) + java.math.BigDecimal.valueOf(direction * 5L, 1)
+                        weight = adjusted.max(java.math.BigDecimal.ZERO).stripTrailingZeros().toPlainString()
+                    }
+                }) { field ->
+                    OutlinedTextField(weight, { weight = it }, field, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        label = { Text(stringResource(R.string.actual_weight)) })
+                }
                 val kg = weight.replace(',', '.').toDoubleOrNull()
                 Button(enabled = !state.paused && count != null &&
                     (weight.isBlank() || (kg != null && kg.isFinite() && kg >= 0)),
@@ -214,3 +234,20 @@ private fun CountdownRing(remainingMillis: Long, elapsedMillis: Long, modifier: 
 }
 
 private fun weightText(kg: Double): String = java.math.BigDecimal.valueOf(kg).stripTrailingZeros().toPlainString()
+
+@Composable
+private fun StepperField(decrease: Int, increase: Int, onStep: (Int) -> Unit,
+    field: @Composable (Modifier) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StepButton("−", stringResource(decrease)) { onStep(-1) }
+        field(Modifier.weight(1f))
+        StepButton("+", stringResource(increase)) { onStep(1) }
+    }
+}
+
+@Composable
+private fun StepButton(symbol: String, label: String, click: () -> Unit) {
+    IconButton(onClick = click, modifier = Modifier.size(48.dp).semantics { contentDescription = label }) {
+        Text(symbol, style = MaterialTheme.typography.titleLarge)
+    }
+}

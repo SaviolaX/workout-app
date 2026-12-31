@@ -41,6 +41,10 @@
     <string name="previous_set_weight">Last time · %1$d × %2$s kg</string>
     <string name="latest_set_weight">Latest record · %1$d × %2$s kg</string>
     <string name="confirm_set">Confirm set</string>
+    <string name="decrease_reps">Subtract one repetition</string>
+    <string name="increase_reps">Add one repetition</string>
+    <string name="decrease_weight">Subtract 0.5 kg</string>
+    <string name="increase_weight">Add 0.5 kg</string>
     <string name="player_pause">Pause</string>
     <string name="player_resume">Resume</string>
     <string name="player_skip">Skip</string>

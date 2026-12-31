@@ -30,6 +30,7 @@ Follow the owner's local [WORKOUT_SPEC.md](WORKOUT_SPEC.md) in order; apply sect
     - [x] **Background and restore acceptance.** On API 27 and 30, `AnimatedArtworkRestoreTest` exported, removed and restored GIF and WebP, then verified identical bytes and changing frames after force-stop, after foregrounding, and a still image after JPEG replacement. Both initially kept decoding in the background; lifecycle-bound release fixed both. Both transfer invocations and all four `ExerciseArtworkTest` cases passed on each emulator. Full offline builds, unit tests and lint passed.
 - [ ] **D1 → D2 → D3 → D4** — Player improvements.
   - [x] **D1 — Remember confirmed weights.** Suggestions and previous results use stable IDs and positive confirmed reps. `WeightMemoryTest` passed both invocations on API 30, including A 8 → B 5 → A 8 after force-stop, explicit zero, clearing across recreation, skipping and a different program. Full offline builds, unit tests and lint passed.
+  - [x] **D2 — One-handed repetition controls.** The player supports direct numeric input and labeled 48 dp buttons for ±1 rep and ±0.5 kg. On a 360 dp API 30 emulator `RepControlsTest` verified both lower bounds, ten consecutive taps, 7,5 + 0.5 = 8 and confirming with the IME open. Both `WeightMemoryTest` invocations and the full offline build/test/lint gate passed.
 - [ ] **E1 → E2 → E3** — Navigation, Home and duration (UI.6.7).
 - [ ] **F1 → F2 → F3** — History (UI.6.8–11), progress and templates.
 - [ ] **G1 → G2 → G3 → G4 → G5** — Optional offline features in specification order.

@@ -38,6 +38,10 @@
     <string name="actual_reps">Виконано повторень</string>
     <string name="invalid_actual_reps">Введіть хоча б 1 повторення або пропустіть підхід.</string>
     <string name="actual_weight">Фактична вага (кг, необов’язково)</string>
+    <string name="decrease_reps">Зменшити на одне повторення</string>
+    <string name="increase_reps">Додати одне повторення</string>
+    <string name="decrease_weight">Зменшити вагу на 0,5 кг</string>
+    <string name="increase_weight">Додати 0,5 кг</string>
     <string name="previous_set_weight">Минулого разу · %1$d × %2$s кг</string>
     <string name="latest_set_weight">Останній запис · %1$d × %2$s кг</string>
     <string name="confirm_set">Підтвердити підхід</string>
