@@ -56,4 +56,4 @@ For local animation experiments, the owner supplied [five test samples](../desig
 
 Training signals are configurable. Spoken guidance announces workout transitions independently of the short tone and vibration. It uses an installed offline Android voice; when speech is unavailable, the player explains why and its visual controls remain usable.
 
-To replace exercise artwork on develop, open **Exercises → exercise → Change illustration**, choose a local JPEG or PNG, check the preview and tap **Save**. Back or Cancel keeps the saved picture. **Restore original illustration** returns to the bundled or personal original after confirmation; a personal exercise without an original returns to the placeholder.
+To replace exercise artwork on develop, open **Exercises → exercise → Change illustration**, choose a local JPEG, PNG, GIF or WebP, check the preview and tap **Save**. Back or Cancel keeps the saved picture. **Restore original illustration** returns to the bundled or personal original after confirmation; a personal exercise without an original returns to the placeholder.

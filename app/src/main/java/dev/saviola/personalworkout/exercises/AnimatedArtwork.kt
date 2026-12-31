@@ -18,12 +18,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.repeatOnLifecycle
 import dev.saviola.personalworkout.R
 import com.github.penfeizhou.animation.gif.GifDrawable
 import com.github.penfeizhou.animation.webp.WebPDrawable
 import com.github.penfeizhou.animation.loader.ByteBufferLoader
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -62,21 +63,27 @@ private fun legacyPlayback(file: File): ArtworkPlayback? {
 @Composable
 internal fun AnimatedArtwork(file: File, workoutPaused: Boolean, poster: @Composable () -> Unit) {
     var motionPaused by rememberSaveable(file.path) { mutableStateOf(false) }
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    if (!lifecycle.isAtLeast(Lifecycle.State.STARTED)) return poster()
-    val decoded by produceState<ArtworkPlayback?>(null, file) {
-        value = withContext(Dispatchers.IO) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val decoded by produceState<ArtworkPlayback?>(null, file, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val playback = withContext(Dispatchers.IO) {
+                try {
+                    if (Build.VERSION.SDK_INT >= 28) platformPlayback(file) else legacyPlayback(file)
+                } catch (_: IOException) {
+                    null // Keep the already decoded poster.
+                }
+            } ?: return@repeatOnLifecycle
+            value = playback
             try {
-                if (Build.VERSION.SDK_INT >= 28) platformPlayback(file) else legacyPlayback(file)
-            } catch (_: IOException) {
-                null // Keep the already decoded poster.
+                awaitCancellation()
+            } finally {
+                playback.release()
+                (playback.drawable.callback as? ImageView)?.setImageDrawable(null)
+                value = null
             }
         }
     }
     val animation = decoded ?: return poster()
-    DisposableEffect(animation) {
-        onDispose { animation.release() }
-    }
     Box(Modifier.fillMaxSize()) {
         val enabled = !motionPaused && !workoutPaused
         var played by remember(animation) { mutableStateOf(false) }
