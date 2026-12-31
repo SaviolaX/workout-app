@@ -42,7 +42,7 @@ internal fun ArtworkDraftEditor(exercise: ExerciseDefinition, save: suspend (Str
             draft = images.stage(uri)
             error = 0
             previous?.let { withContext(NonCancellable) { images.discardDraft(it) } }
-        } catch (_: IOException) { error = R.string.image_error }
+        } catch (failure: IOException) { error = failure.imageErrorMessage() }
         catch (_: SecurityException) { error = R.string.image_error }
         pending = null
     }

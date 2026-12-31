@@ -28,6 +28,12 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
 
+internal fun IOException.imageErrorMessage(): Int = when (this) {
+    is dev.saviola.personalworkout.data.ImageFileTooLargeException -> R.string.image_file_too_large
+    is dev.saviola.personalworkout.data.ImageDimensionsExceededException -> R.string.image_dimensions_exceeded
+    else -> R.string.image_error
+}
+
 internal object LocalImagePicker : ActivityResultContracts.OpenDocument() {
     override fun createIntent(context: Context, input: Array<String>): Intent =
         super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
@@ -75,7 +81,7 @@ internal fun CustomExerciseEditor(original: ExerciseDefinition?, save: suspend (
                     }
                 }
                 done()
-            } catch (_: IOException) { error = R.string.image_error }
+            } catch (failure: IOException) { error = failure.imageErrorMessage() }
             catch (_: SecurityException) { error = R.string.image_error }
             catch (_: SQLiteException) { error = R.string.library_error }
             catch (_: dev.saviola.personalworkout.data.ExerciseChangedException) { error = R.string.exercise_changed }

@@ -10,6 +10,9 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
+class ImageFileTooLargeException : IOException("Image exceeds 8 MiB")
+class ImageDimensionsExceededException : IOException("Image exceeds the still image dimension limit")
+
 /** Only generated filenames are stored in Room. No URI grant is needed after import. */
 class ExerciseImages(private val context: Context) {
     private val directory get() = File(context.filesDir, "exercise-images")
@@ -65,7 +68,7 @@ class ExerciseImages(private val context: Context) {
             while (true) {
                 val count = input.read(buffer)
                 if (count < 0) break
-                if (output.size() + count > 8 * 1024 * 1024) throw IOException("Image too large")
+                if (output.size() + count > 8 * 1024 * 1024) throw ImageFileTooLargeException()
                 output.write(buffer, 0, count)
             }
             output.toByteArray()
@@ -73,7 +76,8 @@ class ExerciseImages(private val context: Context) {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
         if (options.outMimeType !in setOf("image/png", "image/jpeg") ||
-            options.outWidth !in 1..16384 || options.outHeight !in 1..16384) throw IOException("Invalid image")
+            options.outWidth <= 0 || options.outHeight <= 0) throw IOException("Invalid image")
+        if (maxOf(options.outWidth, options.outHeight) > 16384) throw ImageDimensionsExceededException()
         options.inJustDecodeBounds = false
         options.inSampleSize = 1
         while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 1024) options.inSampleSize *= 2

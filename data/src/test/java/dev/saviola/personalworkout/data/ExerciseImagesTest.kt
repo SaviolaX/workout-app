@@ -39,9 +39,14 @@ class ExerciseImagesTest {
     }
 
     @Test fun corruptAndOversizedInputRejected() = runBlocking {
-        for (bytes in listOf(byteArrayOf(1, 2), ByteArray(8 * 1024 * 1024 + 1))) {
-            resolver.registerInputStreamSupplier(uri) { bytes.inputStream() }
-            assertTrue(runCatching { images.import(uri) }.exceptionOrNull() is IOException)
-        }
+        resolver.registerInputStreamSupplier(uri) { byteArrayOf(1, 2).inputStream() }
+        assertEquals(IOException::class.java, runCatching { images.import(uri) }.exceptionOrNull()?.javaClass)
+        resolver.registerInputStreamSupplier(uri) { ByteArray(8 * 1024 * 1024 + 1).inputStream() }
+        assertTrue(runCatching { images.import(uri) }.exceptionOrNull() is ImageFileTooLargeException)
+        val wide = ByteArrayOutputStream().apply {
+            Bitmap.createBitmap(16385, 1, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        resolver.registerInputStreamSupplier(uri) { wide.inputStream() }
+        assertTrue(runCatching { images.stage(uri) }.exceptionOrNull() is ImageDimensionsExceededException)
     }
 }

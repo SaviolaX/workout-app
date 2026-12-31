@@ -1,4 +1,6 @@
 <resources>
+    <string name="image_file_too_large">Файл завеликий. Виберіть зображення розміром до 8 МіБ.</string>
+    <string name="image_dimensions_exceeded">Зображення надто широке або високе. Виберіть JPEG або PNG, у якому жодна сторона не перевищує 16384 пікселі.</string>
     <string name="artwork_backup_limit">Заміна перевищить межі резервної копії: до 8 МіБ на зображення або файл записів, 32 МіБ загалом і до 1024 зображень. Збережена ілюстрація не змінилася.</string>
     <string name="discard_image_selection">Скасувати вибір зображення</string>
     <string name="restore_artwork">Відновити оригінал</string>
