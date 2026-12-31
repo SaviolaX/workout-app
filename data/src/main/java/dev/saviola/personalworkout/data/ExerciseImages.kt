@@ -40,6 +40,12 @@ class ExerciseImages(private val context: Context) {
 
     private val drafts get() = File(context.cacheDir, "artwork-drafts")
 
+    /** A private decoder source; saved images and drafts never share a directory. */
+    fun animationFile(key: String, draft: Boolean): File? {
+        if (!filename.matches(key) || key.endsWith(".png")) return null
+        return File(if (draft) drafts else directory, key)
+    }
+
     suspend fun stage(uri: Uri): String = withContext(Dispatchers.IO) {
         val cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
         drafts.listFiles()?.filter { filename.matches(it.name) && it.lastModified() < cutoff }?.forEach { it.delete() }

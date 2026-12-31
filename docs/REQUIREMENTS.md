@@ -14,7 +14,7 @@ Personal Workout is a native Android application for one user. It must create an
 - Fields: stable ID, name and instructions, category, equipment, movement/static type, supported execution modes and local media. Browse/search by localized name and filter by category/equipment.
 - Use original or appropriately licensed local still images with a neutral fallback. Personal exercises can have the same name or movement as an existing exercise. Import chosen PNG/JPEG images into private storage; preserve them in local backups and never modify the source file.
 - A personal exercise image must still work after the source moves or is deleted. Remove its previous private copy only after a successful replacement and only if no reference needs it. Cancelling or failing to save keeps the previous image.
-- On develop, open an exercise, select **Change illustration**, choose a local JPEG, PNG, GIF or WebP, then save the preview. GIF and WebP files up to 1024 pixels per side and 8 MiB retain their frames through backup and restore. The current UI displays their poster; animated playback is tracked in C3b.
+- On develop, open an exercise, select **Change illustration**, choose a local JPEG, PNG, GIF or WebP, then save the preview. GIF and WebP files up to 1024 pixels per side and 8 MiB retain their frames through backup and restore. On Android 9+, animated illustrations loop in details, replacement preview and the active exercise. Use **Pause animation** independently of the workout; pausing the workout also stops motion. Lists show a still poster. Android 8.x playback is tracked in C3b.
 
 ### Workout programs
 

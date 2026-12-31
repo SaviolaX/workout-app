@@ -2,6 +2,7 @@ package dev.saviola.personalworkout.exercises
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,18 +40,19 @@ internal fun ExerciseThumbnail(exerciseId: String, media: String?) =
     ExerciseArtwork(exerciseId, media, thumbnail = true)
 
 @Composable
-internal fun ExercisePicture(key: String?, exerciseId: String, draft: String? = null) =
-    ExerciseArtwork(exerciseId, key, thumbnail = false, draft = draft)
+internal fun ExercisePicture(key: String?, exerciseId: String, draft: String? = null, workoutPaused: Boolean = false) =
+    ExerciseArtwork(exerciseId, key, thumbnail = false, draft = draft, workoutPaused = workoutPaused)
 
 @Composable
-private fun ExerciseArtwork(exerciseId: String, media: String?, thumbnail: Boolean, draft: String? = null) {
+private fun ExerciseArtwork(exerciseId: String, media: String?, thumbnail: Boolean, draft: String? = null,
+    workoutPaused: Boolean = false) {
     val context = LocalContext.current
     val modifier = if (thumbnail) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(180.dp)
     BoxWithConstraints(modifier) {
         val sources = if (draft == null) artworkSources(exerciseId, media, LocalArtworkOverrides.current[exerciseId])
             else listOf(ArtworkSource.Draft(draft))
         key(context, exerciseId, sources, constraints.maxWidth, constraints.maxHeight, thumbnail) {
-            val bitmap by produceState<Bitmap?>(null) {
+            val poster by produceState<Pair<ArtworkSource, Bitmap>?>(null) {
                 value = withContext(Dispatchers.IO) {
                     sources.firstNotNullOfOrNull { source ->
                         when (source) {
@@ -58,13 +60,27 @@ private fun ExerciseArtwork(exerciseId: String, media: String?, thumbnail: Boole
                                 BitmapFactory.Options().apply { inSampleSize = if (thumbnail) 2 else 1 })
                             is ArtworkSource.PrivateFile -> ExerciseImages(context).read(source.key)
                             is ArtworkSource.Draft -> ExerciseImages(context).readDraft(source.key)
-                        }
+                        }?.let { source to it }
                     }
                 }
             }
-            val image = bitmap
-            if (image == null) ExercisePlaceholder()
-            else Image(image.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            val loaded = poster
+            if (loaded == null) ExercisePlaceholder()
+            else {
+                val file = if (thumbnail) null else {
+                    val images = ExerciseImages(context)
+                    when (val source = loaded.first) {
+                        is ArtworkSource.PrivateFile -> images.animationFile(source.key, draft = false)
+                        is ArtworkSource.Draft -> images.animationFile(source.key, draft = true)
+                        is ArtworkSource.Bundled -> null
+                    }
+                }
+                val still: @Composable () -> Unit = {
+                    Image(loaded.second.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                }
+                if (file != null && Build.VERSION.SDK_INT >= 28) AnimatedArtwork(file, workoutPaused, still)
+                else still()
+            }
         }
     }
 }

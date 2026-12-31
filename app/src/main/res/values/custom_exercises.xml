@@ -1,4 +1,6 @@
 <resources>
+    <string name="pause_artwork">Pause animation</string>
+    <string name="resume_artwork">Resume animation</string>
     <string name="webp_dimensions_exceeded">Choose a WebP no larger than 1024 pixels on either side.</string>
     <string name="gif_dimensions_exceeded">Choose a GIF no larger than 1024 pixels on either side.</string>
     <string name="image_file_too_large">This file is too large. Choose an image no larger than 8 MiB.</string>

@@ -131,7 +131,7 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                     Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.headlineMedium)
                     Surface(Modifier.fillMaxWidth().height(112.dp), shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainer) {
-                        ExercisePicture(training.image(set.entry.exerciseId), set.entry.exerciseId)
+                        ExercisePicture(training.image(set.entry.exerciseId), set.entry.exerciseId, workoutPaused = state.paused)
                     }
                 }
                 if (remaining != null) {

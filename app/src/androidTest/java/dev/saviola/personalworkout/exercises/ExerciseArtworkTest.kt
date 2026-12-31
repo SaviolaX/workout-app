@@ -31,6 +31,61 @@ import org.junit.Test
 class ExerciseArtworkTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun fullViewLoopsAndHonorsBothPauseControls() {
+        assumeTrue(android.os.Build.VERSION.SDK_INT >= 28)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        assumeTrue(context.packageName.endsWith(".testbuild"))
+        val directory = File(context.filesDir, "exercise-images").also { it.mkdirs() }
+        val files = listOf("gif", "webp").map { format ->
+            File(directory, "${UUID.randomUUID()}.$format").also { file ->
+                instrumentation.context.assets.open("artwork/red-blue-loop.$format").use { input ->
+                    file.outputStream().use { input.copyTo(it) }
+                }
+            }
+        }
+        val source = mutableStateOf(files.first().name)
+        val workoutPaused = mutableStateOf(false)
+        val thumbnail = mutableStateOf(false)
+        fun pixel(): Int {
+            val pixels = ui.onNodeWithTag("motion").captureToImage().toPixelMap()
+            return pixels[pixels.width / 2, pixels.height / 3].toArgb()
+        }
+        fun awaitColor(color: Int) = ui.waitUntil(5000) { pixel() == color }
+        try {
+            ui.activityRule.scenario.onActivity { it.setContent {
+                Box(Modifier.size(180.dp).testTag("motion")) {
+                    if (thumbnail.value) ExerciseThumbnail("custom:motion", source.value)
+                    else ExercisePicture(source.value, "custom:motion", workoutPaused = workoutPaused.value)
+                }
+            } }
+            for (file in files) {
+                ui.runOnIdle { source.value = file.name; thumbnail.value = false }
+                awaitColor(Color.BLUE)
+                awaitColor(Color.RED)
+                ui.onNodeWithText(ui.activity.getString(dev.saviola.personalworkout.R.string.pause_artwork)).performClick()
+                val frozen = pixel()
+                ui.runOnIdle { workoutPaused.value = true }
+                ui.runOnIdle { workoutPaused.value = false }
+                repeat(4) {
+                    android.os.SystemClock.sleep(130)
+                    org.junit.Assert.assertEquals(frozen, pixel())
+                }
+                ui.onNodeWithText(ui.activity.getString(dev.saviola.personalworkout.R.string.resume_artwork)).performClick()
+                awaitColor(Color.BLUE)
+                ui.runOnIdle { workoutPaused.value = true }
+                val pausedFrame = pixel()
+                android.os.SystemClock.sleep(310)
+                org.junit.Assert.assertEquals(pausedFrame, pixel())
+                ui.runOnIdle { workoutPaused.value = false; thumbnail.value = true }
+                awaitColor(Color.RED)
+                ui.onNodeWithText(ui.activity.getString(dev.saviola.personalworkout.R.string.pause_artwork)).assertDoesNotExist()
+            }
+        } finally {
+            files.forEach { it.delete() }
+        }
+    }
+
     @Test fun restoreOriginalRequiresConfirmationAndDisappearsAfterReset() {
         val exercise = catalog.first().definition(ui.activity.resources)
         val overrides = mutableStateOf(mapOf(exercise.id to "missing.png"))

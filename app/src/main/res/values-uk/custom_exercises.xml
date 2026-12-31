@@ -1,4 +1,6 @@
 <resources>
+    <string name="pause_artwork">Призупинити анімацію</string>
+    <string name="resume_artwork">Відновити анімацію</string>
     <string name="webp_dimensions_exceeded">Виберіть WebP, у якому жодна сторона не перевищує 1024 пікселі.</string>
     <string name="gif_dimensions_exceeded">Виберіть GIF, у якому жодна сторона не перевищує 1024 пікселі.</string>
     <string name="image_file_too_large">Файл завеликий. Виберіть зображення розміром до 8 МіБ.</string>
