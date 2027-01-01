@@ -195,8 +195,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap),
                         verticalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                        val seconds = estimatedSeconds(program.entries, details.rounds)
-                        ProgramBadge(stringResource(R.string.estimate_minutes, (seconds + 59) / 60), emphasized = true)
+                        ProgramBadge(planDurationLabel(program), emphasized = true)
                         ProgramBadge(stringResource(R.string.program_countdown_chip, details.preparationSeconds))
                     }
                     HorizontalDivider()

@@ -1,6 +1,7 @@
 package dev.saviola.personalworkout
 
 import dev.saviola.personalworkout.programs.*
+import dev.saviola.personalworkout.domain.PlannedDuration
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -20,14 +21,18 @@ class ProgramDraftTest {
         }
     }
 
-    @Test fun estimatesPulseExampleAndLegacyRoundsWithoutFinalRest() {
+    @Test fun countsPreparationBetweenSetRestsAndManualSetsSeparately() {
         val reps = entry.copy(mode = dev.saviola.personalworkout.domain.WorkMode.Repetitions, target = "8", rest = "30")
         val timed = entry.copy(id = freshId(), target = "20", rest = "15")
         val mixed = draft.copy(name = "", entries = listOf(reps, timed))
-        assertEquals(82L, mixed.estimatedSeconds())
-        assertEquals(179L, mixed.copy(rounds = "2").estimatedSeconds())
-        assertEquals(0L, mixed.copy(entries = emptyList()).estimatedSeconds())
-        assertNull(mixed.copy(rounds = "").estimatedSeconds())
+        assertEquals(PlannedDuration(60, 1), mixed.plannedDuration())
+        assertEquals(PlannedDuration(125, 2), mixed.copy(rounds = "2").plannedDuration())
+        assertEquals(PlannedDuration(0, 0), mixed.copy(entries = emptyList()).plannedDuration())
+        assertNull(mixed.copy(rounds = "").plannedDuration())
+        val twoTimed = entry.copy(sets = "2")
+        assertEquals(PlannedDuration(90, 0), draft.copy(entries = listOf(twoTimed)).plannedDuration())
+        assertEquals(PlannedDuration(90, 2), draft.copy(entries = listOf(twoTimed.copy(rest = "10"),
+            reps.copy(id = freshId(), sets = "2", rest = "0"))).plannedDuration())
     }
 
     @Test fun copyCanBeEditedWithoutSharingEntryIds() {

@@ -46,7 +46,7 @@ The constructor keeps unsaved input in an Activity-scoped editor ViewModel acros
 
 Home and My programs use the same ordered `WorkoutProgram` snapshots: Room reads program positions and ordered entries together, keyed by stable program and entry IDs. Built-in exercise labels, cues and media resolve through `CatalogItem` by exercise ID. Personal exercise text and media come from `ExerciseDefinition`; neither source requires reference/demo data. Catalog and picker filters are independent. Builder and program selection share the Activity-owned `ProgramEditorState`; only Save/Update changes the repository. Session and performed-step snapshots remain the source for history and statistics, independent of edits to the catalog or program.
 
-Estimated plan seconds use four seconds per repetition or the timed target, plus configured rests between sets only. Existing sets, rounds and per-entry rest are included, with no preparation or final rest. Builder and cards round up to minutes, preview shows minutes:seconds. Estimates do not represent measured work in history.
+Planned duration uses the engine's expanded set order. It includes preparation once, each timed target, and rest only between sets. Manual repetition sets are counted separately without estimating their duration. Home, Programs, the editor and the preview share the localized duration label; history uses recorded measurements.
 
 ### Personal exercises and media
 

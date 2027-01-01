@@ -115,9 +115,9 @@ internal fun ProgramEditor(draft: ProgramDraft, exercises: List<ExerciseDefiniti
                 WorkoutFormCard {
                     Text(stringResource(R.string.program_settings), style = MaterialTheme.typography.titleMedium)
                     val nameError = if (missingName) stringResource(R.string.program_name_required) else null
-                    remember(draft.entries, draft.rounds) { draft.estimatedSeconds() }?.let { seconds ->
+                    remember(draft.entries, draft.rounds, draft.preparation) { draft.plannedDuration() }?.let { duration ->
                         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
-                            Text(stringResource(R.string.estimate_minutes, (seconds + 59) / 60),
+                            Text(planDurationLabel(duration),
                                 Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
                         }
                     }

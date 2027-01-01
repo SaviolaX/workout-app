@@ -37,11 +37,7 @@ internal data class ProgramDraft(
     fun duplicate(copyName: String) = copy(id = freshId(), created = System.currentTimeMillis(), name = copyName,
         entries = entries.map { it.copy(id = freshId()) })
 
-    fun estimatedSeconds(): Long? = try {
-        dev.saviola.personalworkout.domain.estimatedSeconds(entries.map { it.entry() }, rounds.toInt().also { require(it in 1..100) })
-    } catch (_: IllegalArgumentException) {
-        null
-    }
+    fun plannedDuration(): PlannedDuration? = copy(name = id).validated()?.plannedDuration()
 
     fun validated(): WorkoutProgram? = try {
         WorkoutProgram(ProgramDetails(id, name.trim(), preparation.toInt(), rounds.toInt(), created,

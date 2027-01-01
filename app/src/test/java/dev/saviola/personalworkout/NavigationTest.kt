@@ -314,10 +314,13 @@ class NavigationTest {
             ProgramEntry("b", "custom:squat", WorkMode.Timed, 45, 1, 0)))
         runBlocking { store.saveProgram(program) }
         ui.activityRule.scenario.recreate()
+        waitFor("4 min 15 s + 6 repetition sets")
         tapNavigation("Programs")
         waitFor("Strength")
+        ui.onNodeWithText("4 min 15 s + 6 repetition sets").assertExists()
         ui.onNodeWithText("Details").performClick()
         waitFor("1. Press")
+        ui.onNode(hasText("4 min 15 s + 6 repetition sets") and hasAnyAncestor(isDialog())).assertExists()
         ui.activityRule.scenario.recreate()
         waitFor("1. Press")
         ui.onNodeWithContentDescription("Close program details").performClick()

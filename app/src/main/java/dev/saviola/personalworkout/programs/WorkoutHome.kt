@@ -84,7 +84,7 @@ internal fun WorkoutHome(programs: ProgramRepository, loadExercises: suspend () 
                     Text(main.details.name, style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(R.string.home_exercises, main.entries.size))
                     Text(stringResource(R.string.program_rounds_summary, main.details.rounds))
-                    Text(stringResource(R.string.estimate_minutes, (estimatedSeconds(main.entries, main.details.rounds) + 59) / 60))
+                    Text(planDurationLabel(main))
                     ProgramStartButton(enabled = !starting) { launch(main.details.id) }
                 }
             }

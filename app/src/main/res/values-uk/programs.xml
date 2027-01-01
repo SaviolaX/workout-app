@@ -1,6 +1,13 @@
 <resources>
-    <string name="estimate_minutes">Орієнтовно: %1$d хв</string>
-    <string name="estimate_clock">Орієнтовно: %1$02d:%2$02d</string>
+    <string name="plan_minutes">%1$d хв</string>
+    <string name="plan_minutes_seconds">%1$d хв %2$d с</string>
+    <string name="plan_time_and_sets">%1$s + %2$s</string>
+    <plurals name="plan_rep_sets">
+        <item quantity="one">%1$d підхід на повторення</item>
+        <item quantity="few">%1$d підходи на повторення</item>
+        <item quantity="many">%1$d підходів на повторення</item>
+        <item quantity="other">%1$d підходу на повторення</item>
+    </plurals>
     <string name="program_saved_notice">Програму збережено</string>
     <string name="program_removed_notice">Програму видалено</string>
     <string name="home">Головна</string>

@@ -59,14 +59,18 @@ data class WorkoutProgram(val details: ProgramDetails, val entries: List<Program
     }
 }
 
-/** Pulse plan time excludes preparation and the rest following the last set. */
-fun estimatedSeconds(entries: List<ProgramEntry>, rounds: Int): Long {
-    if (entries.isEmpty()) return 0
-    val secondsPerRound = entries.sumOf { entry ->
-        val work = if (entry.mode == WorkMode.Repetitions) entry.target * 4L else entry.target.toLong()
-        (work + entry.restSeconds) * entry.sets
+data class PlannedDuration(val seconds: Long, val repetitionSets: Int)
+
+fun WorkoutProgram.plannedDuration(): PlannedDuration {
+    if (entries.isEmpty()) return PlannedDuration(0, 0)
+    val sets = ExecutionPlan(this).sets
+    var seconds = details.preparationSeconds.toLong()
+    var repetitionSets = 0
+    sets.forEachIndexed { index, set ->
+        if (set.entry.mode == WorkMode.Timed) seconds += set.entry.target else repetitionSets++
+        if (index < sets.lastIndex) seconds += set.entry.restSeconds
     }
-    return secondsPerRound * rounds - entries.last().restSeconds
+    return PlannedDuration(seconds, repetitionSets)
 }
 
 enum class SessionStatus { Completed, Cancelled, Interrupted }

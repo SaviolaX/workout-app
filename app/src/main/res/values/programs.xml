@@ -1,6 +1,11 @@
 <resources>
-    <string name="estimate_minutes">Estimated: %1$d min</string>
-    <string name="estimate_clock">Estimated: %1$02d:%2$02d</string>
+    <string name="plan_minutes">%1$d min</string>
+    <string name="plan_minutes_seconds">%1$d min %2$d s</string>
+    <string name="plan_time_and_sets">%1$s + %2$s</string>
+    <plurals name="plan_rep_sets">
+        <item quantity="one">%1$d repetition set</item>
+        <item quantity="other">%1$d repetition sets</item>
+    </plurals>
     <string name="program_saved_notice">Program saved</string>
     <string name="program_removed_notice">Program deleted</string>
     <string name="home">Home</string>
