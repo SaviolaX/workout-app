@@ -8,7 +8,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 data class ActiveWorkout(val id: String, val program: WorkoutProgram, val names: Map<String, String>,
-    val state: PlayerState, val startedAtMillis: Long)
+    val state: PlayerState, val startedAtMillis: Long, val replacements: List<RoundReplacement> = emptyList())
 
 class ExerciseChangedException : IllegalStateException()
 
@@ -181,14 +181,16 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
     suspend fun activeWorkout(): ActiveWorkout? = db.withTransaction {
         dao.checkpoint()?.let { row ->
             val entries = dao.snapshot()
+            val replacements = dao.replacements()
             ActiveWorkout(row.sessionId, WorkoutProgram(row.program, entries.map { it.entry }),
-                entries.associate { it.entry.exerciseId to it.name }, row.state, row.started)
+                entries.associate { it.entry.exerciseId to it.name } + replacements.associate { it.change.exerciseId to it.name },
+                row.state, row.started, replacements.map { it.change })
         }
     }
 
     suspend fun checkpoint(id: String, state: PlayerState, steps: List<PerformedStep>,
         outcome: SessionStatus?, observedAt: Long, rests: List<PlayerEffect.RestEnded> = emptyList(),
-        correction: PlayerEffect.SetCorrected? = null): List<PerformedStep>? = db.withTransaction {
+        correction: PlayerEffect.SetCorrected? = null, replacement: PlayerEffect.Replaced? = null): List<PerformedStep>? = db.withTransaction {
         val row = dao.checkpoint()
         if (row?.sessionId != id) {
             check(outcome != null)
@@ -209,6 +211,10 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
             val first = dao.stepCount()
             dao.append(steps.mapIndexed { i, step -> PendingStep(first + i, step) })
         }
+        if (replacement != null) {
+            check(state.paused && state.revision > row.state.revision && state.index == row.state.index)
+            dao.replace(ReplacementRow(replacement.change, replacement.name))
+        }
         for (rest in rests) check(dao.recordRest(rest.setIndex, rest.elapsedMillis) == 1)
         if (outcome == null) {
             dao.advance(row.copy(state = state))
@@ -224,6 +230,7 @@ class LocalWorkouts internal constructor(private val db: WorkoutDatabase) :
             }
             dao.clearPending()
             dao.clearSnapshot()
+            dao.clearReplacements()
             dao.clearCheckpoint()
             recorded.map { it.step }
         }

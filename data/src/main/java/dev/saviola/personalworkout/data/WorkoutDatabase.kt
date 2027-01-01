@@ -42,6 +42,9 @@ internal data class CheckpointRow(val slot: Int = 1, val sessionId: String, val 
 @Entity(tableName = "active_entries", primaryKeys = ["position"])
 internal data class SnapshotEntry(val position: Int, val name: String, @Embedded val entry: ProgramEntry)
 
+@Entity(tableName = "active_replacements", primaryKeys = ["firstIndex"])
+internal data class ReplacementRow(@Embedded val change: RoundReplacement, val name: String)
+
 @Entity(tableName = "active_steps", primaryKeys = ["position"])
 internal data class PendingStep(val position: Int, @Embedded val step: PerformedStep)
 
@@ -65,6 +68,9 @@ internal interface WorkoutDao {
     @Insert suspend fun start(row: CheckpointRow)
     @Update suspend fun advance(row: CheckpointRow)
     @Insert suspend fun snapshot(rows: List<SnapshotEntry>)
+    @Upsert suspend fun replace(row: ReplacementRow)
+    @Query("SELECT * FROM active_replacements") suspend fun replacements(): List<ReplacementRow>
+    @Query("DELETE FROM active_replacements") suspend fun clearReplacements()
     @Insert suspend fun append(rows: List<PendingStep>)
     @Query("UPDATE active_steps SET restElapsedMillis = :elapsed WHERE position = :position")
     suspend fun recordRest(position: Int, elapsed: Long): Int
@@ -124,8 +130,9 @@ internal interface WorkoutDao {
 
 @Database(
     entities = [ExerciseRow::class, ProgramRow::class, EntryRow::class, SessionRow::class, StepRow::class,
-        CheckpointRow::class, SnapshotEntry::class, PendingStep::class, InstalledProgram::class, ArtworkOverride::class],
-    version = 8, autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
+        CheckpointRow::class, SnapshotEntry::class, PendingStep::class, InstalledProgram::class, ArtworkOverride::class,
+        ReplacementRow::class],
+    version = 9, autoMigrations = [AutoMigration(from = 8, to = 9), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)], exportSchema = true,
 )
 internal abstract class WorkoutDatabase : RoomDatabase() {

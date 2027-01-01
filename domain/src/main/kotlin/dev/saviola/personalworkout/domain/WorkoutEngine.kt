@@ -4,21 +4,42 @@ import java.util.Collections
 
 data class WorkSet(val entry: ProgramEntry, val round: Int, val number: Int)
 
-class ExecutionPlan(program: WorkoutProgram) {
+data class RoundReplacement(val firstIndex: Int, val exerciseId: String, val mode: WorkMode, val target: Int)
+
+fun ProgramEntry.replacement(index: Int, exercise: ExerciseDefinition): RoundReplacement {
+    val newMode = when {
+        !exercise.supportsTime -> WorkMode.Repetitions
+        !exercise.supportsReps -> WorkMode.Timed
+        else -> mode
+    }
+    val newTarget = if (newMode == mode) target else if (newMode == WorkMode.Timed) 30 else 10
+    return RoundReplacement(index, exercise.id, newMode, newTarget)
+}
+
+class ExecutionPlan(program: WorkoutProgram, replacements: List<RoundReplacement> = emptyList()) {
     val program = program.details
-    val sets: List<WorkSet>
+    private val expanded = mutableListOf<WorkSet>()
+    val sets: List<WorkSet> = Collections.unmodifiableList(expanded)
 
     init {
         val entries = program.entries.toList()
         require(entries.isNotEmpty())
         WorkoutProgram(program.details, entries) // Revalidate the snapshot before expansion.
-        sets = Collections.unmodifiableList(buildList {
+        expanded.apply {
             for (round in 1..program.details.rounds) {
                 for (entry in entries) {
                     for (number in 1..entry.sets) add(WorkSet(entry, round, number))
                 }
             }
-        })
+        }
+        replacements.forEach(::replace)
+    }
+
+    internal fun replace(change: RoundReplacement) {
+        val first = sets[change.firstIndex]
+        require(first.number == 1)
+        val entry = first.entry.copy(exerciseId = change.exerciseId, mode = change.mode, target = change.target)
+        for (i in change.firstIndex until change.firstIndex + entry.sets) expanded[i] = sets[i].copy(entry = entry)
     }
 }
 
@@ -48,6 +69,7 @@ sealed interface PlayerAction {
     data object FinishInterrupted : PlayerAction
     data class Confirm(val reps: Int, val weightKg: Double?) : PlayerAction
     data class CorrectSet(val reps: Int, val weightKg: Double?) : PlayerAction
+    data class Replace(val firstIndex: Int, val exercise: ExerciseDefinition) : PlayerAction
 }
 
 sealed interface PlayerEffect {
@@ -57,6 +79,7 @@ sealed interface PlayerEffect {
     data class Finished(val status: SessionStatus) : PlayerEffect
     data class RestEnded(val setIndex: Int, val elapsedMillis: Long) : PlayerEffect
     data class SetCorrected(val setIndex: Int, val reps: Int, val weightKg: Double?) : PlayerEffect
+    data class Replaced(val change: RoundReplacement, val name: String) : PlayerEffect
     data class Cue(val phase: Phase) : PlayerEffect
 }
 
@@ -68,6 +91,9 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
 
     val remainingMillis: Long? get() = durationMillis()?.minus(state.elapsedMillis)
     val phaseDeadlineMillis: Long? get() = if (state.paused) null else remainingMillis?.plus(lastTime)
+
+    fun canReplace(index: Int) = state.paused && !state.finished && plan.sets.getOrNull(index)?.number == 1 &&
+        (index > state.index || (index == state.index && state.phase == Phase.Preparation))
 
     fun recover(checkpoint: PlayerState) {
         require(!checkpoint.finished && checkpoint.index in plan.sets.indices)
@@ -128,6 +154,15 @@ class WorkoutEngine(val plan: ExecutionPlan, private val monotonicMillis: () -> 
                         next(StepStatus.Completed, action, this)
                     }
                     PlayerAction.Tick -> Unit
+                    is PlayerAction.Replace -> if (canReplace(action.firstIndex) && !action.exercise.archived) {
+                        val entry = plan.sets[action.firstIndex].entry
+                        if (entry.exerciseId != action.exercise.id) {
+                            val change = entry.replacement(action.firstIndex, action.exercise)
+                            plan.replace(change)
+                            add(PlayerEffect.Replaced(change, action.exercise.name))
+                            state = state.copy(revision = state.revision + 1)
+                        }
+                    }
                 }
             }
             if ((state.phase != before.phase || state.index != before.index) && !state.finished) {

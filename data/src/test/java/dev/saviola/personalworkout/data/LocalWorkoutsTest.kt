@@ -164,6 +164,20 @@ class LocalWorkoutsTest {
             StepStatus.Completed, 1200, 8, 5.0, null), session.steps.single())
     }
 
+    @Test fun versionEightRecoversPausedRoundWithoutAnyReplacements() = runBlocking {
+        legacyDatabase(8) { legacy ->
+            legacy.execSQL("INSERT INTO active_session VALUES (1,'s',0,'UTC','p','Routine',0,2,0,0,'TimedWork',1,250,1,5,NULL)")
+            legacy.execSQL("INSERT INTO active_entries VALUES (0,'Hold','e','custom:x','Timed',15,1,0,NULL,NULL)")
+        }
+        val active = checkNotNull(store.activeWorkout())
+        assertTrue(active.replacements.isEmpty())
+        val session = WorkoutEngine(ExecutionPlan(active.program, active.replacements)) { 0L }
+        session.recover(active.state)
+        assertTrue(session.state.paused)
+        assertEquals(2, session.plan.sets[session.state.index].round)
+        assertEquals(14_750L, session.remainingMillis)
+    }
+
     @Test fun versionSevenPreservesPersonalArtworkProgramAndHistory() = runBlocking {
         val images = ExerciseImages(context)
         val bytes = android.util.Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==", 0)

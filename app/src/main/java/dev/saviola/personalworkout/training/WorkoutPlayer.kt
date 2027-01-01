@@ -79,6 +79,7 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
     }
     var stopping by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    var replaceIndex by rememberSaveable(state.revision) { mutableStateOf<Int?>(null) }
     var skipAtRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     BackHandler { if (state.finished) onHome() else stopping = true }
     if (state.finished) {
@@ -250,6 +251,10 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                                 Text(name(set.entry.exerciseId, training), style = MaterialTheme.typography.titleMedium)
                                 Text(stringResource(R.string.player_position, set.round, engine.plan.program.rounds,
                                     set.number, set.entry.sets))
+                                if (engine.canReplace(index)) TextButton(onClick = {
+                                    showQueue = false
+                                    replaceIndex = index
+                                }) { Text(stringResource(R.string.replace_in_round)) }
                             }
                         }
                     }
@@ -266,6 +271,12 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
                 }
             }, confirmButton = { TextButton(onClick = { showQueue = false }) { Text(stringResource(R.string.close_queue)) } })
     }
+    replaceIndex?.takeIf(engine::canReplace)?.let { index ->
+        ReplacementDialog(training, engine.plan.sets[index], index, onClose = { replaceIndex = null }) { exercise ->
+            replaceIndex = null
+            send(PlayerAction.Replace(index, exercise))
+        }
+    }
     if (skipAtRevision == state.revision) AlertDialog(onDismissRequest = { skipAtRevision = null },
         title = { Text(stringResource(R.string.skip_exercise)) }, text = { Text(stringResource(R.string.skip_exercise_scope)) },
         confirmButton = { TextButton(onClick = {
@@ -277,6 +288,36 @@ internal fun WorkoutPlayer(training: TrainingState, onHome: () -> Unit, onStatis
         title = { Text(stringResource(R.string.confirm_stop)) },
         confirmButton = { TextButton(onClick = { stopping = false; send(if (training.recovering) PlayerAction.FinishInterrupted else PlayerAction.Cancel) }) { Text(stringResource(R.string.player_stop)) } },
         dismissButton = { TextButton(onClick = { stopping = false }) { Text(stringResource(R.string.keep_workout)) } })
+}
+
+@Composable
+private fun ReplacementDialog(training: TrainingState, set: WorkSet, index: Int, onClose: () -> Unit,
+    onConfirm: (ExerciseDefinition) -> Unit) {
+    var selected by rememberSaveable(index) { mutableStateOf<String?>(null) }
+    val choices = training.replacementCatalog.filterNot { it.id == set.entry.exerciseId }
+    val exercise = choices.find { it.id == selected }
+    @Composable fun label(item: ExerciseDefinition) =
+        catalog.find { it.id == item.id }?.let { stringResource(it.name) } ?: item.name
+    @Composable fun target(mode: WorkMode, count: Int) =
+        stringResource(if (mode == WorkMode.Timed) R.string.player_seconds else R.string.player_target, count)
+    AlertDialog(onDismissRequest = onClose, title = { Text(stringResource(R.string.replace_in_round)) },
+        text = {
+            if (exercise == null) LazyColumn {
+                if (choices.isEmpty()) item { Text(stringResource(R.string.no_replacements)) }
+                items(choices.size) { i ->
+                    TextButton(onClick = { selected = choices[i].id }) { Text(label(choices[i])) }
+                }
+            } else {
+                val change = set.entry.replacement(index, exercise)
+                Column {
+                    Text(stringResource(R.string.replace_scope, set.round, set.entry.sets))
+                    Text("${name(set.entry.exerciseId, training)}: ${target(set.entry.mode, set.entry.target)}")
+                    Text("${label(exercise)}: ${target(change.mode, change.target)}")
+                }
+            }
+        }, confirmButton = {
+            if (exercise != null) TextButton(onClick = { onConfirm(exercise) }) { Text(stringResource(R.string.replace_in_round)) }
+        }, dismissButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel_edit)) } })
 }
 
 @Composable

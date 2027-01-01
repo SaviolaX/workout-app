@@ -86,6 +86,8 @@ Preview checks archive paths, CRCs, sizes, image decoding, field types, IDs and 
 
 ## Workout execution
 
+Room v9 adds `active_replacements` to the single active session. The first set index identifies one entry in one round of the fixed execution order. Each row stores the replacement ID, name, mode and target in the same transaction as the revised checkpoint. Recovery reapplies those rows after expanding the base snapshot. Finishing clears them with the checkpoint. Neither the saved program nor the backup format changes.
+
 `ExecutionPlan` snapshots ordered sets in the domain module. Each `WorkoutEngine` accepts a monotonic millisecond clock and revision-tagged actions; a tick reconciles elapsed time before an action may affect its displayed phase. It returns step, cue and terminal effects and has no platform dependencies, scheduler or storage. App-scoped `TrainingState` retains the engine and supplies `SystemClock.elapsedRealtime`. The installer receives workout activity from the same holder.
 
 One authoritative coordinator owns the domain state machine. Domain inputs include immutable execution plan, externally injected monotonic elapsed time, and actions (start, pause, resume, tick, confirm reps, skip, cancel, recovery). Outputs include state and explicit side-effect intents (cue, persist, notify, finalize). Serialize actions; guard stale and repeated commands using phase/step identity. Separate pure transition function from effects and platform scheduling.

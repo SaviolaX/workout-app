@@ -28,6 +28,22 @@ class WorkoutEngineTest {
         assertThrows(IllegalArgumentException::class.java) { engine(timed.copy(sets = 100), manual, rounds = 100) }
     }
 
+    @Test fun replaceOnlyUnstartedEntryInSelectedRoundWhilePaused() {
+        val session = engine(timed.copy(sets = 2), manual, rounds = 2, prep = 0)
+        val exercise = ExerciseDefinition("custom:alternate", "Alternate", "Hold", "", "", true, true, false, null)
+        val action = PlayerAction.Replace(2, exercise)
+        assertTrue(session.send(action).isEmpty())
+        session.send(PlayerAction.Pause)
+        assertFalse(session.canReplace(0))
+        assertFalse(session.canReplace(1))
+        assertFalse(session.canReplace(4))
+        assertTrue(session.send(action, revision = session.state.revision - 1).isEmpty())
+        assertTrue(session.send(action).single() is PlayerEffect.Replaced)
+        assertEquals(exercise.id, session.plan.sets[2].entry.exerciseId)
+        assertEquals(30, session.plan.sets[2].entry.target)
+        assertEquals(manual, session.plan.sets[5].entry)
+    }
+
     @Test fun halfwayUsesActiveTimeOncePerTimedSet() {
         val entry = timed.copy(target = 9, sets = 2, restSeconds = 4)
         val session = engine(entry, manual, prep = 2)

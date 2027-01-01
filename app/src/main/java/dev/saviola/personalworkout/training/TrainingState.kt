@@ -18,6 +18,8 @@ internal class TrainingState(private val context: Context, private val workouts:
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val lock = Mutex()
     private var names = emptyMap<String, String>()
+    var replacementCatalog = emptyList<ExerciseDefinition>()
+        private set
     private var images = emptyMap<String, String?>()
     private var savedElapsed = 0L
     private val sessionWeights = mutableMapOf<String, Double>()
@@ -106,11 +108,13 @@ internal class TrainingState(private val context: Context, private val workouts:
             val active = workouts.activeWorkout()
             if (active != null) {
                 loadSetMemory(active.program)
-                val session = WorkoutEngine(ExecutionPlan(active.program), SystemClock::elapsedRealtime)
+                val session = WorkoutEngine(ExecutionPlan(active.program, active.replacements), SystemClock::elapsedRealtime)
                 session.recover(active.state)
                 countdown = CountdownSignals().apply { sample(session.state, session.remainingMillis) }
                 names = active.names
-                images = workouts.exercises().associate { it.id to it.media }
+                val exercises = workouts.exercises()
+                replacementCatalog = exercises.filterNot { it.archived }
+                images = exercises.associate { it.id to it.media }
                 sessionId = active.id
                 startedAtMillis = active.startedAtMillis
                 engine = session
@@ -126,6 +130,7 @@ internal class TrainingState(private val context: Context, private val workouts:
         serialized {
             if (!ready || engine != null || program.entries.isEmpty()) return@serialized
             names = exercises.associate { it.id to it.name }
+            replacementCatalog = exercises.filterNot { it.archived }
             images = exercises.associate { it.id to it.media }
             val id = UUID.randomUUID().toString()
             val plan = ExecutionPlan(program)
@@ -202,9 +207,11 @@ internal class TrainingState(private val context: Context, private val workouts:
                 }
                 val observedAt = System.currentTimeMillis()
                 val correction = effects.filterIsInstance<PlayerEffect.SetCorrected>().singleOrNull()
+                val replacement = effects.filterIsInstance<PlayerEffect.Replaced>().singleOrNull()
                 val recorded = workouts.checkpoint(checkNotNull(sessionId), state, steps,
                     effects.filterIsInstance<PlayerEffect.Finished>().singleOrNull()?.status, observedAt,
-                    effects.filterIsInstance<PlayerEffect.RestEnded>(), correction)
+                    effects.filterIsInstance<PlayerEffect.RestEnded>(), correction, replacement)
+                if (replacement != null) names = names + (replacement.change.exerciseId to replacement.name)
                 if (correction != null) restoreActiveResults(workouts.pendingResults())
                 if (recorded != null) finalSteps = recorded
                 rememberWeights(steps)

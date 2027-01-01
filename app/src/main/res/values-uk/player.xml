@@ -63,4 +63,7 @@
     <string name="player_stop">Зупинити тренування</string>
     <string name="confirm_stop">Зупинити це тренування?</string>
     <string name="keep_workout">Продовжити тренування</string>
+    <string name="replace_in_round">Замінити в цьому колі</string>
+    <string name="replace_scope">Лише коло %1$d · підходів: %2$d</string>
+    <string name="no_replacements">Немає інших доступних вправ</string>
 </resources>
