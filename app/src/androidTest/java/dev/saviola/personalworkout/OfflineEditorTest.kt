@@ -42,6 +42,7 @@ class OfflineEditorTest {
     }
 
     @Test fun installShowsSubmittedProgramsAndLibrary() {
+        navigationControl(R.string.programs).performClick()
         ui.waitUntil(10_000) { ui.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
         for (program in listOf(R.string.program_morning_low_impact, R.string.program_dumbbell_home)) {
             ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label(program)))
@@ -74,6 +75,7 @@ class OfflineEditorTest {
             }
         }
         val title = label(R.string.program_morning_low_impact)
+        navigationControl(R.string.programs).performClick()
         scrollToProgram(title)
         capture("programs")
         navigationControl(R.string.exercises).performClick()
@@ -81,7 +83,7 @@ class OfflineEditorTest {
         val exerciseCount = runBlocking { store.exercises().count { !it.archived } }
         waitForText(ui.activity.getString(R.string.library_result_count, exerciseCount))
         capture("library")
-        navigationControl(R.string.home).performClick()
+        navigationControl(R.string.programs).performClick()
         scrollToProgram(title)
         val details = hasText(label(R.string.program_details)) and hasAnyAncestor(hasTestTag("template:morning_low_impact"))
         fun tapControl(control: SemanticsNodeInteraction) {
@@ -121,7 +123,7 @@ class OfflineEditorTest {
                 navigationControl(R.string.settings).performClick()
                 ui.onNodeWithText(label(language)).performScrollTo().performClick()
                 waitForText(heading)
-                navigationControl(R.string.home).performClick()
+                navigationControl(R.string.programs).performClick()
                 waitForText(label(R.string.program_morning_low_impact))
                 waitForText(label(R.string.program_dumbbell_home))
             }
@@ -180,6 +182,7 @@ class OfflineEditorTest {
             Triple("template:morning_low_impact", R.string.program_morning_low_impact, R.string.gentle_march),
             Triple("template:dumbbell_home", R.string.program_dumbbell_home, R.string.dumbbell_biceps_curl))) {
             val name = label(title)
+            navigationControl(R.string.programs).performClick()
             waitForText(name)
             val start = hasText(label(R.string.player_start)) and hasAnyAncestor(hasTestTag(id))
             ui.onNode(start).performScrollTo().performClick()
@@ -202,6 +205,7 @@ class OfflineEditorTest {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         val store = (ui.activity.application as WorkoutApplication).workouts
         val title = label(R.string.program_morning_low_impact)
+        navigationControl(R.string.programs).performClick()
         waitForText(title)
         val morning = runBlocking { requireNotNull(store.program("template:morning_low_impact")) }
         val dumbbell = runBlocking { requireNotNull(store.program("template:dumbbell_home")) }
@@ -212,7 +216,7 @@ class OfflineEditorTest {
         try {
             // Reopen Programs to load the new personal exercise into the picker.
             navigationControl(R.string.exercises).performClick()
-            navigationControl(R.string.home).performClick()
+            navigationControl(R.string.programs).performClick()
             waitForText(title)
             ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, title)).performClick()
             ui.onNodeWithText(label(R.string.duplicate_program_item)).performClick()
@@ -239,10 +243,38 @@ class OfflineEditorTest {
         }
     }
 
+    @Test fun allProgramsShowsListWhileTabResumesRotatedDraft() {
+        assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
+        navigationControl(R.string.programs).performClick()
+        ui.onNodeWithText(label(R.string.new_program)).performClick()
+        val name = "Unsaved QA draft"
+        editorControl(R.string.program_name).performTextReplacement(name)
+        navigationControl(R.string.home).performClick()
+        ui.onNodeWithText(label(R.string.all_programs)).performScrollTo().performClick()
+        ui.onNodeWithText(label(R.string.new_program)).assertExists()
+        ui.onNodeWithText(label(R.string.save_program)).assertDoesNotExist()
+        navigationControl(R.string.settings).performClick()
+        navigationControl(R.string.programs).performClick()
+        waitForText(name)
+        val original = ui.activity.requestedOrientation
+        try {
+            ui.activityRule.scenario.onActivity {
+                it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+            ui.waitUntil(10_000) {
+                ui.activity.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            }
+            waitForText(name)
+        } finally {
+            ui.activityRule.scenario.onActivity { it.requestedOrientation = original }
+        }
+    }
+
     @Test fun cancelRemainsVisibleInALongDraft() {
         assumeTrue(InstrumentationRegistry.getInstrumentation().targetContext.packageName.endsWith(".testbuild"))
         addTestExercises()
-        navigationControl(R.string.create_program).performClick()
+        navigationControl(R.string.programs).performClick()
+        ui.onNodeWithText(label(R.string.new_program)).performClick()
         repeat(4) {
             ui.onNodeWithText(label(R.string.add_exercise)).performClick()
             ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA plank"))
@@ -255,8 +287,7 @@ class OfflineEditorTest {
         ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText(label(R.string.discard_draft)).performClick()
         ui.onNodeWithText(label(R.string.save_program)).assertDoesNotExist()
-        navigationControl(R.string.create_program).performClick()
-        ui.onNodeWithText(label(R.string.builder)).performClick()
+        ui.onNodeWithText(label(R.string.new_program)).performClick()
         editorControl(R.string.empty_draft).assertIsDisplayed()
     }
 
@@ -271,7 +302,8 @@ class OfflineEditorTest {
         addTestExercises()
         val store = (ui.activity.application as WorkoutApplication).workouts
         val name = "QA-${UUID.randomUUID()}"
-        navigationControl(R.string.create_program).performClick()
+        navigationControl(R.string.programs).performClick()
+        ui.onNodeWithText(label(R.string.new_program)).performClick()
         editorControl(R.string.program_name).performTextReplacement(name)
         ui.onNodeWithText(label(R.string.add_exercise)).assertIsDisplayed().performClick()
         ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(isDialog())).performScrollToNode(hasText("QA squat"))

@@ -6,8 +6,8 @@ The Programs preview uses Pulse's graphite and lime dark palette and pale green 
 
 ## Structure
 
-- Programs: default landing screen, saved program list, create/edit/duplicate/delete, and prominent Start action.
-  With no saved programs, a short hint points to the bottom bar’s Create button. With saved programs the count and New program action precede numbered cards.
+- Home: an interrupted session opens recovery first. Otherwise Home offers one-tap start for the most recently trained available program, falling back to the first runnable saved program. A Monday–Sunday chart and totals distinguish full and partial activity; up to three other recent programs and All programs follow.
+- Programs: the saved program list supports creation, editing, duplication, deletion and start. The New program button is available even when the list is empty.
   Each numbered card shows its name, rounds and start countdown. Start and Details are directly accessible. Details previews the saved exercise order, targets, sets, rest, optional weight and rounds. Start and Edit act on that program; previewing it does not create a session. The three-dot menu holds editing, duplication, reordering and deletion; deleting requires confirmation.
   The editor separates program settings from numbered exercise rows. Entries start collapsed; tap a row to reveal its settings and actions, tap again to collapse, or tap another row to switch. Collapsing preserves edits. When creating or editing a program, Add exercise opens a searchable list with a thumbnail, name, metadata and trailing Add button per row. Add appends the movement and keeps the picker open; Added indicates an existing draft entry. Done shows the total entry count. Done, Close and Back retain additions in the draft. Tapping the row itself adds one entry and returns to the editor. Only Save persists the program.
 - Exercises: searchable, filtered local list with expandable details and personal exercise editing.
@@ -16,7 +16,7 @@ The Programs preview uses Pulse's graphite and lime dark palette and pale green 
 - Statistics shows all-time totals, a seven-day chart of completed workouts by saved local date, and exercise trends. Today is highlighted. History opens the calendar; each session card shows its saved program name, outcome, local timestamp and elapsed duration. The same duration appears in the session detail above the individual set cards.
 - Settings: scrolling cards separate theme, language, workout signals, local backup and application updates. Signal switches appear at the end of each labeled row. Backup explains where the data lives; Updates displays the installed version in a badge. Program and personal exercise editors share the rounded form cards and lime Save action.
 
-The bottom bar has Home, Exercises, Create, Statistics and Settings. Create remembers the selected Builder or My programs section. Home → All programs opens My programs without clearing the draft. Ordinary tab switches preserve unfinished edits; replacing a changed draft requires confirmation. The workout player stays full-screen.
+The bottom bar has Home, Programs, Exercises, Statistics and Settings. Programs resumes an open editor draft. Home → All programs opens the list without clearing that draft. Replacing a modified draft requires confirmation. The workout player stays full-screen.
 
 In the program editor, Back and Cancel return to the program list. A modified draft asks whether to continue editing or discard changes; an unchanged draft closes immediately.
 

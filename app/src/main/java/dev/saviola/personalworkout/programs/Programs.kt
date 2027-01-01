@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,7 +48,8 @@ internal class ProgramEditorState : ViewModel() {
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -> List<ExerciseDefinition>,
-    editor: ProgramEditorState, builder: Boolean, showBuilder: () -> Unit, showPrograms: () -> Unit, notify: (Int) -> Unit,
+    editor: ProgramEditorState, builder: Boolean, showBuilder: () -> Unit, showPrograms: () -> Unit,
+    listState: LazyListState, notify: (Int) -> Unit,
     start: (WorkoutProgram, List<ExerciseDefinition>) -> Unit) {
     var programs by remember { mutableStateOf<List<WorkoutProgram>?>(null) }
     var exercises by remember { mutableStateOf(emptyList<ExerciseDefinition>()) }
@@ -57,7 +58,6 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
     var error by remember(editor.draft?.id) { mutableIntStateOf(0) }
     var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
     LaunchedEffect(refresh) {
         try {
             exercises = loadExercises()
@@ -131,7 +131,7 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         }
     }
     LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (saved.isNotEmpty()) item {
+        item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.saved_program_count, saved.size), Modifier.weight(1f),

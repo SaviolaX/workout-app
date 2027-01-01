@@ -17,6 +17,7 @@ import dev.saviola.personalworkout.designsystem.WorkoutSpacing
 import dev.saviola.personalworkout.R
 import dev.saviola.personalworkout.domain.SessionDetails
 import dev.saviola.personalworkout.domain.WorkoutProgress
+import dev.saviola.personalworkout.domain.activityWeek
 import dev.saviola.personalworkout.exercises.catalog
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -46,7 +47,7 @@ internal fun ProgressView(progress: WorkoutProgress, exercise: String?, select: 
                     Text(stringResource(R.string.progress_work, number.format(progress.workMillis / 1000.0)))
                 }
             }
-            item { WeeklyActivity(sessions.filter { progress.fulfillment[it.id]?.full == true }) }
+            item { WeeklyActivity(sessions, progress) }
             if (progress.exercises.isEmpty()) item { Text(stringResource(R.string.no_exercise_progress)) }
             else item { Text(stringResource(R.string.exercises), style = MaterialTheme.typography.titleMedium) }
             items(progress.exercises.keys.toList(), key = { it }) { id ->
@@ -80,23 +81,20 @@ internal fun ProgressView(progress: WorkoutProgress, exercise: String?, select: 
 }
 
 @Composable
-private fun WeeklyActivity(sessions: List<SessionDetails>) {
-    val today = LocalDate.now()
+internal fun WeeklyActivity(sessions: List<SessionDetails>, progress: WorkoutProgress, today: LocalDate = LocalDate.now(),
+    calendarWeek: Boolean = false) {
     val locale = LocalConfiguration.current.locales[0]
-    val days = remember(today, sessions) {
-        val counts = sessions.groupingBy { it.localDate }.eachCount()
-        (6L downTo 0L).map { offset ->
-            val date = today.minusDays(offset)
-            date to (counts[date.toString()] ?: 0)
-        }
-    }
-    val peak = days.maxOf { it.second }.coerceAtLeast(1)
+    val week = remember(today, calendarWeek, sessions, progress) { activityWeek(today, calendarWeek, sessions, progress) }
+    val peak = week.days.maxOf { it.full }.coerceAtLeast(1)
     WorkoutFormCard {
-        Text(stringResource(R.string.weekly_completed), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(if (calendarWeek) R.string.home_week else R.string.weekly_completed), style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            days.forEach { (date, count) ->
+            week.days.forEach { (date, count, partial) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(NumberFormat.getIntegerInstance(locale).format(count), style = MaterialTheme.typography.labelMedium)
+                    if (calendarWeek) {
+                        Text(stringResource(R.string.partial_count, partial), style = MaterialTheme.typography.labelSmall)
+                    }
                     Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.BottomCenter) {
                         Spacer(Modifier.fillMaxWidth(0.65f).height((2 + 54f * count / peak).dp)
                             .background(if (count == 0) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.primary,
@@ -109,6 +107,11 @@ private fun WeeklyActivity(sessions: List<SessionDetails>) {
                     }
                 }
             }
+        }
+        if (calendarWeek) {
+            Text(stringResource(R.string.progress_workouts, week.days.sumOf { it.full }))
+            Text(stringResource(R.string.progress_work, NumberFormat.getNumberInstance(locale).format(week.workMillis / 1000.0)))
+            Text(stringResource(R.string.progress_sets, week.performedSets))
         }
     }
 }

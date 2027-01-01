@@ -90,24 +90,30 @@ class NavigationTest {
         ui.waitUntil(10_000) { ui.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    @Test fun homeAndCreateSectionsPreserveTheDraft() {
+    private fun newProgram() {
+        tapNavigation(ui.activity.getString(R.string.programs))
+        val label = ui.activity.getString(R.string.new_program)
+        waitFor(label)
+        ui.onNodeWithText(label).performScrollTo().performClick()
+    }
+
+    @Test fun programsTabResumesDraftAndAllProgramsOpensList() {
         waitFor("All programs")
-        tapNavigation("Create program")
+        newProgram()
         waitFor("Program name")
         ui.onNodeWithText("Program name").performTextInput("Unfinished")
         tapNavigation("Home")
-        ui.onNodeWithText("All programs").performClick()
+        ui.onNodeWithText("All programs").performScrollTo().performClick()
         waitFor("No saved programs yet.")
         tapNavigation("Settings")
-        tapNavigation("Create program")
-        waitFor("No saved programs yet.")
+        tapNavigation("Programs")
+        waitFor("Unfinished")
         ui.activityRule.scenario.recreate()
-        ui.onNodeWithText("Builder").performClick()
         waitFor("Unfinished")
     }
 
     @Test fun blankProgramNameShowsAnInlineErrorUntilCorrected() {
-        tapNavigation("Create program")
+        newProgram()
         waitFor("Program name")
         val name = ui.onNodeWithText("Program name")
         val message = ui.onNodeWithText("Enter a program name.")
@@ -133,12 +139,12 @@ class NavigationTest {
         val saved = WorkoutProgram(ProgramDetails("saved", "Existing", 0, 1, 0, 0), emptyList())
         runBlocking { store.saveProgram(saved) }
         ui.activityRule.scenario.recreate()
-        waitFor("Existing")
-        tapNavigation("Create program")
+        newProgram()
         waitFor("Program name")
         ui.onNodeWithText("Program name").performTextReplacement("Unfinished")
         fun editSaved() {
-            ui.onNodeWithText("My programs").performClick()
+            tapNavigation("Home")
+            ui.onNodeWithText("All programs").performScrollTo().performClick()
             waitFor("Existing")
             ui.onNodeWithContentDescription(ui.activity.getString(R.string.program_actions, "Existing")).performClick()
             ui.onNodeWithText("Edit").performClick()
@@ -146,7 +152,7 @@ class NavigationTest {
         }
         editSaved()
         ui.onNodeWithText("Keep draft").performClick()
-        ui.onNodeWithText("Builder").performClick()
+        tapNavigation("Programs")
         waitFor("Unfinished")
         editSaved()
         ui.onNodeWithText("Discard changes").performClick()
@@ -175,7 +181,7 @@ class NavigationTest {
         addExercise("row", "Row")
         addExercise("lunge", "Lunge")
         fun label(id: Int, vararg args: Any) = ui.activity.getString(id, *args)
-        tapNavigation(label(R.string.create_program))
+        newProgram()
         ui.onNodeWithText(label(R.string.program_name)).performTextInput("Pair")
         ui.onNodeWithText(label(R.string.add_exercise)).performClick()
         fun addInPicker(name: String) {
@@ -195,7 +201,7 @@ class NavigationTest {
         waitFor("Pair")
         tapNavigation(label(R.string.exercises))
         waitFor(label(R.string.library_result_count, 4))
-        tapNavigation(label(R.string.create_program))
+        tapNavigation(label(R.string.programs))
         waitFor("Pair")
         val store = (ui.activity.application as WorkoutApplication).workouts
         val initial = runBlocking { requireNotNull(store.program(store.programs().single().id)) }
@@ -218,10 +224,10 @@ class NavigationTest {
         addExercise("squat", "Squat")
         addExercise("press", "Press")
         waitFor("No saved programs yet.")
-        tapNavigation("Create program")
+        newProgram()
         ui.onNodeWithText("Program name").performTextInput("Morning")
         tapNavigation("Statistics")
-        tapNavigation("Create program")
+        tapNavigation("Programs")
         waitFor("Morning")
         ui.onNodeWithText("Add exercise").performClick()
         ui.onNodeWithContentDescription("Close exercise picker").performClick()
@@ -269,6 +275,35 @@ class NavigationTest {
         ui.onNodeWithText(label).performScrollTo()
     }
 
+    @Test fun homeSkipsDeletedProgramsAndRevalidatesBeforeStart() {
+        fun label(id: Int) = ui.activity.getString(id)
+        waitFor(label(R.string.no_programs))
+        addExercise("press", "Press")
+        val store = (ui.activity.application as WorkoutApplication).workouts
+        val first = WorkoutProgram(ProgramDetails("first", "First saved", 10, 1, 0, 0),
+            listOf(ProgramEntry("a", "custom:press", WorkMode.Repetitions, 5, 1, 0)))
+        val recent = first.copy(details = first.details.copy(id = "later", name = "Recent"),
+            entries = listOf(first.entries.single().copy(id = "b")))
+        runBlocking {
+            store.saveProgram(first)
+            store.saveProgram(recent)
+        }
+        tapNavigation(label(R.string.home))
+        waitFor("First saved")
+        val history = SessionDetails("h1", "later", "Old title", 1, 10, "2026-12-01", "UTC", SessionStatus.Completed)
+        runBlocking {
+            store.recordSession(SessionRecord(history, emptyList()))
+            store.recordSession(SessionRecord(history.copy(id = "h2", programId = "deleted", startedAtMillis = 2), emptyList()))
+        }
+        tapNavigation(label(R.string.home))
+        waitFor("Recent")
+        runBlocking { store.deleteProgram(recent.details.id) }
+        ui.onNodeWithText(label(R.string.player_start)).performClick()
+        waitFor("First saved")
+        ui.onNodeWithText(label(R.string.home_program_unavailable)).assertExists()
+        org.junit.Assert.assertNull(runBlocking { store.activeWorkout() })
+    }
+
     @Test fun savedProgramPreviewIsReadOnlyUntilStartOrEdit() {
         addExercise("press", "Press")
         addExercise("squat", "Squat")
@@ -279,6 +314,7 @@ class NavigationTest {
             ProgramEntry("b", "custom:squat", WorkMode.Timed, 45, 1, 0)))
         runBlocking { store.saveProgram(program) }
         ui.activityRule.scenario.recreate()
+        tapNavigation("Programs")
         waitFor("Strength")
         ui.onNodeWithText("Details").performClick()
         waitFor("1. Press")
@@ -327,6 +363,7 @@ class NavigationTest {
                 listOf(ProgramEntry("first", "custom:squat", WorkMode.Repetitions, 8, 1, 0))))
         }
         ui.activityRule.scenario.recreate()
+        tapNavigation(ui.activity.getString(R.string.programs))
         waitFor(name)
         ui.onNodeWithText(ui.activity.getString(R.string.player_start)).performScrollTo().assertIsDisplayed()
         ui.onNodeWithText(ui.activity.getString(R.string.edit_item)).assertDoesNotExist()

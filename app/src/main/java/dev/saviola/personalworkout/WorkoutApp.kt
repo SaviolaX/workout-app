@@ -11,12 +11,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import dev.saviola.personalworkout.exercises.rememberExerciseFilters
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +28,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
@@ -58,12 +53,13 @@ import dev.saviola.personalworkout.domain.WorkoutProgress
 import dev.saviola.personalworkout.history.SessionHistory
 import dev.saviola.personalworkout.programs.ProgramEditorState
 import dev.saviola.personalworkout.programs.Programs
+import dev.saviola.personalworkout.programs.WorkoutHome
 import dev.saviola.personalworkout.training.TrainingState
 import dev.saviola.personalworkout.training.WorkoutPlayer
 
 internal enum class Destination(val label: Int, val icon: Int) {
     Home(R.string.home, R.drawable.nav_home),
-    Create(R.string.create_short, R.drawable.nav_create),
+    Programs(R.string.programs, R.drawable.nav_programs),
     Exercises(R.string.exercises, R.drawable.nav_exercises),
     Statistics(R.string.statistics, R.drawable.nav_history),
     Settings(R.string.settings, R.drawable.nav_settings);
@@ -92,7 +88,8 @@ internal fun WorkoutApp(
     backupControls: @Composable () -> Unit,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.Home) }
-    var builder by rememberSaveable { mutableStateOf(true) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val programList = rememberLazyListState()
     val exerciseFilters = rememberExerciseFilters()
     var page by rememberSaveable { mutableIntStateOf(0) }
     if (!training.ready) {
@@ -117,18 +114,14 @@ internal fun WorkoutApp(
         return
     }
     fun navigate(target: Destination) {
-        if (target == Destination.Create && builder && editor.draft == null) editor.open(ProgramDraft())
+        if (target == Destination.Programs) editing = editor.draft != null
         editor.preview = null
         page++
         destination = target
     }
-    fun showBuilder() {
-        builder = true
-        navigate(Destination.Create)
-    }
     fun showPrograms() {
-        builder = false
-        navigate(Destination.Create)
+        navigate(Destination.Programs)
+        editing = false
     }
     val back = destination.backDestination()
     BackHandler(enabled = back != null) { back?.let(::navigate) }
@@ -148,21 +141,8 @@ internal fun WorkoutApp(
     }, bottomBar = {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             DestinationItem(Destination.Home, destination, ::navigate)
+            DestinationItem(Destination.Programs, destination, ::navigate)
             DestinationItem(Destination.Exercises, destination, ::navigate)
-            val createLabel = stringResource(R.string.create_program)
-            val creating = destination == Destination.Create
-            val palette = MaterialTheme.colorScheme
-            NavigationBarItem(selected = creating,
-                colors = NavigationBarItemDefaults.colors(indicatorColor = androidx.compose.ui.graphics.Color.Transparent),
-                modifier = Modifier.semantics { contentDescription = createLabel },
-                onClick = { navigate(Destination.Create) }, icon = {
-                    Box(Modifier.size(46.dp, 30.dp).background(
-                        if (creating) palette.inverseSurface else palette.primaryContainer, RoundedCornerShape(11.dp)),
-                        contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.nav_create), null,
-                            Modifier.size(20.dp), tint = if (creating) palette.inverseOnSurface else palette.onPrimaryContainer)
-                    }
-                }, label = { NavLabel(R.string.create_short) })
             DestinationItem(Destination.Statistics, destination, ::navigate)
             DestinationItem(Destination.Settings, destination, ::navigate)
         }
@@ -170,7 +150,6 @@ internal fun WorkoutApp(
         key(page) {
             Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding().padding(WorkoutSpacing.screen)) {
                 val sectionLabel = when (destination) {
-                    Destination.Create -> R.string.program_studio
                     Destination.Settings -> R.string.preferences_label
                     else -> null
                 }
@@ -178,29 +157,22 @@ internal fun WorkoutApp(
                     Text(stringResource(sectionLabel), color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
-                val title = if (destination == Destination.Create && builder) R.string.program_builder_title else destination.label
-                if (destination == Destination.Home) {
-                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(title), Modifier.align(Alignment.CenterVertically),
-                            style = MaterialTheme.typography.headlineMedium)
-                        androidx.compose.material3.TextButton(onClick = ::showPrograms) { Text(stringResource(R.string.all_programs)) }
-                    }
-                } else Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
+                val title = if (destination == Destination.Programs && editing && editor.draft != null)
+                    R.string.program_builder_title else destination.label
+                Text(stringResource(title), style = MaterialTheme.typography.headlineMedium)
                 if (destination == Destination.Settings) {
                     AppearanceControls(theme, language, onTheme, onLanguage, cueControls, backupControls, updateControls)
                 } else if (destination == Destination.Exercises) {
                     ExerciseLibrary(exerciseFilters, loadExercises, saveExercise, resetArtwork, replaceArtwork)
-                } else if (destination == Destination.Home || destination == Destination.Create) {
-                    if (destination == Destination.Create) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(WorkoutSpacing.optionGap)) {
-                            androidx.compose.material3.FilterChip(selected = builder, onClick = ::showBuilder,
-                                label = { Text(stringResource(R.string.builder)) })
-                            androidx.compose.material3.FilterChip(selected = !builder, onClick = ::showPrograms,
-                                label = { Text(stringResource(R.string.my_programs)) })
-                        }
-                    }
-                    Programs(programs, loadExercises, editor, destination == Destination.Create && builder,
-                        ::showBuilder, ::showPrograms, ::notify, training::start)
+                } else if (destination == Destination.Programs) {
+                    Programs(programs, loadExercises, editor, editing, { editing = true }, { editing = false },
+                        programList, ::notify, training::start)
+                } else if (destination == Destination.Home) {
+                    WorkoutHome(programs, loadExercises, sessionLog, progress, ::showPrograms, {
+                        navigate(Destination.Programs)
+                        if (editor.draft == null) editor.open(ProgramDraft())
+                        editing = true
+                    }, training::start)
                 } else {
                     SessionHistory(sessionLog, session, progress)
                 }

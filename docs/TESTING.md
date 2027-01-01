@@ -4,6 +4,8 @@ The 0.5.0 release was checked with domain tests, Room migration and persistence 
 
 ## Required layers
 
+On the shared API 30 emulator, keep one review installation (`.navigation.testbuild`) and update it in place. For scenarios requiring isolated packages, use disposable QA builds and remove them and their instrumentation packages after verification. Preserve the regular app and its data.
+
 `RoundReplacementTest` runs in the isolated `.round.testbuild` installation. Run `#replaceFirstRound`, force-stop the app, then run `#recoverFinishAndRestartOriginal`. It checks the mode and target preview, both replaced sets in history, the unaffected second round, and a fresh start from the original saved program.
 
 `app/src/androidTest/assets/artwork/` contains two synthetic 2×2 GIF89a fixtures authored for these tests. `red-still.gif` has one opaque red frame; `red-blue-loop.gif` loops two opaque frames (red then blue, 250 ms each). Their identical posters let a static-only decode pass a thumbnail check while losing the second frame. `GifFixtureTest` checks the reference colors and timing with Android's decoder. For GIF import/restore acceptance, compare the resulting file bytes to these inputs; player animation is a separate UI check.

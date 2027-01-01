@@ -20,7 +20,7 @@
     <string name="program_countdown_chip">Відлік · %1$d с</string>
     <string name="program_index">%1$02d</string>
     <string name="program_rounds_summary">Кола: %1$d</string>
-    <string name="create_program_hint">Натисніть «+» на нижній панелі, щоб створити першу програму.</string>
+    <string name="create_program_hint">Натисніть «Нова програма», щоб створити перше тренування.</string>
     <string name="program_settings">Параметри програми</string>
     <string name="editor_exercises">Вправи: %1$d</string>
     <string name="editor_entry_title">%1$d. %2$s</string>
@@ -67,4 +67,10 @@
     <string name="preview_weight">Вага: %1$s кг</string>
     <string name="discard_program_edits">Відкинути незбережені зміни цієї програми?</string>
     <string name="continue_editing">Продовжити редагування</string>
+    <string name="no_startable_programs">Немає програм, готових до старту.</string>
+    <string name="home_program_unavailable">Цю програму вже не можна почати.</string>
+    <string name="home_exercises">Вправ: %1$d</string>
+    <string name="home_start_recent">Почати: %1$s</string>
+    <string name="home_week">Цей тиждень · повні / часткові тренування</string>
+    <string name="partial_count">/ %1$d</string>
 </resources>

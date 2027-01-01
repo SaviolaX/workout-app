@@ -20,7 +20,7 @@
     <string name="program_countdown_chip">Countdown · %1$d s</string>
     <string name="program_index">%1$02d</string>
     <string name="program_rounds_summary">Rounds: %1$d</string>
-    <string name="create_program_hint">Tap + in the bottom bar to create your first program.</string>
+    <string name="create_program_hint">Choose New program to create your first workout.</string>
     <string name="program_settings">Program settings</string>
     <string name="editor_exercises">Exercises: %1$d</string>
     <string name="editor_entry_title">%1$d. %2$s</string>
@@ -67,4 +67,10 @@
     <string name="preview_weight">Weight: %1$s kg</string>
     <string name="discard_program_edits">Discard unsaved changes to this program?</string>
     <string name="continue_editing">Continue editing</string>
+    <string name="no_startable_programs">No programs ready to start.</string>
+    <string name="home_program_unavailable">This program is no longer available to start.</string>
+    <string name="home_exercises">Exercises: %1$d</string>
+    <string name="home_start_recent">Start %1$s</string>
+    <string name="home_week">This week · full / partial workouts</string>
+    <string name="partial_count">/ %1$d</string>
 </resources>

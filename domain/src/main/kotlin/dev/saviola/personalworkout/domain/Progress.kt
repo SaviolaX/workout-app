@@ -1,5 +1,7 @@
 package dev.saviola.personalworkout.domain
 
+import java.time.LocalDate
+
 val PerformedStep.countsAsPerformed: Boolean
     get() = status == StepStatus.Completed && (mode == WorkMode.Timed || (actualReps ?: 0) > 0)
 
@@ -26,6 +28,25 @@ data class WorkoutProgress(
     val exercises: Map<String, List<ExerciseSessionResult>>,
     val fulfillment: Map<String, SetFulfillment> = emptyMap(),
 )
+
+data class ActivityDay(val date: LocalDate, val full: Int, val partial: Int)
+
+data class ActivityWeek(val days: List<ActivityDay>, val performedSets: Int, val workMillis: Long)
+
+fun activityWeek(today: LocalDate, calendarWeek: Boolean, sessions: List<SessionDetails>, progress: WorkoutProgress): ActivityWeek {
+    val first = today.minusDays(if (calendarWeek) today.dayOfWeek.value - 1L else 6L)
+    val last = first.plusDays(6)
+    val week = sessions.filter { LocalDate.parse(it.localDate) in first..last }
+    val byDay = week.groupBy { it.localDate }
+    val days = (0L..6L).map { offset ->
+        val date = first.plusDays(offset)
+        val results = byDay[date.toString()].orEmpty().mapNotNull { progress.fulfillment[it.id] }
+        ActivityDay(date, results.count { it.full }, results.count { !it.full && it.performed > 0 })
+    }
+    val ids = week.mapTo(mutableSetOf()) { it.id }
+    val work = progress.exercises.values.sumOf { rows -> rows.sumOf { if (it.session.id in ids) it.workMillis else 0L } }
+    return ActivityWeek(days, week.sumOf { progress.fulfillment[it.id]?.performed ?: 0 }, work)
+}
 
 /** Each exercise has one result per recorded session, newest first, including partial sessions. */
 fun calculateProgress(records: List<SessionRecord>): WorkoutProgress {

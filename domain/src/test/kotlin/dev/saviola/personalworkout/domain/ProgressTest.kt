@@ -35,6 +35,20 @@ class ProgressTest {
             result.exercises.getValue(set.exerciseId).single())
     }
 
+    @Test fun calendarWeekRollsOverOnMondayWithoutLosingPartialWork() {
+        val sunday = java.time.LocalDate.of(2027, 1, 3)
+        val records = listOf(SessionRecord(session.copy(localDate = sunday.toString()), listOf(set)),
+            SessionRecord(session.copy(id = "mon", localDate = sunday.plusDays(1).toString(), plannedSets = 2),
+                listOf(set, set.copy(status = StepStatus.Skipped, actualReps = null, elapsedMillis = 25))))
+        val progress = calculateProgress(records)
+        fun week(date: java.time.LocalDate) = activityWeek(date, true, records.map { it.details }, progress)
+        assertEquals(ActivityDay(sunday, 1, 0), week(sunday).days.last())
+        val next = week(sunday.plusDays(1))
+        assertEquals(ActivityDay(sunday.plusDays(1), 0, 1), next.days.first())
+        assertEquals(1, next.performedSets)
+        assertEquals(525L, next.workMillis)
+    }
+
     @Test fun fulfillmentUsesOnlyEvidenceFromTheRecordedSession() {
         val skipped = set.copy(status = StepStatus.Skipped, actualReps = null)
         fun result(steps: List<PerformedStep>, status: SessionStatus = SessionStatus.Completed) =
