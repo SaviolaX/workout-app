@@ -65,4 +65,6 @@
     <string name="preview_sets">Sets: %1$d</string>
     <string name="preview_rest">Rest: %1$d s</string>
     <string name="preview_weight">Weight: %1$s kg</string>
+    <string name="discard_program_edits">Discard unsaved changes to this program?</string>
+    <string name="continue_editing">Continue editing</string>
 </resources>

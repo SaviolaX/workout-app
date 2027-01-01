@@ -18,6 +18,8 @@ The Programs preview uses Pulse's graphite and lime dark palette and pale green 
 
 The bottom bar has Home, Exercises, Create, Statistics and Settings. Create remembers the selected Builder or My programs section. Home → All programs opens My programs without clearing the draft. Ordinary tab switches preserve unfinished edits; replacing a changed draft requires confirmation. The workout player stays full-screen.
 
+In the program editor, Back and Cancel return to the program list. A modified draft asks whether to continue editing or discard changes; an unchanged draft closes immediately.
+
 Navigation should be predictable; back from active session must not silently stop it. Keep active session reachable and avoid unnecessary decorative elements, marketing, empty badges or repeated titles. Show honest empty/validation/error states. In prototype, unavailable features can be omitted rather than inert buttons; scaffold navigation only where task scope requires it.
 
 History’s calendar groups sessions by the local date recorded at workout start, even after travel. Month and weekday labels and the first day of the week follow the active locale. Marked dates have a dot and a spoken workout indicator. History opens on the current month even when empty. Selecting a day filters the list alongside program and outcome; choosing All dates restores the full date range. Returning from a session preserves the filters and list position.

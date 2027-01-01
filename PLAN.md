@@ -36,6 +36,7 @@ Follow the owner's local [WORKOUT_SPEC.md](WORKOUT_SPEC.md) in order; apply sect
   - [x] **D4 — Correct that pending set without changing the timer.** Room updates reps and nullable weight with the rest checkpoint in one transaction. `WorkoutEngineTest` verified unchanged deadline, duplicate and expired edits. Both API 30 `RestResultTest` invocations passed: invalid count rejected, edited values survived force-stop, clearing weight refreshed suggestions, four planned steps remained four in history. Full offline builds, unit tests and lint passed.
   - [x] **D4 — Replace an unstarted entry in the selected round only.** Both API 30 `RoundReplacementTest` invocations passed with force-stop between: preview, two replaced sets, original second round, history and a fresh start from the unchanged program. Room v8 paused-session migration and stale/invalid engine commands passed; full offline builds, unit suites and lint passed.
 - [ ] **E1 → E2 → E3** — Navigation, Home and duration (UI.6.7).
+  - [x] **E1 — Guard unsaved editor exits.** Back and Cancel offer Continue editing or Discard changes for a modified draft. API 30 `OfflineEditorTest#cancelRemainsVisibleInALongDraft` exercised both choices; full offline builds, unit suites and lint passed.
 - [ ] **F1 → F2 → F3** — History (UI.6.8–11), progress and templates.
 - [ ] **G1 → G2 → G3 → G4 → G5** — Optional offline features in specification order.
 - [ ] **H1 → H2 → H3** — Performance, emulator smoke test and cleanup.

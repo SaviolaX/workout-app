@@ -1,6 +1,7 @@
 package dev.saviola.personalworkout.programs
 
 import android.database.sqlite.SQLiteException
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -104,10 +105,17 @@ internal fun Programs(repository: ProgramRepository, loadExercises: suspend () -
         return
     }
     if (draft != null) {
+        var confirmExit by rememberSaveable(draft.id) { mutableStateOf(false) }
+        fun leaveEditor() { if (editor.hasUnsavedChanges) confirmExit = true else close() }
+        BackHandler(onBack = ::leaveEditor)
+        if (confirmExit) AlertDialog(onDismissRequest = { confirmExit = false },
+            title = { Text(stringResource(R.string.discard_program_edits)) },
+            confirmButton = { Action(R.string.discard_draft, click = ::close) },
+            dismissButton = { Action(R.string.continue_editing) { confirmExit = false } })
         ProgramEditor(draft, exercises, invalid = error == R.string.invalid_program, change = { updated ->
             editor.draft = updated
             if (error != R.string.invalid_program || draft.name.isNotBlank() || updated.name.isNotBlank()) error = 0
-        }, save = { save(draft) }, cancel = ::close)
+        }, save = { save(draft) }, cancel = ::leaveEditor)
         return
     }
     fun startProgram(program: WorkoutProgram) {

@@ -65,4 +65,6 @@
     <string name="preview_sets">Підходи: %1$d</string>
     <string name="preview_rest">Відпочинок: %1$d с</string>
     <string name="preview_weight">Вага: %1$s кг</string>
+    <string name="discard_program_edits">Відкинути незбережені зміни цієї програми?</string>
+    <string name="continue_editing">Продовжити редагування</string>
 </resources>

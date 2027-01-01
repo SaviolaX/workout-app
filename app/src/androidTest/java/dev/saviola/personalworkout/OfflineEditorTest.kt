@@ -251,6 +251,9 @@ class OfflineEditorTest {
         ui.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
         ui.onNodeWithText(label(R.string.program_name)).assertIsNotDisplayed()
         ui.onNodeWithText(label(R.string.cancel_edit)).assertIsDisplayed().performClick()
+        ui.onNodeWithText(label(R.string.continue_editing)).performClick()
+        ui.runOnIdle { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText(label(R.string.discard_draft)).performClick()
         ui.onNodeWithText(label(R.string.save_program)).assertDoesNotExist()
         navigationControl(R.string.create_program).performClick()
         ui.onNodeWithText(label(R.string.builder)).performClick()
